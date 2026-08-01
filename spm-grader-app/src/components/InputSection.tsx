@@ -19,6 +19,7 @@ interface InputSectionProps {
   placeholder: string;
   value: SubmissionContent;
   onChange: (value: SubmissionContent) => void;
+  allowCamera?: boolean;
 }
 
 const countWords = (text: string): number => {
@@ -32,6 +33,7 @@ export default function InputSection({
   placeholder,
   value,
   onChange,
+  allowCamera = true,
 }: InputSectionProps) {
   const { colors } = useTheme();
 
@@ -81,49 +83,51 @@ export default function InputSection({
       <Text style={styles.title}>{title}</Text>
 
       {/* Mode toggle */}
-      <View style={styles.toggleRow}>
-        <TouchableOpacity
-          style={styles.toggleButtonWrapper}
-          onPress={() => setMode("text")}
-          activeOpacity={0.85}
-        >
-          {value.mode === "text" ? (
-            <LinearGradient
-              colors={[colors.gradA, colors.gradB]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.toggleButtonActive}
-            >
-              <Text style={[styles.toggleText, { color: colors.onGrad }]}>Write</Text>
-            </LinearGradient>
-          ) : (
-            <View style={styles.toggleButton}>
-              <Text style={[styles.toggleText, { color: colors.subtleText }]}>Write</Text>
-            </View>
-          )}
-        </TouchableOpacity>
+      {allowCamera && (
+        <View style={styles.toggleRow}>
+          <TouchableOpacity
+            style={styles.toggleButtonWrapper}
+            onPress={() => setMode("text")}
+            activeOpacity={0.85}
+          >
+            {value.mode === "text" ? (
+              <LinearGradient
+                colors={[colors.gradA, colors.gradB]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.toggleButtonActive}
+              >
+                <Text style={[styles.toggleText, { color: colors.onGrad }]}>Write</Text>
+              </LinearGradient>
+            ) : (
+              <View style={styles.toggleButton}>
+                <Text style={[styles.toggleText, { color: colors.subtleText }]}>Write</Text>
+              </View>
+            )}
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.toggleButtonWrapper}
-          onPress={() => setMode("camera")}
-          activeOpacity={0.85}
-        >
-          {value.mode === "camera" ? (
-            <LinearGradient
-              colors={[colors.gradA, colors.gradB]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.toggleButtonActive}
-            >
-              <Text style={[styles.toggleText, { color: colors.onGrad }]}>Scan</Text>
-            </LinearGradient>
-          ) : (
-            <View style={styles.toggleButton}>
-              <Text style={[styles.toggleText, { color: colors.subtleText }]}>Scan</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity
+            style={styles.toggleButtonWrapper}
+            onPress={() => setMode("camera")}
+            activeOpacity={0.85}
+          >
+            {value.mode === "camera" ? (
+              <LinearGradient
+                colors={[colors.gradA, colors.gradB]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.toggleButtonActive}
+              >
+                <Text style={[styles.toggleText, { color: colors.onGrad }]}>Scan</Text>
+              </LinearGradient>
+            ) : (
+              <View style={styles.toggleButton}>
+                <Text style={[styles.toggleText, { color: colors.subtleText }]}>Scan</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Text mode */}
       {value.mode === "text" && (
@@ -144,7 +148,7 @@ export default function InputSection({
       )}
 
       {/* Camera mode */}
-      {value.mode === "camera" && (
+      {allowCamera && value.mode === "camera" && (
         <View>
           <TouchableOpacity onPress={handleTakePhoto} activeOpacity={0.85}>
             <LinearGradient

@@ -27,7 +27,7 @@ export default {
     extra: {
       // Read from the shell/.env at build & start time — never hardcoded.
       // See .env.example.
-      gradeEndpoint: process.env.GRADE_ENDPOINT,
+      apiBaseUrl: process.env.API_BASE_URL,
       appKey: process.env.APP_SHARED_SECRET,
     },
   },

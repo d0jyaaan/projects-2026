@@ -54,10 +54,10 @@ icons are `Feather` from `@expo/vector-icons`.
 
 ```
 App.tsx                          — root: ThemeProvider > NavigationContainer > tabs
-app.config.js                    — Expo config; extra.gradeEndpoint/appKey from env vars
+app.config.js                    — Expo config; extra.apiBaseUrl/appKey from env vars
 
 services/
-└── gradingApi.ts                 — base64-encodes photos, POSTs to the grading API
+└── gradingApi.ts                 — OCR + grading API calls (base64-encodes photos for OCR)
 
 src/
 ├── types/index.ts                — SubmissionContent type (mode/text/photoUris)
@@ -73,13 +73,19 @@ src/
 
 ## What's built so far
 
-- Two input sections: **Soalan** and **Esei**, each toggled between
-  **Write** (multiline text + live word count) and **Scan** (camera
-  capture, multi-page support with numbered thumbnails and a remove
-  button).
-- "Grade this essay" button — calls the grading API (`services/gradingApi.ts`),
-  converting any captured photos to base64 first, and shows the result
-  via an alert (placeholder until there's a dedicated results screen).
+- **Soalan**: text-only input (the exam question is always typed/pasted,
+  no camera mode).
+- **Esei**: toggled between **Write** (multiline text + live word count)
+  and **Scan** (camera capture, multi-page support with numbered
+  thumbnails and a remove button).
+- **Scan mode has an OCR step**: once photos are captured, a "Process
+  photos" button transcribes them into editable text (via `/ocr`) before
+  grading — so the student can review/correct the transcription and see
+  any spots the model flagged as hard to read. Grading always sends
+  plain text, never an image.
+- "Grade this essay" button — calls `/grade` (`services/gradingApi.ts`)
+  and shows the result via an alert (placeholder until there's a
+  dedicated results screen).
 - History tab — empty-state placeholder; will list past graded
   submissions once results are persisted.
 - Settings tab — dark mode toggle, using the same gradient as the rest

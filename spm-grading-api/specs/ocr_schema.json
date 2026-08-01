@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/ocr-1103-1.json",
+  "title": "Essay OCR transcription schema - BM 1103/1",
+  "description": "Transcription-only output. Transcribe the student's handwriting verbatim, including mistakes - do not correct wording, and do not grade or comment on quality. Field names are Malay; only this schema's own descriptions are in English.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["teks_transkripsi", "bilangan_perkataan", "kawasan_tidak_pasti"],
+  "properties": {
+    "teks_transkripsi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Full essay text, transcribed verbatim (including the student's mistakes). Paragraph breaks preserved with \\n\\n."
+    },
+    "bilangan_perkataan": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Total word count of teks_transkripsi, using the standard patah-perkataan convention."
+    },
+    "kawasan_tidak_pasti": {
+      "type": "array",
+      "description": "Every spot where the handwriting was ambiguous or hard to read, so the app can flag it for the student to double-check. Empty array [] if the whole essay was clearly legible.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["petikan_anggaran", "sebab"],
+        "properties": {
+          "petikan_anggaran": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The uncertain word/phrase, as best transcribed (Malay)."
+          },
+          "sebab": {
+            "type": "string",
+            "maxLength": 130,
+            "description": "One short sentence (Malay) on why it's uncertain, e.g. tulisan kabur, kemungkinan terpotong pada sempadan foto."
+          }
+        }
+      }
+    }
+  }
+}

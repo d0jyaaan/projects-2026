@@ -1,70 +1,154 @@
 import * as FileSystem from "expo-file-system";
 import Constants from "expo-constants";
-import { SubmissionContent } from "../src/types";
 
-export interface GradingBreakdown {
-  isi: number;
-  bahasa: number;
-  gayaBahasa: number;
-  format: number;
+// --- OCR ---------------------------------------------------------------
+
+export interface KawasanTidakPasti {
+  petikan_anggaran: string;
+  sebab: string;
+}
+
+export interface OcrResult {
+  teks_transkripsi: string;
+  bilangan_perkataan: number;
+  kawasan_tidak_pasti: KawasanTidakPasti[];
+}
+
+// --- Grading -------------------------------------------------------------
+
+export interface KriteriaSkor {
+  markah: number;
+  markah_penuh: number;
+  kekuatan: string;
+  boleh_ditambah_baik: string[];
+}
+
+export interface Kriteria {
+  isi_kandungan: KriteriaSkor;
+  bahasa: KriteriaSkor;
+  gaya_penulisan: KriteriaSkor;
+  format_struktur: KriteriaSkor;
+}
+
+export interface IsiWajibDipenuhi {
+  isi: string;
+  dipenuhi: boolean;
+  nota: string;
+}
+
+export interface GerbangCemerlang {
+  bilangan_kesalahan_bahasa: number;
+  tahap_kosa_kata: "luas" | "umum";
+  layak_cemerlang: boolean;
+  had_markah_peratus: number | null;
+  penerangan: string;
+}
+
+export interface Pemarkahan {
+  kriteria: Kriteria;
+  isi_wajib_dipenuhi: IsiWajibDipenuhi[];
+  gerbang_cemerlang: GerbangCemerlang;
+  jumlah_kriteria: number;
+  jumlah_kriteria_penuh: number;
+  markah_berskala: number;
+  markah_akhir: number;
+  markah_penuh: number;
+  band_prestasi: "Cemerlang" | "Sederhana" | "Lemah";
+}
+
+export interface Soalan {
+  bahagian: "A" | "B";
+  nombor_soalan: number;
+  tugasan_ringkas: string;
+  isi_wajib: string[];
+  bilangan_perkataan: number;
+  julat_perkataan_diperlukan: string;
+}
+
+export interface KesalahanEjaan {
+  kesalahan: string;
+  pembetulan: string;
+  konteks: string;
+  penerangan_ringkas: string;
+}
+
+export interface KesalahanStruktur {
+  jenis: string;
+  lokasi: string;
+  penerangan: string;
+  cadangan: string;
+}
+
+export interface IdeaTambahan {
+  jenis:
+    | "isi_hujah_tambahan"
+    | "peribahasa_ungkapan"
+    | "fakta_data"
+    | "kutipan_tokoh"
+    | "contoh_konkrit";
+  cadangan: string;
+  kegunaan: string;
 }
 
 export interface GradingResult {
-  scoreOutOf: number;
-  breakdown: GradingBreakdown;
-  strengths: string[];
-  weaknesses: string[];
-  suggestions: string[];
+  soalan: Soalan;
+  pemarkahan: Pemarkahan;
+  kesalahan_ejaan: KesalahanEjaan[];
+  kesalahan_struktur: KesalahanStruktur[];
+  idea_tambahan: IdeaTambahan[];
+  langkah_seterusnya: string[];
 }
 
-const { gradeEndpoint, appKey } = (Constants.expoConfig?.extra ?? {}) as {
-  gradeEndpoint?: string;
+// --- Client ----------------------------------------------------------------
+
+const { apiBaseUrl, appKey } = (Constants.expoConfig?.extra ?? {}) as {
+  apiBaseUrl?: string;
   appKey?: string;
 };
 
-async function toBase64Content(content: SubmissionContent): Promise<SubmissionContent> {
-  if (content.mode !== "camera" || content.photoUris.length === 0) {
-    return content;
-  }
-
-  const base64Photos = await Promise.all(
-    content.photoUris.map((uri) =>
-      FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 })
-    )
-  );
-
-  return { ...content, photoUris: base64Photos };
-}
-
-export async function gradeSubmission(
-  question: SubmissionContent,
-  essay: SubmissionContent
-): Promise<GradingResult> {
-  if (!gradeEndpoint || !appKey) {
+function assertConfigured() {
+  if (!apiBaseUrl || !appKey) {
     throw new Error(
-      "Grading endpoint isn't configured. Set GRADE_ENDPOINT and APP_SHARED_SECRET " +
-        "in your .env before starting the app (see .env.example)."
+      "API isn't configured. Set API_BASE_URL and APP_SHARED_SECRET " +
+        "before starting the app (see .env.example)."
     );
   }
+}
 
-  const [questionPayload, essayPayload] = await Promise.all([
-    toBase64Content(question),
-    toBase64Content(essay),
-  ]);
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  assertConfigured();
 
-  const response = await fetch(gradeEndpoint, {
+  const response = await fetch(`${apiBaseUrl}${path}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-App-Key": appKey,
+      "X-App-Key": appKey as string,
     },
-    body: JSON.stringify({ question: questionPayload, essay: essayPayload }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {
     const errorBody = await response.text().catch(() => "");
-    throw new Error(`Grading request failed (${response.status}): ${errorBody}`);
+    throw new Error(`Request failed (${response.status}): ${errorBody}`);
   }
 
   return response.json();
+}
+
+/** Converts captured photo URIs to base64 and sends them for OCR transcription. */
+export async function ocrEssay(photoUris: string[]): Promise<OcrResult> {
+  const base64Photos = await Promise.all(
+    photoUris.map((uri) =>
+      FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 })
+    )
+  );
+  return postJson<OcrResult>("/ocr", { photoUris: base64Photos });
+}
+
+/** Grades plain-text question + essay. Never sends images. */
+export async function gradeSubmission(
+  question: string,
+  essay: string
+): Promise<GradingResult> {
+  return postJson<GradingResult>("/grade", { question, essay });
 }

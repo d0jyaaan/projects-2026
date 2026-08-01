@@ -1,0 +1,1184 @@
+{
+  "ejaan": {
+    "kata_berimbuhan": [
+      {
+        "kesalahan": "mengabungkan",
+        "pembetulan": "menggabungkan",
+        "sebab": "Kata dasar 'gabung' + meN-...-kan: huruf 'g' tidak boleh gugur."
+      },
+      {
+        "kesalahan": "mengelakan",
+        "pembetulan": "mengelakkan",
+        "sebab": "Kata dasar berakhir 'k' + apitan '-kan': huruf 'k' dikekalkan (mengelakkan)."
+      },
+      {
+        "kesalahan": "kebanyakkan",
+        "pembetulan": "kebanyakan",
+        "sebab": "Kata nama guna apitan 'ke-...-an', bukan 'ke-...-kan'."
+      },
+      {
+        "kesalahan": "pertunjukkan",
+        "pembetulan": "pertunjukan",
+        "sebab": "Kata nama guna apitan 'peR-...-an', bukan 'peR-...-kan'."
+      },
+      {
+        "kesalahan": "penggunan",
+        "pembetulan": "penggunaan",
+        "sebab": "Kata dasar berakhir 'a' + apitan 'peN-...-an': huruf 'a' tidak gugur."
+      },
+      {
+        "kesalahan": "mengategorikan",
+        "pembetulan": "mengkategorikan",
+        "sebab": "Kata pinjaman: konsonan pertama tidak berubah sengau selepas meN-...-kan."
+      },
+      {
+        "kesalahan": "mempaparkan",
+        "pembetulan": "memaparkan",
+        "sebab": "Kata asli 'papar': huruf pertama 'p' digugur & diganti bentuk sengau 'm'."
+      },
+      {
+        "kesalahan": "ketidak adilan",
+        "pembetulan": "ketidakadilan",
+        "sebab": "Frasa 'tidak adil' + ke-...-an ditulis bercantum."
+      },
+      {
+        "kesalahan": "di minta",
+        "pembetulan": "diminta",
+        "sebab": "Awalan 'di' ditulis serangkai dengan kata dasar."
+      },
+      {
+        "kesalahan": "ke dua puluh",
+        "pembetulan": "kedua puluh",
+        "sebab": "Awalan 'ke' ditulis serangkai dengan kata dasar."
+      },
+      {
+        "kesalahan": "se tanding",
+        "pembetulan": "setanding",
+        "sebab": "Awalan 'se' ditulis serangkai dengan kata dasar."
+      }
+    ],
+    "kata_majmuk": [
+      {
+        "kesalahan": "kerja sama",
+        "pembetulan": "kerjasama",
+        "sebab": "Kata majmuk mantap ditulis bercantum."
+      },
+      {
+        "kesalahan": "ambilalih",
+        "pembetulan": "ambil alih",
+        "sebab": "Kata majmuk bukan mantap ditulis terpisah."
+      },
+      {
+        "kesalahan": "penguat kuasaan",
+        "pembetulan": "penguatkuasaan",
+        "sebab": "Kata majmuk bukan mantap + apitan 'peN-...-an' ditulis bercantum."
+      },
+      {
+        "kesalahan": "mengulangkaji",
+        "pembetulan": "mengulang kaji",
+        "sebab": "Kata majmuk bukan mantap + awalan 'meN-' ditulis terpisah."
+      },
+      {
+        "kesalahan": "bertanggung jawab",
+        "pembetulan": "bertanggungjawab",
+        "sebab": "Kata majmuk mantap 'tanggungjawab' kekal bercantum + awalan 'beR-'."
+      },
+      {
+        "kesalahan": "dicampur adukkan",
+        "pembetulan": "dicampuradukkan",
+        "sebab": "Kata majmuk bukan mantap + apitan 'di-...-kan' ditulis bercantum."
+      },
+      {
+        "kesalahan": "jalan raya-jalan raya",
+        "pembetulan": "jalan-jalan raya",
+        "sebab": "Kata majmuk bukan mantap: hanya kata dasar pertama diulang."
+      },
+      {
+        "kesalahan": "kaki-kaki minum",
+        "pembetulan": "kaki minum-kaki minum",
+        "sebab": "Kata majmuk kiasan: seluruh frasa diulang."
+      },
+      {
+        "kesalahan": "setia-setiausaha",
+        "pembetulan": "setiausaha-setiausaha",
+        "sebab": "Kata majmuk mantap: seluruh kata diulang."
+      }
+    ],
+    "kata_ganda": [
+      {
+        "kesalahan": "saudara mara",
+        "pembetulan": "saudara-mara",
+        "sebab": "Kata ganda perlu tanda sempang antara dua kata dasar."
+      },
+      {
+        "kesalahan": "bergotong royong",
+        "pembetulan": "bergotong-royong",
+        "sebab": "Kata ganda 'gotong-royong' + awalan 'beR-' kekal bersempang."
+      },
+      {
+        "kesalahan": "tolong menolong",
+        "pembetulan": "tolong-menolong",
+        "sebab": "Pengulangan kata terbitan di hadapan perlu sempang."
+      },
+      {
+        "kesalahan": "berlari lari",
+        "pembetulan": "berlari-lari",
+        "sebab": "Pengulangan kata terbitan di belakang perlu sempang."
+      },
+      {
+        "kesalahan": "mengasihi-mengasihi",
+        "pembetulan": "kasih-mengasihi",
+        "sebab": "Penggandaan kata berimbuhan hanya menggandakan kata dasar, bukan imbuhan."
+      },
+      {
+        "kesalahan": "mencuri-mencuri",
+        "pembetulan": "mencuri-curi",
+        "sebab": "Penggandaan kata berimbuhan hanya menggandakan kata dasar, bukan imbuhan."
+      },
+      {
+        "kesalahan": "memporakperandakan",
+        "pembetulan": "memporak-perandakan",
+        "sebab": "Kata ganda 'porak peranda' + apitan 'meN-...-kan' kekal bersempang."
+      },
+      {
+        "kesalahan": "mengata-kata",
+        "pembetulan": "mengata-ngata",
+        "sebab": "Jika kata dasar mengalami peluluhan, bahagian ganda turut meluluh."
+      },
+      {
+        "kesalahan": "mengurut-ngurut",
+        "pembetulan": "mengurut-urut",
+        "sebab": "Jika kata dasar tidak meluluh, bahagian ganda turut tidak meluluh."
+      }
+    ],
+    "kata_sendi_di_ke": [
+      {
+        "kesalahan": "ditepi",
+        "pembetulan": "di tepi",
+        "sebab": "'di' sebagai kata sendi nama ditulis terpisah daripada kata arah."
+      },
+      {
+        "kesalahan": "keatas",
+        "pembetulan": "ke atas",
+        "sebab": "'ke' sebagai kata sendi nama ditulis terpisah daripada kata arah."
+      },
+      {
+        "kesalahan": "disekolah",
+        "pembetulan": "di sekolah",
+        "sebab": "'di' ditulis terpisah daripada kata/frasa nama."
+      },
+      {
+        "kesalahan": "kepasar",
+        "pembetulan": "ke pasar",
+        "sebab": "'ke' ditulis terpisah daripada kata/frasa nama."
+      }
+    ],
+    "kata_ganti_singkat": [
+      {
+        "kesalahan": "kau tulis",
+        "pembetulan": "kautulis",
+        "sebab": "'kau-' sebagai penanda pasif ditulis serangkai dengan kata dasar."
+      },
+      {
+        "kesalahan": "buku ku",
+        "pembetulan": "bukuku",
+        "sebab": "'-ku' akhiran ditulis serangkai dengan kata sebelumnya."
+      }
+    ],
+    "partikel": [
+      {
+        "kesalahan": "siapa kah",
+        "pembetulan": "siapakah",
+        "sebab": "Partikel 'kah' ditulis serangkai dengan kata dasar."
+      },
+      {
+        "kesalahan": "tolong lah",
+        "pembetulan": "tolonglah",
+        "sebab": "Partikel 'lah' ditulis serangkai dengan kata dasar."
+      },
+      {
+        "kesalahan": "bagaimana pun",
+        "pembetulan": "bagaimanapun",
+        "sebab": "'pun' penegas ditulis serangkai kerana ungkapan sudah mantap."
+      },
+      {
+        "kesalahan": "kalaupun",
+        "pembetulan": "kalau pun",
+        "sebab": "'pun' ditulis terpisah kerana ungkapan belum mantap."
+      }
+    ],
+    "kata_pinjaman": [
+      {
+        "kesalahan": "ejenda",
+        "pembetulan": "agenda",
+        "sebab": "Huruf 'g' berbunyi [j] dalam Inggeris dikekalkan sebagai 'g'."
+      },
+      {
+        "kesalahan": "agen",
+        "pembetulan": "ajen",
+        "sebab": "Sebahagian kata pinjaman berhuruf 'g' berbunyi [j] ditulis 'j'."
+      },
+      {
+        "kesalahan": "calun",
+        "pembetulan": "calon",
+        "sebab": "Kata pinjaman dikecualikan daripada keselarasan vokal."
+      }
+    ]
+  },
+  "tanda_baca": {
+    "huruf_besar": [
+      {
+        "kesalahan": "malaysia",
+        "pembetulan": "Malaysia",
+        "sebab": "Nama khas tempat: huruf pertama besar."
+      },
+      {
+        "kesalahan": "jabatan kerja raya",
+        "pembetulan": "Jabatan Kerja Raya",
+        "sebab": "Nama khas institusi: huruf pertama tiap kata besar."
+      },
+      {
+        "kesalahan": "Masalah pencemaran Bahasa semakin ketara",
+        "pembetulan": "Masalah pencemaran bahasa semakin ketara",
+        "sebab": "Kata nama am tidak perlu huruf besar."
+      },
+      {
+        "kesalahan": "Radio Dan Televisyen Malaysia",
+        "pembetulan": "Radio dan Televisyen Malaysia",
+        "sebab": "Kata hubung 'dan' dalam nama khas tidak besar."
+      },
+      {
+        "kesalahan": "Pertubuhan Bangsabangsa Bersatu",
+        "pembetulan": "Pertubuhan Bangsa-Bangsa Bersatu",
+        "sebab": "Setiap kata nama khas termasuk kata ganda: huruf besar."
+      },
+      {
+        "kesalahan": "Dia berbangsa cina",
+        "pembetulan": "Dia berbangsa Cina.",
+        "sebab": "Nama bangsa: huruf pertama besar."
+      },
+      {
+        "kesalahan": "datuk Abdul Kadir",
+        "pembetulan": "Datuk Abdul Kadir",
+        "sebab": "Kata nama gelaran: huruf pertama besar."
+      },
+      {
+        "kesalahan": "'pulau rahsia' ialah buku cerita",
+        "pembetulan": "'Pulau Rahsia' ialah buku cerita",
+        "sebab": "Nama khas judul buku: setiap kata besar."
+      },
+      {
+        "kesalahan": "Ya allah",
+        "pembetulan": "Ya Allah",
+        "sebab": "Nama Tuhan: huruf pertama besar."
+      }
+    ],
+    "noktah": [
+      {
+        "kesalahan": "Allahyarham P Ramlee",
+        "pembetulan": "Allahyarham P. Ramlee",
+        "sebab": "Noktah diperlukan pada kependekan nama."
+      },
+      {
+        "kesalahan": "En Kassim",
+        "pembetulan": "En. Kassim",
+        "sebab": "Noktah diperlukan pada singkatan gelaran."
+      },
+      {
+        "kesalahan": "Prof Hassan",
+        "pembetulan": "Prof. Hassan",
+        "sebab": "Noktah diperlukan pada singkatan jawatan."
+      },
+      {
+        "kesalahan": "Mohd Abdullah",
+        "pembetulan": "Mohd. Abdullah",
+        "sebab": "Noktah diperlukan pada kependekan nama."
+      }
+    ],
+    "sempang": [
+      {
+        "kesalahan": "dwi-bahasa",
+        "pembetulan": "dwibahasa",
+        "sebab": "'dwi' ditulis serangkai tanpa sempang."
+      },
+      {
+        "kesalahan": "seMalaysia",
+        "pembetulan": "Se-Malaysia",
+        "sebab": "'se-' + nama khas guna sempang."
+      },
+      {
+        "kesalahan": "antiAmerika",
+        "pembetulan": "anti-Amerika",
+        "sebab": "'anti-' + nama khas guna sempang."
+      },
+      {
+        "kesalahan": "anti komunis",
+        "pembetulan": "antikomunis",
+        "sebab": "'anti-' + kata nama am ditulis serangkai, tiada sempang."
+      },
+      {
+        "kesalahan": "abad ke20",
+        "pembetulan": "abad ke-20",
+        "sebab": "'ke-' + angka guna sempang."
+      },
+      {
+        "kesalahan": "tahun 90an",
+        "pembetulan": "tahun 90-an",
+        "sebab": "Angka tahun + '-an' guna sempang."
+      },
+      {
+        "kesalahan": "kurniaNya",
+        "pembetulan": "kurnia-Nya",
+        "sebab": "'-Nya' merujuk Tuhan guna sempang."
+      },
+      {
+        "kesalahan": "buku-nya",
+        "pembetulan": "Bukunya",
+        "sebab": "'-nya' akhiran biasa ditulis serangkai, tiada sempang."
+      },
+      {
+        "kesalahan": "maklum-balas",
+        "pembetulan": "maklum balas",
+        "sebab": "Kata majmuk ini tiada sempang antara dua kata dasar."
+      },
+      {
+        "kesalahan": "ibu-bapa",
+        "pembetulan": "ibu bapa",
+        "sebab": "Frasa nama ini tiada sempang antara dua kata dasar."
+      }
+    ],
+    "koma": [
+      {
+        "kesalahan": "Dasar-dasar kerajaan iaitu Dasar Penswastaan meningkatkan ekonomi negara.",
+        "pembetulan": "Dasar-dasar kerajaan, iaitu Dasar Penswastaan meningkatkan ekonomi negara.",
+        "sebab": "Koma sebelum keterangan tambahan bermula 'iaitu'."
+      },
+      {
+        "kesalahan": "Oleh itu rakyat harus bekerjasama...",
+        "pembetulan": "Oleh itu, rakyat harus bekerjasama...",
+        "sebab": "Koma selepas penanda wacana 'oleh itu'."
+      },
+      {
+        "kesalahan": "Dia pelajar di USM bukan di UKM",
+        "pembetulan": "Dia pelajar di USM, bukan di UKM",
+        "sebab": "Koma sebelum keterangan penafian di akhir ayat."
+      },
+      {
+        "kesalahan": "Sekiranya saya lapang saya akan datang...",
+        "pembetulan": "Sekiranya saya lapang, saya akan datang...",
+        "sebab": "Koma selepas klausa keterangan dalam ayat songsang."
+      },
+      {
+        "kesalahan": "Adik ke sekolah ayah ke pejabat",
+        "pembetulan": "Adik ke sekolah, ayah ke pejabat",
+        "sebab": "Koma memisahkan dua ayat setara yang digabungkan."
+      },
+      {
+        "kesalahan": "Emak membeli sayur ikan dan buah-buahan",
+        "pembetulan": "Emak membeli sayur, ikan, dan buah-buahan.",
+        "sebab": "Koma memisahkan unsur berurutan dalam ayat gabungan/senarai."
+      }
+    ]
+  },
+  "kosa_kata": {
+    "kata_ganti_nama": [
+      {
+        "kesalahan": "Kasut ini mahal kerana ia diimport...",
+        "pembetulan": "...kerana kasut ini diimport...",
+        "sebab": "'ia' tidak boleh merujuk benda."
+      },
+      {
+        "kesalahan": "Beruk ini jinak kerana ia dipelihara...",
+        "pembetulan": "...kerana beruk ini dipelihara...",
+        "sebab": "'ia' tidak boleh merujuk haiwan."
+      },
+      {
+        "kesalahan": "...supaya ia terus diamalkan...",
+        "pembetulan": "...supaya semangat ini terus diamalkan...",
+        "sebab": "'ia' tidak boleh merujuk konsep abstrak."
+      },
+      {
+        "kesalahan": "...dan beliau akan dihadap ke mahkamah (bagi perompak)",
+        "pembetulan": "...dan dia akan dihadap ke mahkamah.",
+        "sebab": "'beliau' hanya untuk orang dihormati, bukan penjenayah."
+      },
+      {
+        "kesalahan": "Perdana Menteri tiba...Dia terus merasmikan...",
+        "pembetulan": "...Beliau terus merasmikan...",
+        "sebab": "'dia' tidak sesuai untuk orang dihormati; guna 'beliau'."
+      },
+      {
+        "kesalahan": "ianya",
+        "pembetulan": "ia",
+        "sebab": "'ia' dan '-nya' tidak boleh digabung jadi 'ianya'."
+      }
+    ],
+    "kata_pemeri": [
+      {
+        "kesalahan": "Bapanya adalah guru.",
+        "pembetulan": "Bapanya ialah guru.",
+        "sebab": "'adalah' tidak boleh di depan frasa nama; guna 'ialah'."
+      },
+      {
+        "kesalahan": "Hadiah itu ialah untuk ibu.",
+        "pembetulan": "Hadiah itu adalah untuk ibu.",
+        "sebab": "'ialah' tidak boleh di depan frasa sendi nama; guna 'adalah'."
+      },
+      {
+        "kesalahan": "Rumah itu ialah sangat besar.",
+        "pembetulan": "Rumah itu adalah sangat besar.",
+        "sebab": "'ialah' tidak boleh di depan frasa adjektif; guna 'adalah'."
+      },
+      {
+        "kesalahan": "Pelajar-pelajar adalah digalakkan...",
+        "pembetulan": "Pelajar-pelajar digalakkan...",
+        "sebab": "'adalah' tidak boleh di depan frasa kerja pasif."
+      },
+      {
+        "kesalahan": "...adalah mendirikan sekolah baru.",
+        "pembetulan": "...adalah dengan mendirikan sekolah baru.",
+        "sebab": "'adalah' + frasa kerja aktif perlu 'dengan'."
+      },
+      {
+        "kesalahan": "Dia adalah bukan pegawai kerajaan.",
+        "pembetulan": "Dia bukan pegawai kerajaan.",
+        "sebab": "'adalah' tidak boleh bersama 'bukan' tanpa unsur pertentangan."
+      }
+    ],
+    "kata_nafi": [
+      {
+        "kesalahan": "Bapanya bukan pergi ke sawah...",
+        "pembetulan": "Bapanya tidak pergi ke sawah...",
+        "sebab": "'bukan' tidak menafikan frasa kerja tanpa pertentangan fakta."
+      },
+      {
+        "kesalahan": "Kenyataan ini bukan benar.",
+        "pembetulan": "Kenyataan itu tidak benar.",
+        "sebab": "'bukan' tidak menafikan frasa adjektif tanpa pertentangan fakta."
+      },
+      {
+        "kesalahan": "Makanan itu tidak untuk dia.",
+        "pembetulan": "Makanan itu bukan untuk dia.",
+        "sebab": "'tidak' tidak boleh menafikan frasa sendi nama."
+      },
+      {
+        "kesalahan": "Projek itu tidak usaha saya.",
+        "pembetulan": "Projek itu bukan usaha saya.",
+        "sebab": "'tidak' tidak boleh menafikan frasa nama."
+      }
+    ],
+    "kata_penguat": [
+      {
+        "kesalahan": "Dia amat menentang fahaman komunis.",
+        "pembetulan": "Dia amat kuat menentang fahaman komunis.",
+        "sebab": "Kata penguat hanya di depan adjektif perasaan, bukan kata kerja langsung."
+      }
+    ],
+    "kata_bantu": [
+      {
+        "kesalahan": "...boleh mencapai keputusan cemerlang...",
+        "pembetulan": "...dapat mencapai keputusan cemerlang...",
+        "sebab": "'boleh' (keizinan) tidak sesuai; guna 'dapat' (keupayaan)."
+      },
+      {
+        "kesalahan": "Jalan itu tidak dapat dilalui kerana perintah berkurung.",
+        "pembetulan": "Jalan itu tidak boleh dilalui...",
+        "sebab": "'dapat' (keupayaan) tidak sesuai; guna 'boleh' (keizinan)."
+      },
+      {
+        "kesalahan": "Peperangan mesti berlaku kalau timbul perbalahan.",
+        "pembetulan": "Peperangan akan berlaku...",
+        "sebab": "'mesti' (pasti) tidak sesuai; guna 'akan'."
+      }
+    ],
+    "kata_hubung": [
+      {
+        "kesalahan": "Dia terkejut bila melihat kejadian itu.",
+        "pembetulan": "Dia terkejut apabila melihat kejadian itu.",
+        "sebab": "'bila' ialah kata tanya, bukan kata hubung."
+      },
+      {
+        "kesalahan": "...menyerang Iraq sebab Iraq menyerang Kuwait.",
+        "pembetulan": "...menyerang Iraq oleh sebab Iraq menyerang Kuwait.",
+        "sebab": "'sebab' (kata nama) perlu didahului 'oleh'."
+      },
+      {
+        "kesalahan": "...belajar kesan daripada dasar itu.",
+        "pembetulan": "...belajar sebagai kesan daripada dasar itu.",
+        "sebab": "'kesan' (kata nama) perlu didahului 'sebagai'."
+      },
+      {
+        "kesalahan": "...merosot akibat aktiviti jualan.",
+        "pembetulan": "...merosot sebagai akibat aktiviti jualan.",
+        "sebab": "'akibat' (kata nama) perlu didahului 'sebagai'."
+      },
+      {
+        "kesalahan": "...baik, malahan adiknya berperangai buruk.",
+        "pembetulan": "...baik, tetapi adiknya berperangai buruk.",
+        "sebab": "'malahan' tidak boleh untuk pertentangan fakta; guna 'tetapi'."
+      },
+      {
+        "kesalahan": "...dibatalkan apabila pengerusi tidak dapat hadir...",
+        "pembetulan": "...dibatalkan kerana pengerusi tidak dapat hadir...",
+        "sebab": "'apabila' (waktu) tidak sesuai untuk unsur musabab; guna 'kerana'."
+      },
+      {
+        "kesalahan": "...berakhlak mulia agar supaya anda dihormati.",
+        "pembetulan": "...agar anda dihormati. / ...supaya anda dihormati.",
+        "sebab": "'agar' dan 'supaya' berurutan adalah lewah; guna satu sahaja."
+      },
+      {
+        "kesalahan": "Jika sekiranya ada duit, saya akan ke Tokyo.",
+        "pembetulan": "Jika ada duit... / Sekiranya ada duit...",
+        "sebab": "'jika' dan 'sekiranya' berurutan adalah lewah; guna satu sahaja."
+      },
+      {
+        "kesalahan": "Dia menyatakan yang dia sakit.",
+        "pembetulan": "Dia mengatakan bahawa dia sakit.",
+        "sebab": "'yang' tidak menandakan ayat komplemen dalam tulisan formal; guna 'bahawa'."
+      },
+      {
+        "kesalahan": "Saya tidak tahu yang dia anak hartawan.",
+        "pembetulan": "Saya tidak tahu bahawa dia anak hartawan.",
+        "sebab": "'yang' tidak menandakan ayat komplemen; guna 'bahawa'."
+      }
+    ],
+    "kata_sendi_nama": [
+      {
+        "kesalahan": "...berjalan kaki daripada Kota Tinggi ke Johor Bahru.",
+        "pembetulan": "...dari Kota Tinggi ke Johor Bahru.",
+        "sebab": "'daripada' tidak untuk tempat; guna 'dari'."
+      },
+      {
+        "kesalahan": "Saya menantinya daripada pukul tiga petang.",
+        "pembetulan": "...dari pukul tiga petang.",
+        "sebab": "'daripada' tidak untuk masa; guna 'dari'."
+      },
+      {
+        "kesalahan": "Angin kencang itu datang daripada utara.",
+        "pembetulan": "...dari utara.",
+        "sebab": "'daripada' tidak untuk arah; guna 'dari'."
+      },
+      {
+        "kesalahan": "Rumah itu lebih besar dari rumah ini.",
+        "pembetulan": "...lebih besar daripada rumah ini.",
+        "sebab": "'dari' tidak untuk perbandingan; guna 'daripada'."
+      },
+      {
+        "kesalahan": "Kain ini dibuat dari sutera.",
+        "pembetulan": "...dibuat daripada sutera.",
+        "sebab": "'dari' tidak untuk asal kejadian; guna 'daripada'."
+      },
+      {
+        "kesalahan": "Surat itu saya terima dari ibu saya.",
+        "pembetulan": "...saya terima daripada ibu saya.",
+        "sebab": "'dari' tidak untuk manusia sebagai punca; guna 'daripada'."
+      },
+      {
+        "kesalahan": "Kumpulan ini terdiri dari tiga orang pelajar.",
+        "pembetulan": "...terdiri daripada tiga orang pelajar.",
+        "sebab": "'dari' tidak untuk sumber/asal; guna 'daripada'."
+      },
+      {
+        "kesalahan": "Surat itu dari Jabatan Pendidikan.",
+        "pembetulan": "Surat itu daripada Jabatan Pendidikan.",
+        "sebab": "'dari' tidak untuk institusi berkaitan manusia; guna 'daripada'."
+      },
+      {
+        "kesalahan": "Banyak maklumat didapati dari syarahannya.",
+        "pembetulan": "...didapati daripada syarahannya.",
+        "sebab": "'dari' tidak untuk punca mujarad; guna 'daripada'."
+      },
+      {
+        "kesalahan": "Dia tidak bersekolah di hari ini.",
+        "pembetulan": "...tidak bersekolah pada hari ini.",
+        "sebab": "'di' tidak untuk masa; guna 'pada'."
+      },
+      {
+        "kesalahan": "Anjing itu ditambat di sebatang pokok.",
+        "pembetulan": "...ditambat pada sebatang pokok.",
+        "sebab": "'di' tidak untuk tempat perbuatan kata kerja tertentu; guna 'pada'."
+      },
+      {
+        "kesalahan": "Buku itu ada dengan Cikgu Ahmad.",
+        "pembetulan": "Buku itu ada pada Cikgu Ahmad.",
+        "sebab": "'dengan' tidak untuk benda bernyawa selepas 'ada'; guna 'pada'."
+      },
+      {
+        "kesalahan": "Dalam pendapat saya, rancangan itu...",
+        "pembetulan": "Pada pendapat saya, rancangan itu...",
+        "sebab": "'dalam' tidak untuk perkara abstrak; guna 'pada'."
+      },
+      {
+        "kesalahan": "Ibu pergi kepada pasar...",
+        "pembetulan": "Ibu pergi ke pasar...",
+        "sebab": "'kepada' tidak untuk tempat; guna 'ke'."
+      },
+      {
+        "kesalahan": "Pinggan itu dihempasnya kepada lantai.",
+        "pembetulan": "...dihempasnya ke lantai.",
+        "sebab": "'kepada' tidak untuk tempat; guna 'ke'."
+      },
+      {
+        "kesalahan": "...dijalankan dari semasa kepada semasa.",
+        "pembetulan": "...dari semasa ke semasa.",
+        "sebab": "'kepada' tidak untuk masa; guna 'ke'."
+      },
+      {
+        "kesalahan": "Surat itu dihantar ke Pengarah Pendidikan.",
+        "pembetulan": "...dihantar kepada Pengarah Pendidikan.",
+        "sebab": "'ke' tidak untuk manusia; guna 'kepada'."
+      },
+      {
+        "kesalahan": "Buku diserahkan ke sekolah.",
+        "pembetulan": "Buku diserahkan kepada sekolah.",
+        "sebab": "'ke' tidak untuk institusi berkaitan manusia; guna 'kepada'."
+      },
+      {
+        "kesalahan": "Pelajar dibahagikan ke lima kumpulan.",
+        "pembetulan": "...dibahagikan kepada lima kumpulan.",
+        "sebab": "'ke' tidak untuk pecahan/agihan; guna 'kepada'."
+      },
+      {
+        "kesalahan": "Saya tertarik dengan keindahan lukisan itu.",
+        "pembetulan": "Saya tertarik oleh keindahan lukisan itu.",
+        "sebab": "'dengan' tidak selepas kata kerja pasif 'di-/ter-'; guna 'oleh'."
+      },
+      {
+        "kesalahan": "...risau dengan keputusan peperiksaannya.",
+        "pembetulan": "...risau akan keputusan peperiksaannya.",
+        "sebab": "'dengan' tidak selepas adjektif emotif merujuk manusia; guna 'akan'."
+      },
+      {
+        "kesalahan": "Dia takutkan hantu.",
+        "pembetulan": "Dia takut akan hantu.",
+        "sebab": "'akan' tidak boleh disingkat jadi akhiran '-kan' dalam tulisan formal."
+      },
+      {
+        "kesalahan": "...perhatian terhadap kesejahteraan rakyat.",
+        "pembetulan": "...perhatian tentang kesejahteraan rakyat.",
+        "sebab": "'terhadap' tidak untuk rujukan umum/mujarad; guna 'tentang'."
+      },
+      {
+        "kesalahan": "...berbincang mengenai masalah kemiskinan.",
+        "pembetulan": "...berbincang tentang masalah kemiskinan.",
+        "sebab": "'mengenai' (kata kerja tepat sasaran) tidak gantikan 'tentang'."
+      },
+      {
+        "kesalahan": "Perhimpunan itu diadakan dalam dewan.",
+        "pembetulan": "...diadakan di dalam dewan.",
+        "sebab": "Ruang fizikal konkrit perlukan 'di dalam', bukan 'dalam' sahaja."
+      },
+      {
+        "kesalahan": "...fasih bertutur di dalam bahasa Inggeris.",
+        "pembetulan": "...fasih bertutur dalam bahasa Inggeris.",
+        "sebab": "Tempat tanpa ruang/jarak fizikal tidak didahului 'di'."
+      },
+      {
+        "kesalahan": "Kalim duduk antara Farid dan Lokman.",
+        "pembetulan": "Kalim duduk di antara Farid dan Lokman.",
+        "sebab": "Kedudukan fizikal konkrit perlukan 'di antara'."
+      },
+      {
+        "kesalahan": "Di antara mereka berdua, Ali yang lebih bijak.",
+        "pembetulan": "Antara mereka berdua, Ali yang lebih bijak.",
+        "sebab": "'antara' untuk perbandingan tidak perlu 'di'."
+      },
+      {
+        "kesalahan": "Mak Jah meninggalkan tanah bagi anaknya.",
+        "pembetulan": "...meninggalkan tanah untuk anaknya.",
+        "sebab": "'bagi' tidak gantikan 'untuk' bagi maksud peruntukan bahagian."
+      },
+      {
+        "kesalahan": "...berusaha demi untuk masa depan cemerlang.",
+        "pembetulan": "...berusaha demi masa depan cemerlang.",
+        "sebab": "'demi' dan 'untuk' berurutan adalah lewah."
+      },
+      {
+        "kesalahan": "Sejak dari pagi tadi, dia di dalam hutan.",
+        "pembetulan": "Sejak pagi tadi... / Dari pagi tadi...",
+        "sebab": "'sejak' dan 'dari' berurutan adalah lewah."
+      },
+      {
+        "kesalahan": "...memohon maaf di atas kesulitan ini.",
+        "pembetulan": "...memohon maaf atas kesulitan ini.",
+        "sebab": "'atas' (sebab) tidak perlu didahului 'di'."
+      },
+      {
+        "kesalahan": "Letakkan bungkusan itu atas meja.",
+        "pembetulan": "Letakkan bungkusan itu di atas meja.",
+        "sebab": "Ruang fizikal konkrit perlukan 'di atas'."
+      },
+      {
+        "kesalahan": "...pemeriksaan ke atas setiap kenderaan...",
+        "pembetulan": "...pemeriksaan atas setiap kenderaan...",
+        "sebab": "'atas' (maksud 'terhadap') tidak perlu didahului 'ke'."
+      },
+      {
+        "kesalahan": "...berpendapatan seribu atas tidak layak...",
+        "pembetulan": "...berpendapatan seribu ke atas tidak layak...",
+        "sebab": "'atas' (maksud 'lebih daripada') perlu didahului 'ke'."
+      }
+    ],
+    "kata_bilangan": [
+      {
+        "kesalahan": "Saya bersenam tiap pagi.",
+        "pembetulan": "Saya bersenam tiap-tiap pagi.",
+        "sebab": "'tiap-tiap' tidak boleh disingkat 'tiap'."
+      },
+      {
+        "kesalahan": "Remaja menghadapi berbagai masalah.",
+        "pembetulan": "...berbagai-bagai masalah.",
+        "sebab": "'berbagai-bagai' tidak boleh disingkat 'berbagai'."
+      },
+      {
+        "kesalahan": "Kedua orang banduan itu diberkas.",
+        "pembetulan": "Kedua-dua orang banduan itu diberkas.",
+        "sebab": "'kedua-dua' (himpunan) tidak boleh disingkat 'kedua' (ordinal)."
+      },
+      {
+        "kesalahan": "Para-para peserta dikehendaki melapor.",
+        "pembetulan": "Para peserta dikehendaki melapor.",
+        "sebab": "'para' (=semua) tidak boleh diulang jadi 'para-para' (=rak)."
+      },
+      {
+        "kesalahan": "Setengah orang tidak suka kucing.",
+        "pembetulan": "Setengah-setengah (sesetengah) orang tidak suka kucing.",
+        "sebab": "'setengah-setengah' tidak boleh disingkat jadi 'setengah' (=separuh)."
+      }
+    ],
+    "penjodoh_bilangan": [
+      {
+        "kesalahan": "sebahagian orang penduduk",
+        "pembetulan": "sebahagian penduduk",
+        "sebab": "'sebahagian' tidak perlu penjodoh bilangan."
+      },
+      {
+        "kesalahan": "seluruh buah negeri",
+        "pembetulan": "seluruh negeri",
+        "sebab": "'seluruh' tidak perlu penjodoh bilangan."
+      },
+      {
+        "kesalahan": "semua orang gadis",
+        "pembetulan": "semua gadis",
+        "sebab": "'semua' tidak perlu penjodoh bilangan."
+      },
+      {
+        "kesalahan": "para orang pelajar",
+        "pembetulan": "para pelajar",
+        "sebab": "'para' tidak perlu penjodoh bilangan."
+      },
+      {
+        "kesalahan": "segala ekor binatang",
+        "pembetulan": "segala binatang",
+        "sebab": "'segala' tidak perlu penjodoh bilangan."
+      },
+      {
+        "kesalahan": "setiap orang warganegara",
+        "pembetulan": "setiap warganegara",
+        "sebab": "'setiap' tidak perlu penjodoh bilangan."
+      },
+      {
+        "kesalahan": "sebuah impian/cita-cita",
+        "pembetulan": "impiannya / cita-cita",
+        "sebab": "Penjodoh bilangan tidak untuk kata nama abstrak."
+      }
+    ],
+    "kata_lain": [
+      {
+        "kesalahan": "Seekor kupu hinggap di tangkai bunga.",
+        "pembetulan": "Seekor kupu-kupu hinggap...",
+        "sebab": "'kupu-kupu' kata ganda semu, tidak boleh disingkat."
+      },
+      {
+        "kesalahan": "Kanak gemar bermain layang-layang.",
+        "pembetulan": "Kanak-kanak gemar bermain layang-layang.",
+        "sebab": "'kanak-kanak' kata ganda semu, tidak boleh disingkat."
+      },
+      {
+        "kesalahan": "Pendapat nelayan merosot pada musim tengkujuh.",
+        "pembetulan": "Pendapatan nelayan merosot...",
+        "sebab": "'pendapat' (buah fikiran) keliru dengan 'pendapatan' (hasil usaha)."
+      },
+      {
+        "kesalahan": "Pada pendapatan saya, projek itu berjaya.",
+        "pembetulan": "Pada pendapat saya, projek itu berjaya.",
+        "sebab": "'pendapatan' keliru dengan 'pendapat'."
+      },
+      {
+        "kesalahan": "Rukiah menyambar majalah lalu membayar.",
+        "pembetulan": "Rukiah mengambil majalah lalu membayar.",
+        "sebab": "'menyambar' (rampas cepat) tidak sesuai konteks membeli biasa."
+      },
+      {
+        "kesalahan": "Ada terdapat banyak jenis bunga.",
+        "pembetulan": "Ada banyak jenis bunga. / Terdapat banyak jenis bunga.",
+        "sebab": "'ada' dan 'terdapat' berurutan adalah lewah."
+      },
+      {
+        "kesalahan": "Kita perlu saling bantu-membantu.",
+        "pembetulan": "Kita perlu bantu-membantu. / Kita saling membantu.",
+        "sebab": "'bantu-membantu' sudah bermaksud saling; 'saling' + kata ganda adalah lewah."
+      },
+      {
+        "kesalahan": "Dia tiada ada duit.",
+        "pembetulan": "Dia tiada duit. / Dia tidak ada duit.",
+        "sebab": "'tiada' = 'tidak ada'; tidak perlu diikuti 'ada'."
+      },
+      {
+        "kesalahan": "Pemohon yang layak saja akan dipilih.",
+        "pembetulan": "...layak sahaja akan dipilih.",
+        "sebab": "Bentuk kependekan ('saja') tidak sesuai bahasa formal; guna 'sahaja'."
+      },
+      {
+        "kesalahan": "Hanya segelintir sahaja pelajar yang hadir.",
+        "pembetulan": "Hanya segelintir pelajar... / Segelintir sahaja pelajar...",
+        "sebab": "'hanya' dan 'sahaja' bermaksud sama, guna satu sahaja."
+      }
+    ]
+  },
+  "imbuhan": [
+    {
+      "kesalahan": "Pelumbaan kereta itu akan diadakan...",
+      "pembetulan": "Perlumbaan kereta itu akan diadakan...",
+      "sebab": "Kata dasar 'lumba' guna awalan 'beR-' (berlumba), maka nama terbitannya 'peR-...-an'."
+    },
+    {
+      "kesalahan": "Masakkan ibu sangat sedap.",
+      "pembetulan": "Masakan ibu sangat sedap.",
+      "sebab": "Perlu akhiran kata nama '-an' (hasil), bukan '-kan'."
+    },
+    {
+      "kesalahan": "...mencerobohi pengairan Malaysia.",
+      "pembetulan": "...mencerobohi perairan Malaysia.",
+      "sebab": "'peN-...-an' (proses) tidak sesuai; guna 'peR-...-an' (kawasan)."
+    },
+    {
+      "kesalahan": "Badan budak itu lecur.",
+      "pembetulan": "Badan budak itu melecur.",
+      "sebab": "Perlu awalan 'meN-' (=menjadi) untuk kata kerja tak transitif aktif."
+    },
+    {
+      "kesalahan": "Orang itu senyum kepada saya.",
+      "pembetulan": "Orang itu tersenyum kepada saya.",
+      "sebab": "Perlu awalan 'teR-' untuk kata kerja tak transitif aktif."
+    },
+    {
+      "kesalahan": "Anda perlu cari jalan keluar...",
+      "pembetulan": "Anda perlu mencari jalan keluar...",
+      "sebab": "Perlu awalan 'meN-' untuk kata kerja transitif aktif."
+    },
+    {
+      "kesalahan": "Dia merasa gembira setelah berjaya...",
+      "pembetulan": "Dia berasa gembira setelah berjaya...",
+      "sebab": "'meN-' (melakukan) tidak sesuai; guna 'beR-' (mempunyai)."
+    },
+    {
+      "kesalahan": "Amalan merokok merbahaya kepada kesihatan.",
+      "pembetulan": "Amalan merokok berbahaya kepada kesihatan.",
+      "sebab": "Tiada bentuk imbuhan 'meR-' dalam bahasa Melayu."
+    },
+    {
+      "kesalahan": "Kakak menjahit saya baju.",
+      "pembetulan": "Kakak menjahitkan saya baju.",
+      "sebab": "Perlu apitan 'meN-...-kan' (manfaat seseorang), bukan 'meN-' sahaja."
+    },
+    {
+      "kesalahan": "Dia menghadiahkan saya sebuah buku.",
+      "pembetulan": "Dia menghadiahi saya sebuah buku.",
+      "sebab": "Perlu apitan 'meN-...-i' (lokatif), bukan 'meN-...-kan' (kausatif)."
+    },
+    {
+      "kesalahan": "Hakim menjatuhi hukuman gantung...",
+      "pembetulan": "Hakim menjatuhkan hukuman gantung...",
+      "sebab": "Perlu apitan 'meN-...-kan' (perbuatan), bukan 'meN-...-i' (lokatif)."
+    },
+    {
+      "kesalahan": "Rumah-rumah mendereti di sepanjang jalan.",
+      "pembetulan": "Rumah-rumah berderet di sepanjang jalan.",
+      "sebab": "Perlu awalan 'beR-' + frasa sendi nama, bukan 'meN-...-i' + objek."
+    },
+    {
+      "kesalahan": "Dia menyerah wang itu kepada guru.",
+      "pembetulan": "Dia menyerahkan wang itu kepada guru.",
+      "sebab": "Perlu apitan 'meN-...-kan' (transitif + objek), bukan 'meN-' sahaja."
+    },
+    {
+      "kesalahan": "Kerajaan memperluaskan jalan raya...",
+      "pembetulan": "Kerajaan memperluas jalan raya...",
+      "sebab": "Kata adjektif 'luas' hanya perlu awalan 'mempeR-', tanpa '-kan'."
+    },
+    {
+      "kesalahan": "Ali memberikan kucing makanan.",
+      "pembetulan": "Ali memberi kucing makanan. / Ali memberikan makanan kepada kucing.",
+      "sebab": "'meN-...-kan' lazimnya menerima objek tidak bernyawa."
+    }
+  ],
+  "frasa": {
+    "frasa_nama_hukum_dm": [
+      {
+        "kesalahan": "lain-lain perkataan",
+        "pembetulan": "Perkataan lain-lain.",
+        "sebab": "Hukum D-M: unsur diterangkan mendahului unsur menerangkan."
+      },
+      {
+        "kesalahan": "mini bas",
+        "pembetulan": "bas mini",
+        "sebab": "Hukum D-M: unsur diterangkan mendahului unsur menerangkan."
+      },
+      {
+        "kesalahan": "Lim Perabot",
+        "pembetulan": "Perabot Lim",
+        "sebab": "Hukum D-M: unsur diterangkan mendahului unsur menerangkan."
+      },
+      {
+        "kesalahan": "lain-lain hal",
+        "pembetulan": "hal lain-lain",
+        "sebab": "Hukum D-M: unsur diterangkan mendahului unsur menerangkan."
+      }
+    ],
+    "frasa_nama_jamak": [
+      {
+        "kesalahan": "para pelajar-pelajar",
+        "pembetulan": "para pelajar",
+        "sebab": "'para' sudah jamak, kata nama tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "setiap peraturan-peraturan",
+        "pembetulan": "setiap peraturan",
+        "sebab": "'setiap' sudah jamak, tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "kebanyakan negara-negara",
+        "pembetulan": "kebanyakan negara",
+        "sebab": "'kebanyakan' sudah jamak, tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "dua buah lori-lori",
+        "pembetulan": "dua buah lori",
+        "sebab": "Kata bilangan tentu sudah jamak, tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "Pelajar-pelajar...di tempat masing-masing.",
+        "pembetulan": "Pelajar diminta bersedia di tempat masing-masing.",
+        "sebab": "'masing-masing' sudah jamak, subjek tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "mereka-mereka",
+        "pembetulan": "mereka",
+        "sebab": "'mereka' sudah jamak, tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "senarai nama-nama",
+        "pembetulan": "senarai nama",
+        "sebab": "'senarai' sudah jamak, tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "rombongan pelajar-pelajar",
+        "pembetulan": "rombongan pelajar",
+        "sebab": "'rombongan' sudah jamak, tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "Persatuan Pengetua-Pengetua Sekolah",
+        "pembetulan": "Persatuan Pengetua Sekolah",
+        "sebab": "'persatuan' sudah jamak, tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "rakyat-rakyat Malaysia",
+        "pembetulan": "rakyat Malaysia",
+        "sebab": "'rakyat' sudah jamak, tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "penduduk-penduduk kampung",
+        "pembetulan": "penduduk kampung",
+        "sebab": "'penduduk' sudah jamak, tidak perlu digandakan."
+      },
+      {
+        "kesalahan": "Bangunan-bangunan itu tinggi-tinggi.",
+        "pembetulan": "Bangunan itu tinggi-tinggi. / Bangunan-bangunan itu tinggi.",
+        "sebab": "Jangan gandakan subjek dan adjektif serentak."
+      },
+      {
+        "kesalahan": "Serpihan-serpihan kaca bertaburan.",
+        "pembetulan": "Serpihan kaca bertaburan.",
+        "sebab": "'beR-...-an' sudah menunjukkan jumlah banyak, subjek tidak perlu digandakan."
+      }
+    ],
+    "frasa_adjektif": [
+      {
+        "kesalahan": "paling terbesar",
+        "pembetulan": "paling besar / terbesar",
+        "sebab": "'ter-' sudah darjah penghabisan, tidak boleh + 'paling'."
+      },
+      {
+        "kesalahan": "terlalu terbesar",
+        "pembetulan": "terlalu besar",
+        "sebab": "'terlalu' sudah darjah penghabisan, adjektif tidak perlu 'ter-'."
+      },
+      {
+        "kesalahan": "paling besar sekali",
+        "pembetulan": "paling besar",
+        "sebab": "'paling' sudah penghabisan, tidak perlu 'sekali'."
+      },
+      {
+        "kesalahan": "terlalu besar sekali",
+        "pembetulan": "terlalu besar.",
+        "sebab": "'terlalu' sudah penghabisan, tidak perlu 'sekali'."
+      },
+      {
+        "kesalahan": "terbesar sekali",
+        "pembetulan": "terbesar / besar sekali",
+        "sebab": "'ter-' sudah penghabisan, tidak perlu 'sekali' bersama."
+      },
+      {
+        "kesalahan": "amat tercantik",
+        "pembetulan": "tercantik",
+        "sebab": "'ter-' sudah penghabisan, tidak boleh + 'amat'."
+      },
+      {
+        "kesalahan": "Saya suka durian.",
+        "pembetulan": "Saya suka akan durian.",
+        "sebab": "Adjektif hanya diperluas dengan frasa sendi nama."
+      }
+    ],
+    "frasa_kerja": [
+      {
+        "kesalahan": "Ayah sudah pergi pejabat.",
+        "pembetulan": "Ayah sudah pergi ke pejabat.",
+        "sebab": "Kata kerja tak transitif 'pergi' perlu frasa sendi nama, bukan frasa nama."
+      },
+      {
+        "kesalahan": "Meja itu beralaskan dengan sehelai kain.",
+        "pembetulan": "Meja itu beralaskan sehelai kain.",
+        "sebab": "'beR-...-kan' perlu pelengkap frasa nama, bukan frasa sendi nama."
+      },
+      {
+        "kesalahan": "Dia belum mengetahui tentang hal itu.",
+        "pembetulan": "Dia belum mengetahui hal itu.",
+        "sebab": "Kata kerja transitif perlu objek frasa nama, bukan frasa sendi nama."
+      },
+      {
+        "kesalahan": "...menyebabkan timbul masalah sosial remaja.",
+        "pembetulan": "...menyebabkan timbulnya masalah sosial remaja.",
+        "sebab": "Perlu '-nya' membentuk frasa nama sebagai objek 'menyebabkan'."
+      }
+    ],
+    "frasa_sendi_nama": [
+      {
+        "kesalahan": "...melancong ke Australia atau Indonesia?",
+        "pembetulan": "...ke Australia atau ke Indonesia?",
+        "sebab": "Kata sendi nama tidak boleh gugur pada unsur kedua frasa setara 'atau'."
+      },
+      {
+        "kesalahan": "Saya berjalan kaki dari rumah pekan.",
+        "pembetulan": "...dari rumah ke pekan.",
+        "sebab": "Kata sendi nama unsur kedua tidak boleh gugur tanpa kata hubung."
+      },
+      {
+        "kesalahan": "...dijalankan dari semasa ke masa.",
+        "pembetulan": "...dari semasa ke semasa. / dari masa ke masa.",
+        "sebab": "Bentuk 'se-' perlu seimbang pada kedua-dua bahagian frasa."
+      }
+    ]
+  },
+  "klausa_ayat": {
+    "struktur_binaan_ayat": [
+      {
+        "kesalahan": "...berbilang bangsa di mana rakyatnya hidup saling membantu.",
+        "pembetulan": "...berbilang bangsa yang rakyatnya hidup saling membantu.",
+        "sebab": "'di mana' (pengaruh Inggeris 'where') tidak boleh digunakan; guna 'yang'."
+      },
+      {
+        "kesalahan": "...bunga kebangsaan yang mana banyak ditanam...",
+        "pembetulan": "...bunga kebangsaan yang banyak ditanam...",
+        "sebab": "'yang mana' (pengaruh Inggeris 'in which') tidak boleh digunakan; guna 'yang'."
+      },
+      {
+        "kesalahan": "...meninggal dunia disebabkan oleh penyakit hati (tanpa frasa sendi nama penuh).",
+        "pembetulan": "...meninggal dunia kerana penyakit hati.",
+        "sebab": "Maklumat tambahan pada ayat lengkap perlu frasa sendi nama, bukan frasa nama."
+      },
+      {
+        "kesalahan": "Mengetahui hal itu, saya membatalkan rancangan.",
+        "pembetulan": "Setelah mengetahui hal itu, saya membatalkan rancangan.",
+        "sebab": "Unsur keterangan waktu perlu kata hubung pancangan keterangan ('setelah')."
+      },
+      {
+        "kesalahan": "Turut menghadiri upacara itu ialah tuan pengetua...",
+        "pembetulan": "Yang turut menghadiri upacara itu ialah tuan pengetua...",
+        "sebab": "Frasa kerja tidak boleh jadi subjek ayat tanpa 'yang'."
+      },
+      {
+        "kesalahan": "Susunan ayat kabur/tidak tepat (makna bertindih/tergantung)",
+        "pembetulan": "Susun semula mengikut urutan subjek-predikat-keterangan yang logik.",
+        "sebab": "Susunan perkataan tidak tepat menyebabkan ayat kabur/sukar difahami."
+      },
+      {
+        "kesalahan": "...sistem agama. Walaupun ada golongan tertentu...",
+        "pembetulan": "...sistem agama, walaupun ada golongan tertentu...",
+        "sebab": "Klausa keterangan ('walaupun...') tidak boleh berdiri sendiri sebagai ayat; guna koma bukan noktah."
+      }
+    ],
+    "ayat_tergantung": [
+      {
+        "kesalahan": "Untuk mendapat keputusan cemerlang mesti berusaha.",
+        "pembetulan": "...pelajar-pelajar mesti berusaha.",
+        "sebab": "Ayat tergantung kerana tiada subjek."
+      },
+      {
+        "kesalahan": "Dengan kehadiran tuan akan menyerikan majlis kami.",
+        "pembetulan": "Kehadiran tuan akan menyerikan majlis kami.",
+        "sebab": "Frasa sendi nama tidak boleh jadi subjek ayat."
+      },
+      {
+        "kesalahan": "Mewujudkan undang-undang...menangani masalah rasuah.",
+        "pembetulan": "Kerajaan mewujudkan undang-undang...",
+        "sebab": "Ayat tergantung kerana tiada subjek."
+      },
+      {
+        "kesalahan": "Dia yang memainkan peranan penting...",
+        "pembetulan": "Dia memainkan peranan yang penting...",
+        "sebab": "Ayat tergantung kerana tiada predikat dengan kehadiran 'yang'."
+      },
+      {
+        "kesalahan": "Perindustrian Malaysia yang amat pesat.",
+        "pembetulan": "Perindustrian Malaysia amat pesat.",
+        "sebab": "Ayat tergantung kerana tiada predikat dengan kehadiran 'yang'."
+      }
+    ],
+    "struktur_ayat_pasif": [
+      {
+        "kesalahan": "Meja itu mereka susun.",
+        "pembetulan": "Meja itu disusun oleh mereka.",
+        "sebab": "Objek kata ganti nama diri ke-3: guna 'di-' + 'oleh'."
+      },
+      {
+        "kesalahan": "Meja itu disusun oleh awak.",
+        "pembetulan": "Meja itu awak susun.",
+        "sebab": "Objek kata ganti nama diri ke-2: tiada 'di-'/'oleh'."
+      },
+      {
+        "kesalahan": "Meja itu disusun oleh kami.",
+        "pembetulan": "Meja itu kami susun.",
+        "sebab": "Objek kata ganti nama diri ke-1: tiada 'di-'/'oleh'."
+      },
+      {
+        "kesalahan": "Tempat itu saya belum kunjungi.",
+        "pembetulan": "Tempat itu belum saya kunjungi.",
+        "sebab": "Kata lain tidak boleh disisip antara ganti nama diri-1 & kata kerja pasif."
+      }
+    ],
+    "ayat_gabungan": [
+      {
+        "kesalahan": "Zeki mewakili USM, manakala UKM diwakili oleh Jusuh.",
+        "pembetulan": "Zeki mewakili USM, manakala Jusuh mewakili UKM.",
+        "sebab": "Ayat digabung 'manakala' mesti sama jenis (aktif/aktif atau pasif/pasif)."
+      },
+      {
+        "kesalahan": "...RM1,000 manakala RM 500 untuk pemenang kedua.",
+        "pembetulan": "...RM1,000 manakala hadiah pemenang kedua bernilai RM500.",
+        "sebab": "Ayat digabung 'manakala' mesti setara strukturnya."
+      }
+    ]
+  }
+}
