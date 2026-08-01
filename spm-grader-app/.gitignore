@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+dist/
+web-build/
+.env
+.env.local
+*.pem
+npm-debug.*
+.DS_Store
