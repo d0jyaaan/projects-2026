@@ -127,17 +127,40 @@ function assertConfigured() {
   }
 }
 
+// Without an explicit timeout, a stalled connection (bad network, request
+// never reaching the server) spins the UI forever with no error. 90s
+// covers a cold Render instance plus real OCR/grading latency, while
+// still surfacing a clear error instead of hanging indefinitely.
+const REQUEST_TIMEOUT_MS = 90_000;
+
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   assertConfigured();
 
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-App-Key": appKey as string,
-    },
-    body: JSON.stringify(body),
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-App-Key": appKey as string,
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error(
+        `Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s. Check your ` +
+          "connection (or try smaller/fewer photos) and try again."
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!response.ok) {
     const errorBody = await response.text().catch(() => "");
