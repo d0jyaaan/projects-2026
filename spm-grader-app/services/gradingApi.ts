@@ -14,6 +14,11 @@ export interface OcrResult {
   kawasan_tidak_pasti: KawasanTidakPasti[];
 }
 
+export interface SoalanOcrResult {
+  teks_soalan: string;
+  kawasan_tidak_pasti: KawasanTidakPasti[];
+}
+
 // --- Grading -------------------------------------------------------------
 
 export interface KriteriaSkor {
@@ -170,14 +175,28 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return response.json();
 }
 
-/** Converts captured photo URIs to base64 and sends them for OCR transcription. */
-export async function ocrEssay(photoUris: string[]): Promise<OcrResult> {
-  const base64Photos = await Promise.all(
+async function toBase64Photos(photoUris: string[]): Promise<string[]> {
+  return Promise.all(
     photoUris.map((uri) =>
       FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 })
     )
   );
-  return postJson<OcrResult>("/ocr", { photoUris: base64Photos });
+}
+
+/** Converts captured photo URIs to base64 and sends them for OCR transcription. */
+export async function ocrEssay(photoUris: string[]): Promise<OcrResult> {
+  const base64Photos = await toBase64Photos(photoUris);
+  return postJson<OcrResult>("/ocr", { photoUris: base64Photos, kind: "essay" });
+}
+
+/**
+ * Converts captured photo URIs to base64 and extracts the exam question --
+ * including describing any graphic/chart stimulus in words, since Bahagian
+ * A questions often include one.
+ */
+export async function ocrSoalan(photoUris: string[]): Promise<SoalanOcrResult> {
+  const base64Photos = await toBase64Photos(photoUris);
+  return postJson<SoalanOcrResult>("/ocr", { photoUris: base64Photos, kind: "soalan" });
 }
 
 /** Grades plain-text question + essay. Never sends images. */

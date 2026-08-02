@@ -78,6 +78,8 @@ def _sanitize_schema(node):
 
 OCR_SPEC = _read_text("Format_Output_OCR.md")
 OCR_SCHEMA = _sanitize_schema(_read_json("ocr_schema.json"))
+OCR_SOALAN_SPEC = _read_text("Format_Output_OCR_Soalan.md")
+OCR_SOALAN_SCHEMA = _sanitize_schema(_read_json("ocr_soalan_schema.json"))
 GRADING_SPEC = _read_text("Format_Output_Pemarkahan.md")
 GRADING_SCHEMA = _sanitize_schema(_read_json("pemarkahan_schema.json"))
 
@@ -91,6 +93,10 @@ OCR_ROLE = (
     "You are transcribing a photographed handwritten Bahasa Melayu essay "
     "into plain text. Follow the specification below strictly.\n\n"
 )
+OCR_SOALAN_ROLE = (
+    "You are extracting the full content of a photographed SPM exam "
+    "question. Follow the specification below strictly.\n\n"
+)
 GRADING_ROLE = (
     "You are grading a Bahasa Melayu SPM 1103/1 Kertas 1 essay, given as "
     "plain text. Follow the specification below strictly.\n\n"
@@ -100,6 +106,14 @@ OCR_SYSTEM = [
     {
         "type": "text",
         "text": OCR_ROLE + OCR_SPEC,
+        "cache_control": {"type": "ephemeral"},
+    }
+]
+
+OCR_SOALAN_SYSTEM = [
+    {
+        "type": "text",
+        "text": OCR_SOALAN_ROLE + OCR_SOALAN_SPEC,
         "cache_control": {"type": "ephemeral"},
     }
 ]
@@ -186,6 +200,7 @@ def _prefilter_known_errors(essay_text: str) -> list[dict]:
 
 class OcrRequest(BaseModel):
     photoUris: list[str] = Field(default_factory=list)
+    kind: Literal["essay", "soalan"] = "essay"
 
 
 class KawasanTidakPasti(BaseModel):
@@ -196,6 +211,11 @@ class KawasanTidakPasti(BaseModel):
 class OcrResponse(BaseModel):
     teks_transkripsi: str
     bilangan_perkataan: int
+    kawasan_tidak_pasti: list[KawasanTidakPasti]
+
+
+class SoalanOcrResponse(BaseModel):
+    teks_soalan: str
     kawasan_tidak_pasti: list[KawasanTidakPasti]
 
 
@@ -367,11 +387,11 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/ocr", response_model=OcrResponse)
+@app.post("/ocr")
 def ocr(
     payload: OcrRequest,
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
-) -> OcrResponse:
+) -> OcrResponse | SoalanOcrResponse:
     _check_auth(x_app_key)
 
     if not payload.photoUris:
@@ -389,8 +409,23 @@ def ocr(
                 "source": {"type": "base64", "media_type": media_type, "data": data},
             }
         )
-    content.append({"type": "text", "text": "Transcribe this essay."})
 
+    if payload.kind == "soalan":
+        content.append({"type": "text", "text": "Extract this exam question."})
+        data = _call_claude_for_json(
+            system=OCR_SOALAN_SYSTEM,
+            messages=[{"role": "user", "content": content}],
+            schema=OCR_SOALAN_SCHEMA,
+            max_tokens=OCR_MAX_TOKENS,
+        )
+        try:
+            return SoalanOcrResponse.model_validate(data)
+        except ValidationError as e:
+            raise HTTPException(
+                status_code=502, detail=f"Model returned invalid OCR JSON: {e}"
+            ) from e
+
+    content.append({"type": "text", "text": "Transcribe this essay."})
     data = _call_claude_for_json(
         system=OCR_SYSTEM,
         messages=[{"role": "user", "content": content}],

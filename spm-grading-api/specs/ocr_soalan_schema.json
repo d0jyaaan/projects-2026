@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/ocr-soalan-1103-1.json",
+  "title": "Exam question extraction schema - BM 1103/1",
+  "description": "Extraction-only output for a photographed exam question. May include printed text, handwritten text, and/or a graphic/chart/infographic stimulus (common in Bahagian A questions) - describe any graphic content in words, since the grading step only sees text. Do not grade or comment on quality here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["teks_soalan", "kawasan_tidak_pasti"],
+  "properties": {
+    "teks_soalan": {
+      "type": "string",
+      "description": "The full question content as text: printed/handwritten instructions verbatim, plus a written description of any graphic/chart/infographic (title/labels and every data point shown). Use \\n\\n between distinct parts."
+    },
+    "kawasan_tidak_pasti": {
+      "type": "array",
+      "description": "Every spot where the photo was ambiguous or hard to read, so the app can flag it for the student to double-check. Empty array [] if the whole photo was clearly legible.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["petikan_anggaran", "sebab"],
+        "properties": {
+          "petikan_anggaran": {
+            "type": "string",
+            "description": "The uncertain word/phrase/data point, as best read (Malay)."
+          },
+          "sebab": {
+            "type": "string",
+            "description": "One short sentence (Malay) on why it's uncertain."
+          }
+        }
+      }
+    }
+  }
+}
