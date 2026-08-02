@@ -1,46 +1,118 @@
-import React from "react";
-import { SafeAreaView, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useState } from "react";
+import {
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
+  FlatList,
+  TouchableOpacity,
+  Alert,
+} from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
-import { useTheme } from "../context/ThemeContext";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { RootStackParamList } from "../navigation/types";
+import { HistoryItem, loadHistory, deleteHistoryItem } from "../../services/historyStorage";
 
 export default function HistoryScreen() {
   const { colors, isDark } = useTheme();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [items, setItems] = useState<HistoryItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const refresh = useCallback(() => {
+    setIsLoading(true);
+    loadHistory()
+      .then(setItems)
+      .finally(() => setIsLoading(false));
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh])
+  );
+
+  const handleDelete = (id: string) => {
+    Alert.alert("Delete this essay?", "This can't be undone.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          await deleteHistoryItem(id);
+          refresh();
+        },
+      },
+    ]);
+  };
+
   const styles = createStyles(colors);
 
-  // Placeholder — once grading is wired up, past graded submissions
-  // will be listed here (e.g. loaded from local storage or a backend).
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <View style={styles.content}>
+      <View style={styles.header}>
         <Text style={styles.eyebrow}>Past work</Text>
         <Text style={styles.title}>History</Text>
         <Text style={styles.subtitle}>Every essay you've graded, in one place.</Text>
-
-        <View style={styles.emptyState}>
-          <View style={styles.emptyIcon}>
-            <Feather name="clock" size={26} color={colors.subtleText} />
-          </View>
-          <Text style={styles.emptyTitle}>Nothing graded yet</Text>
-          <Text style={styles.emptySubtext}>
-            Once you grade an essay, it'll show up here so you can look back on it.
-          </Text>
-        </View>
       </View>
+
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={
+          !isLoading ? (
+            <View style={styles.emptyState}>
+              <View style={styles.emptyIcon}>
+                <Feather name="clock" size={26} color={colors.subtleText} />
+              </View>
+              <Text style={styles.emptyTitle}>Nothing graded yet</Text>
+              <Text style={styles.emptySubtext}>
+                Once you grade an essay, it'll show up here so you can look back on it.
+              </Text>
+            </View>
+          ) : null
+        }
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={styles.row}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate("Results", { item })}
+          >
+            <View style={styles.rowTextGroup}>
+              <Text style={styles.rowScore}>
+                {item.result.pemarkahan.markah_akhir}/{item.result.pemarkahan.markah_penuh} —{" "}
+                {item.result.pemarkahan.band_prestasi}
+              </Text>
+              <Text style={styles.rowDate}>{new Date(item.createdAt).toLocaleString()}</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => handleDelete(item.id)}
+              style={styles.deleteButton}
+              hitSlop={10}
+            >
+              <Feather name="trash-2" size={18} color={colors.danger} />
+            </TouchableOpacity>
+          </TouchableOpacity>
+        )}
+      />
     </SafeAreaView>
   );
 }
 
-const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
+const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     safeArea: {
       flex: 1,
       backgroundColor: colors.background,
     },
-    content: {
-      flex: 1,
-      padding: 20,
+    header: {
+      paddingHorizontal: 20,
+      paddingTop: 20,
     },
     eyebrow: {
       fontSize: 12,
@@ -60,12 +132,46 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     subtitle: {
       fontSize: 14,
       color: colors.subtleText,
+      marginBottom: 10,
+    },
+    list: {
+      flexGrow: 1,
+      padding: 20,
+      paddingTop: 6,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: colors.surface,
+      borderRadius: 18,
+      padding: 16,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      marginBottom: 12,
+    },
+    rowTextGroup: {
+      flex: 1,
+      marginRight: 12,
+    },
+    rowScore: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: colors.text,
+    },
+    rowDate: {
+      fontSize: 12.5,
+      color: colors.subtleText,
+      marginTop: 2,
+    },
+    deleteButton: {
+      padding: 6,
     },
     emptyState: {
-      flex: 1,
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
+      paddingTop: 80,
     },
     emptyIcon: {
       width: 64,

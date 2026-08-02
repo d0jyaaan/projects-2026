@@ -10,15 +10,23 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import CaptureField from "../components/CaptureField";
 import { useTheme } from "../context/ThemeContext";
 import { gradeSubmission } from "../../services/gradingApi";
+import { addHistoryItem } from "../../services/historyStorage";
+import { RootStackParamList } from "../navigation/types";
 
 export default function GradeEssayScreen() {
   const { colors, isDark } = useTheme();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [questionText, setQuestionText] = useState("");
   const [essayText, setEssayText] = useState("");
   const [isGrading, setIsGrading] = useState(false);
+  // Bumped after each successful grade to remount CaptureField, clearing
+  // both fields for the next submission.
+  const [formKey, setFormKey] = useState(0);
 
   const isQuestionFilled = questionText.trim().length > 0;
   const isEssayFilled = essayText.trim().length > 0;
@@ -35,24 +43,17 @@ export default function GradeEssayScreen() {
     setIsGrading(true);
     try {
       const result = await gradeSubmission(questionText.trim(), essayText.trim());
+      const item = await addHistoryItem({
+        questionText: questionText.trim(),
+        essayText: essayText.trim(),
+        result,
+      });
 
-      // Alert is a placeholder until there's a dedicated results screen —
-      // ask for one whenever you're ready to build it out.
-      const { pemarkahan } = result;
-      Alert.alert(
-        `${pemarkahan.markah_akhir}/${pemarkahan.markah_penuh} — ${pemarkahan.band_prestasi}`,
-        [
-          `Isi kandungan: ${pemarkahan.kriteria.isi_kandungan.markah}/10`,
-          `Bahasa: ${pemarkahan.kriteria.bahasa.markah}/10`,
-          `Gaya penulisan: ${pemarkahan.kriteria.gaya_penulisan.markah}/10`,
-          `Format & struktur: ${pemarkahan.kriteria.format_struktur.markah}/10`,
-          "",
-          `${result.kesalahan_ejaan.length} kesalahan bahasa dikesan.`,
-          "",
-          "Langkah seterusnya:",
-          ...result.langkah_seterusnya.map((s) => `• ${s}`),
-        ].join("\n")
-      );
+      setQuestionText("");
+      setEssayText("");
+      setFormKey((k) => k + 1);
+
+      navigation.navigate("Results", { item });
     } catch (error) {
       console.error(error);
       Alert.alert(
@@ -77,6 +78,7 @@ export default function GradeEssayScreen() {
         <Text style={styles.subtitle}>Write it. Scan it. Grade it.</Text>
 
         <CaptureField
+          key={`question-${formKey}`}
           title="Soalan"
           placeholder="What's the question?"
           kind="soalan"
@@ -84,6 +86,7 @@ export default function GradeEssayScreen() {
         />
 
         <CaptureField
+          key={`essay-${formKey}`}
           title="Esei"
           placeholder="Paste or type the essay here."
           kind="essay"

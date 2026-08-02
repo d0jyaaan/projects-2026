@@ -11,15 +11,13 @@ runs.
 Transcribe **exactly what the student wrote**, including their mistakes.
 Do not silently correct spelling, grammar, or word choice — the grading
 step depends on seeing the real errors. If a word/phrase is genuinely
-hard to read, give your best-guess reading inline and separately flag it
-— never leave a silent gap, and never guess without flagging.
+hard to read, give your best-guess reading inline rather than leaving a
+gap.
 
 ## Rules
 - Preserve paragraph breaks as the student wrote them.
 - Preserve the student's spelling/grammar mistakes verbatim — no autocorrect.
-- For illegible/ambiguous handwriting: transcribe your best reading, then
-  add an entry to `kawasan_tidak_pasti` naming what's uncertain and why
-  (e.g. "tulisan tidak jelas", "kemungkinan terpotong di sempadan foto").
+- For illegible/ambiguous handwriting: transcribe your best reading inline.
 - Count words using the standard patah-perkataan convention (the same
   convention used for the essay's word-count requirement).
 - Output ONLY the JSON object below — no prose outside it.
@@ -28,13 +26,7 @@ hard to read, give your best-guess reading inline and separately flag it
 ```json
 {
   "teks_transkripsi": "Dasawarsa ini, kemalangan jalan raya antara cabaran sukar yang perlu ditangani...",
-  "bilangan_perkataan": 187,
-  "kawasan_tidak_pasti": [
-    {
-      "petikan_anggaran": "...frasa yang kabur...",
-      "sebab": "Tulisan tidak jelas pada baris ke-5; kemungkinan terpotong di sempadan foto."
-    }
-  ]
+  "bilangan_perkataan": 187
 }
 ```
 
@@ -42,9 +34,6 @@ hard to read, give your best-guess reading inline and separately flag it
 - `teks_transkripsi` — the full essay, verbatim, paragraph breaks preserved
   (use `\n\n` between paragraphs).
 - `bilangan_perkataan` — total word count of the transcription.
-- `kawasan_tidak_pasti` — every spot you weren't confident about, so the
-  app can highlight it for the student to double-check. Empty array `[]`
-  if the whole essay was clearly legible.
 
 ## Prohibited
 - Never correct or improve the student's actual wording.

@@ -3,20 +3,13 @@ import Constants from "expo-constants";
 
 // --- OCR ---------------------------------------------------------------
 
-export interface KawasanTidakPasti {
-  petikan_anggaran: string;
-  sebab: string;
-}
-
 export interface OcrResult {
   teks_transkripsi: string;
   bilangan_perkataan: number;
-  kawasan_tidak_pasti: KawasanTidakPasti[];
 }
 
 export interface SoalanOcrResult {
   teks_soalan: string;
-  kawasan_tidak_pasti: KawasanTidakPasti[];
 }
 
 // --- Grading -------------------------------------------------------------

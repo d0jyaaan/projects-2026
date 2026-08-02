@@ -7,6 +7,7 @@ export interface ThemeColors {
   subtleText: string;
   border: string;
   danger: string;
+  success: string;
 
   // Gradient accent (violet), used for primary buttons, active toggle
   // states, and the active bottom-tab bubble.
@@ -27,6 +28,7 @@ const lightColors: ThemeColors = {
   subtleText: "#6e6779",
   border: "#d6e4f7",
   danger: "#e5484d",
+  success: "#2f9e5c",
 
   gradA: "#6f9bd6",
   gradB: "#2f5fa8",
@@ -44,6 +46,7 @@ const darkColors: ThemeColors = {
   subtleText: "#a7a2b3",
   border: "rgba(160,190,230,0.22)",
   danger: "#e5484d",
+  success: "#3ebd76",
 
   gradA: "#4a72a8",
   gradB: "#1f3a63",

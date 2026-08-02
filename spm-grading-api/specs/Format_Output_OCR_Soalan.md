@@ -28,21 +28,14 @@ sees text, never the image itself.
 - Preserve any stated word-count requirement exactly as written (e.g.
   "Panjang huraian anda hendaklah antara 150 hingga 200 patah
   perkataan").
-- For illegible/ambiguous content: give your best-guess reading inline,
-  then add an entry to `kawasan_tidak_pasti` naming what's uncertain
-  and why — never leave a silent gap, and never guess without flagging.
+- For illegible/ambiguous content: give your best-guess reading inline
+  rather than leaving a gap.
 - Output ONLY the JSON object below — no prose outside it.
 
 ## JSON Schema (authoritative version in `ocr_soalan_schema.json`)
 ```json
 {
-  "teks_soalan": "Berdasarkan maklumat tersebut, huraikan pendapat anda tentang usaha-usaha untuk menggalakkan masyarakat menggunakan pengangkutan awam.\n\nPanjang huraian anda hendaklah antara 150 hingga 200 patah perkataan.\n\nGrafik menunjukkan: 1. Pelbagai jenis pengangkutan awam seperti kapal terbang, feri, MRT, kereta api dan bas. 2. Poster kempen dengan slogan \"Jom, Guna Pengangkutan Awam!\". 3. Diskaun berganda sebanyak 70% dari Gemas ke Butterworth.",
-  "kawasan_tidak_pasti": [
-    {
-      "petikan_anggaran": "...angka diskaun yang kabur...",
-      "sebab": "Peratusan pada poster kurang jelas; kemungkinan 70% atau 10%."
-    }
-  ]
+  "teks_soalan": "Berdasarkan maklumat tersebut, huraikan pendapat anda tentang usaha-usaha untuk menggalakkan masyarakat menggunakan pengangkutan awam.\n\nPanjang huraian anda hendaklah antara 150 hingga 200 patah perkataan.\n\nGrafik menunjukkan: 1. Pelbagai jenis pengangkutan awam seperti kapal terbang, feri, MRT, kereta api dan bas. 2. Poster kempen dengan slogan \"Jom, Guna Pengangkutan Awam!\". 3. Diskaun berganda sebanyak 70% dari Gemas ke Butterworth."
 }
 ```
 
@@ -51,9 +44,6 @@ sees text, never the image itself.
   handwritten instructions verbatim, plus a written description of any
   graphic content. Use `\n\n` between distinct parts (instructions,
   word-count line, graphic description).
-- `kawasan_tidak_pasti` — every spot you weren't confident about, so
-  the app can flag it for the student to double-check. Empty array
-  `[]` if the whole photo was clearly legible.
 
 ## Prohibited
 - Never grade, score, or comment on anything — reserve that for the

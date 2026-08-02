@@ -12,7 +12,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import InputSection from "./InputSection";
 import { SubmissionContent, emptySubmissionContent } from "../types";
 import { useTheme } from "../context/ThemeContext";
-import { ocrEssay, ocrSoalan, KawasanTidakPasti } from "../../services/gradingApi";
+import { ocrEssay, ocrSoalan } from "../../services/gradingApi";
 
 interface CaptureFieldProps {
   title: string;
@@ -37,13 +37,11 @@ export default function CaptureField({
   // transcription can never be graded against photos that no longer
   // match it.
   const [transcription, setTranscription] = useState<string | null>(null);
-  const [uncertainAreas, setUncertainAreas] = useState<KawasanTidakPasti[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleChange = (next: SubmissionContent) => {
     setValue(next);
     setTranscription(null);
-    setUncertainAreas([]);
     onTextResolved(next.mode === "text" ? next.text.trim() : "");
   };
 
@@ -52,19 +50,11 @@ export default function CaptureField({
 
     setIsProcessing(true);
     try {
-      let text: string;
-      let areas: KawasanTidakPasti[];
-      if (kind === "essay") {
-        const result = await ocrEssay(value.photoUris);
-        text = result.teks_transkripsi;
-        areas = result.kawasan_tidak_pasti;
-      } else {
-        const result = await ocrSoalan(value.photoUris);
-        text = result.teks_soalan;
-        areas = result.kawasan_tidak_pasti;
-      }
+      const text =
+        kind === "essay"
+          ? (await ocrEssay(value.photoUris)).teks_transkripsi
+          : (await ocrSoalan(value.photoUris)).teks_soalan;
       setTranscription(text);
-      setUncertainAreas(areas);
       onTextResolved(text.trim());
     } catch (error) {
       console.error(error);
@@ -132,16 +122,6 @@ export default function CaptureField({
             value={transcription ?? ""}
             onChangeText={handleTranscriptionEdit}
           />
-          {uncertainAreas.length > 0 && (
-            <View style={styles.uncertainList}>
-              <Text style={styles.uncertainTitle}>Double-check these spots:</Text>
-              {uncertainAreas.map((area, index) => (
-                <Text key={index} style={styles.uncertainItem}>
-                  • "{area.petikan_anggaran}" — {area.sebab}
-                </Text>
-              ))}
-            </View>
-          )}
         </View>
       )}
     </>
@@ -187,19 +167,5 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       padding: 12,
       fontSize: 13.5,
       color: colors.text,
-    },
-    uncertainList: {
-      marginTop: 12,
-    },
-    uncertainTitle: {
-      fontSize: 12,
-      fontWeight: "600",
-      color: colors.danger,
-      marginBottom: 4,
-    },
-    uncertainItem: {
-      fontSize: 12,
-      color: colors.subtleText,
-      marginBottom: 2,
     },
   });

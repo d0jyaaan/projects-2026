@@ -203,20 +203,13 @@ class OcrRequest(BaseModel):
     kind: Literal["essay", "soalan"] = "essay"
 
 
-class KawasanTidakPasti(BaseModel):
-    petikan_anggaran: str
-    sebab: str
-
-
 class OcrResponse(BaseModel):
     teks_transkripsi: str
     bilangan_perkataan: int
-    kawasan_tidak_pasti: list[KawasanTidakPasti]
 
 
 class SoalanOcrResponse(BaseModel):
     teks_soalan: str
-    kawasan_tidak_pasti: list[KawasanTidakPasti]
 
 
 class GradeRequest(BaseModel):
