@@ -101,7 +101,19 @@ export interface GradingResult {
 
 // --- Client ----------------------------------------------------------------
 
-const { apiBaseUrl, appKey } = (Constants.expoConfig?.extra ?? {}) as {
+// Different runtimes expose the app config's `extra` block under different
+// paths: a normal local/EAS build uses `expoConfig`, but Snack (and older
+// classic-manifest environments) may only populate the deprecated
+// `manifest`, or the newer Expo Updates `manifest2` (nested under
+// `extra.expoClient.extra`). Check all three so this works everywhere.
+const rawExtra =
+  Constants.expoConfig?.extra ??
+  Constants.manifest?.extra ??
+  (Constants.manifest2 as { extra?: { expoClient?: { extra?: unknown } } } | null)
+    ?.extra?.expoClient?.extra ??
+  {};
+
+const { apiBaseUrl, appKey } = rawExtra as {
   apiBaseUrl?: string;
   appKey?: string;
 };
