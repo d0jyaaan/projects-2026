@@ -106,7 +106,6 @@ OCR_SYSTEM = [
     {
         "type": "text",
         "text": OCR_ROLE + OCR_SPEC,
-        "cache_control": {"type": "ephemeral"},
     }
 ]
 
@@ -114,7 +113,6 @@ OCR_SOALAN_SYSTEM = [
     {
         "type": "text",
         "text": OCR_SOALAN_ROLE + OCR_SOALAN_SPEC,
-        "cache_control": {"type": "ephemeral"},
     }
 ]
 
@@ -124,7 +122,6 @@ def _build_grading_system() -> list[dict]:
         {
             "type": "text",
             "text": GRADING_ROLE + GRADING_SPEC,
-            "cache_control": {"type": "ephemeral"},
         }
     ]
     if RUBRIK_TEXT:
@@ -132,7 +129,6 @@ def _build_grading_system() -> list[dict]:
             {
                 "type": "text",
                 "text": "=== Rubrik_Permakahan.docx ===\n" + RUBRIK_TEXT,
-                "cache_control": {"type": "ephemeral"},
             }
         )
     if CHECKLIST:
@@ -140,7 +136,6 @@ def _build_grading_system() -> list[dict]:
             {
                 "type": "text",
                 "text": "=== Semakan_Kesalahan_Bahasa_Ringkas.md ===\n" + CHECKLIST,
-                "cache_control": {"type": "ephemeral"},
             }
         )
     return blocks
