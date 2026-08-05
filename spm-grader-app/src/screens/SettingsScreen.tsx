@@ -1,12 +1,31 @@
 import React from "react";
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Alert } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme } from "../context/ThemeContext";
+import { RootStackParamList } from "../navigation/types";
+import { addHistoryItem } from "../../services/historyStorage";
+import { sampleQuestionText, sampleEssayText, sampleResult, buildSampleHistoryItem } from "../sampleData";
 
 export default function SettingsScreen() {
   const { colors, isDark, toggleDarkMode } = useTheme();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const styles = createStyles(colors);
+
+  const handlePreviewSample = () => {
+    navigation.navigate("Results", { item: buildSampleHistoryItem() });
+  };
+
+  const handleAddSampleToHistory = async () => {
+    await addHistoryItem({
+      questionText: sampleQuestionText,
+      essayText: sampleEssayText,
+      result: sampleResult,
+    });
+    Alert.alert("Added", "Sample result added to History — no API call made.");
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -39,6 +58,35 @@ export default function SettingsScreen() {
             )}
           </TouchableOpacity>
         </View>
+
+        {__DEV__ && (
+          <View style={styles.devSection}>
+            <Text style={styles.devLabel}>Developer</Text>
+            <Text style={styles.devSubtext}>
+              Preview UI changes using a fixed sample result — no API calls, no cost.
+            </Text>
+
+            <TouchableOpacity
+              style={[styles.devButton, { borderColor: colors.border }]}
+              onPress={handlePreviewSample}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.devButtonText, { color: colors.text }]}>
+                Preview sample result
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.devButton, { borderColor: colors.border }]}
+              onPress={handleAddSampleToHistory}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.devButtonText, { color: colors.text }]}>
+                Add sample to History
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -96,6 +144,34 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       fontSize: 12.5,
       color: colors.subtleText,
       marginTop: 2,
+    },
+    devSection: {
+      marginTop: 24,
+    },
+    devLabel: {
+      fontSize: 12,
+      fontWeight: "600",
+      letterSpacing: 0.6,
+      textTransform: "uppercase",
+      color: colors.subtleText,
+      marginBottom: 4,
+    },
+    devSubtext: {
+      fontSize: 12.5,
+      color: colors.subtleText,
+      marginBottom: 12,
+    },
+    devButton: {
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      paddingVertical: 12,
+      alignItems: "center",
+      marginBottom: 10,
+    },
+    devButtonText: {
+      fontSize: 13.5,
+      fontWeight: "600",
     },
     switchTrack: {
       width: 46,

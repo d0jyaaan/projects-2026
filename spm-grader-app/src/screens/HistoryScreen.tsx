@@ -84,6 +84,9 @@ export default function HistoryScreen() {
             onPress={() => navigation.navigate("Results", { item })}
           >
             <View style={styles.rowTextGroup}>
+              <Text style={styles.rowTitle} numberOfLines={2}>
+                {item.questionText}
+              </Text>
               <Text style={styles.rowScore}>
                 {item.result.pemarkahan.markah_akhir}/{item.result.pemarkahan.markah_penuh} —{" "}
                 {item.result.pemarkahan.band_prestasi}
@@ -154,13 +157,20 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
       marginRight: 12,
     },
-    rowScore: {
-      fontSize: 15,
+    rowTitle: {
+      fontSize: 14.5,
       fontWeight: "700",
       color: colors.text,
+      lineHeight: 19,
+    },
+    rowScore: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.gradB,
+      marginTop: 4,
     },
     rowDate: {
-      fontSize: 12.5,
+      fontSize: 12,
       color: colors.subtleText,
       marginTop: 2,
     },

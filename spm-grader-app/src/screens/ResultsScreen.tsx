@@ -5,6 +5,7 @@ import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
+import KesalahanItem from "../components/KesalahanItem";
 
 type ResultsRouteProp = RouteProp<RootStackParamList, "Results">;
 
@@ -18,8 +19,9 @@ export default function ResultsScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation();
   const route = useRoute<ResultsRouteProp>();
-  const { result } = route.params.item;
-  const [activeTab, setActiveTab] = useState<"kekuatan" | "kelemahan">("kekuatan");
+  const { result, questionText, essayText } = route.params.item;
+  const [activeTab, setActiveTab] = useState<"kekuatan" | "kelemahan" | "cadangan">("kekuatan");
+  const [showEssay, setShowEssay] = useState(false);
 
   const styles = createStyles(colors);
   const { pemarkahan } = result;
@@ -49,6 +51,36 @@ export default function ResultsScreen() {
           <Text style={styles.headerTitle}>Analysis</Text>
           <View style={styles.headerSpacer} />
         </View>
+
+        <TouchableOpacity
+          style={[styles.feedbackCard, { borderColor: colors.border }]}
+          activeOpacity={0.85}
+          onPress={() => setShowEssay((s) => !s)}
+        >
+          <View style={styles.essayToggleRow}>
+            <Text style={[styles.feedbackLabel, { color: colors.text, marginBottom: 0 }]}>
+              Soalan &amp; esei asal
+            </Text>
+            <Feather
+              name={showEssay ? "chevron-up" : "chevron-down"}
+              size={18}
+              color={colors.subtleText}
+            />
+          </View>
+
+          {showEssay && (
+            <View style={styles.essayContent}>
+              <Text style={[styles.essaySubLabel, { color: colors.subtleText }]}>Soalan</Text>
+              <Text style={styles.feedbackText}>{questionText}</Text>
+              <Text
+                style={[styles.essaySubLabel, { color: colors.subtleText, marginTop: 12 }]}
+              >
+                Esei anda
+              </Text>
+              <Text style={styles.feedbackText}>{essayText}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
 
         <View style={styles.scoreCard}>
           <Text style={styles.scoreValue}>
@@ -112,6 +144,23 @@ export default function ResultsScreen() {
               Kelemahan
             </Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.tabButton,
+              activeTab === "cadangan" && { backgroundColor: colors.gradB },
+            ]}
+            onPress={() => setActiveTab("cadangan")}
+            activeOpacity={0.85}
+          >
+            <Text
+              style={[
+                styles.tabButtonText,
+                { color: activeTab === "cadangan" ? "#ffffff" : colors.subtleText },
+              ]}
+            >
+              Cadangan
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {activeTab === "kekuatan" ? (
@@ -123,7 +172,7 @@ export default function ResultsScreen() {
               </View>
             ))}
           </View>
-        ) : (
+        ) : activeTab === "kelemahan" ? (
           <View>
             {weaknessGroups.map((group) => (
               <View key={group.label} style={[styles.feedbackCard, { borderColor: colors.danger }]}>
@@ -140,9 +189,7 @@ export default function ResultsScreen() {
               <View style={[styles.feedbackCard, { borderColor: colors.danger }]}>
                 <Text style={[styles.feedbackLabel, { color: colors.danger }]}>Kesalahan Bahasa</Text>
                 {result.kesalahan_ejaan.map((k, i) => (
-                  <Text key={i} style={styles.feedbackText}>
-                    • "{k.kesalahan}" → "{k.pembetulan}" — {k.penerangan_ringkas}
-                  </Text>
+                  <KesalahanItem key={i} item={k} />
                 ))}
               </View>
             )}
@@ -158,28 +205,30 @@ export default function ResultsScreen() {
               </View>
             )}
           </View>
-        )}
-
-        {result.idea_tambahan.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Idea tambahan</Text>
-            {result.idea_tambahan.map((idea, i) => (
-              <View key={i} style={styles.ideaCard}>
-                <Text style={styles.feedbackText}>{idea.cadangan}</Text>
-                <Text style={styles.ideaUsage}>{idea.kegunaan}</Text>
+        ) : (
+          <View>
+            {result.idea_tambahan.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Idea tambahan</Text>
+                {result.idea_tambahan.map((idea, i) => (
+                  <View key={i} style={styles.ideaCard}>
+                    <Text style={styles.feedbackText}>{idea.cadangan}</Text>
+                    <Text style={styles.ideaUsage}>{idea.kegunaan}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
-        )}
+            )}
 
-        {result.langkah_seterusnya.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Langkah seterusnya</Text>
-            {result.langkah_seterusnya.map((step, i) => (
-              <Text key={i} style={styles.feedbackText}>
-                {i + 1}. {step}
-              </Text>
-            ))}
+            {result.langkah_seterusnya.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Langkah seterusnya</Text>
+                {result.langkah_seterusnya.map((step, i) => (
+                  <Text key={i} style={styles.feedbackText}>
+                    {i + 1}. {step}
+                  </Text>
+                ))}
+              </View>
+            )}
           </View>
         )}
       </ScrollView>
@@ -315,6 +364,21 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
       lineHeight: 19,
       marginBottom: 4,
+    },
+    essayToggleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    essayContent: {
+      marginTop: 12,
+    },
+    essaySubLabel: {
+      fontSize: 11.5,
+      fontWeight: "700",
+      textTransform: "uppercase",
+      letterSpacing: 0.4,
+      marginBottom: 6,
     },
     section: {
       marginTop: 8,
