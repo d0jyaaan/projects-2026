@@ -5,15 +5,30 @@ export default {
     version: "1.0.0",
     orientation: "portrait",
     userInterfaceStyle: "automatic",
+    icon: "./assets/icon.png",
+    splash: {
+      image: "./assets/splash.png",
+      resizeMode: "contain",
+      backgroundColor: "#2f9e5c",
+    },
     ios: {
       supportsTablet: true,
+      bundleIdentifier: "com.spmgrader.app",
       infoPlist: {
         NSCameraUsageDescription:
           "This app uses the camera to capture photos of handwritten questions and essays.",
       },
     },
     android: {
+      package: "com.spmgrader.app",
       permissions: ["CAMERA"],
+      adaptiveIcon: {
+        foregroundImage: "./assets/adaptive-icon.png",
+        backgroundColor: "#2f9e5c",
+      },
+    },
+    web: {
+      favicon: "./assets/favicon.png",
     },
     plugins: [
       [
@@ -29,6 +44,9 @@ export default {
       // See .env.example.
       apiBaseUrl: process.env.API_BASE_URL,
       appKey: process.env.APP_SHARED_SECRET,
+      // `eas init` (or `eas build:configure`) will tell you to add
+      // `eas: { projectId: "..." }` here once the project is linked to
+      // your Expo account.
     },
   },
 };
