@@ -17,11 +17,13 @@ export default {
       infoPlist: {
         NSCameraUsageDescription:
           "This app uses the camera to capture photos of handwritten questions and essays.",
+        NSPhotoLibraryUsageDescription:
+          "This app uses your photo library to choose photos of handwritten questions and essays.",
       },
     },
     android: {
       package: "com.spmgrader.app",
-      permissions: ["CAMERA"],
+      permissions: ["CAMERA", "READ_MEDIA_IMAGES"],
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
         backgroundColor: "#2f9e5c",
@@ -36,6 +38,8 @@ export default {
         {
           cameraPermission:
             "Allow $(PRODUCT_NAME) to access your camera to capture questions and essays.",
+          photosPermission:
+            "Allow $(PRODUCT_NAME) to access your photos to choose questions and essays.",
         },
       ],
     ],

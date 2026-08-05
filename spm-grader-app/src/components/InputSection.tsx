@@ -10,6 +10,7 @@ import {
   Alert,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { InputMode, SubmissionContent } from "../types";
 import { useTheme } from "../context/ThemeContext";
@@ -43,6 +44,13 @@ export default function InputSection({
     onChange({ ...value, text });
   };
 
+  const addPhoto = (uri: string) => {
+    onChange({
+      ...value,
+      photoUris: [...value.photoUris, uri],
+    });
+  };
+
   const handleTakePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
@@ -56,13 +64,43 @@ export default function InputSection({
     const result = await ImagePicker.launchCameraAsync({
       quality: 0.8,
       base64: false,
+      allowsEditing: true,
     });
 
     if (!result.canceled && result.assets && result.assets.length > 0) {
-      onChange({
-        ...value,
-        photoUris: [...value.photoUris, result.assets[0].uri],
-      });
+      addPhoto(result.assets[0].uri);
+    }
+  };
+
+  const handlePickFromGallery = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        "Photo library access needed",
+        "Turn on photo library access in your device settings to choose a photo."
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      quality: 0.8,
+      base64: false,
+      allowsEditing: true,
+    });
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      addPhoto(result.assets[0].uri);
+    }
+  };
+
+  const handlePickFile = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: "image/*",
+      copyToCacheDirectory: true,
+    });
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      addPhoto(result.assets[0].uri);
     }
   };
 
@@ -158,6 +196,27 @@ export default function InputSection({
               </Text>
             </LinearGradient>
           </TouchableOpacity>
+
+          <View style={styles.secondaryButtonRow}>
+            <TouchableOpacity
+              style={[styles.secondaryButton, { borderColor: colors.border }]}
+              onPress={handlePickFromGallery}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.secondaryButtonText, { color: colors.text }]}>
+                Choose from gallery
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.secondaryButton, { borderColor: colors.border }]}
+              onPress={handlePickFile}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.secondaryButtonText, { color: colors.text }]}>
+                Choose file
+              </Text>
+            </TouchableOpacity>
+          </View>
 
           {value.photoUris.length > 0 && (
             <ScrollView
@@ -257,6 +316,22 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     },
     scanButtonText: {
       fontSize: 14,
+      fontWeight: "600",
+    },
+    secondaryButtonRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginBottom: 12,
+    },
+    secondaryButton: {
+      flex: 1,
+      paddingVertical: 11,
+      borderRadius: 12,
+      borderWidth: 1,
+      alignItems: "center",
+    },
+    secondaryButtonText: {
+      fontSize: 12.5,
       fontWeight: "600",
     },
     photoRow: {
