@@ -16,6 +16,44 @@ function bandColor(band: string, colors: ThemeColors): string {
   return colors.danger;
 }
 
+/** A single boxed point, used for boleh_ditambah_baik and kesalahan_struktur
+ * lists instead of a plain "• text" line. */
+function PointRow({ text, colors }: { text: string; colors: ThemeColors }) {
+  return (
+    <View style={[pointRowStyles.row, { borderColor: colors.border }]}>
+      <View style={[pointRowStyles.chip, { backgroundColor: `${colors.gradA}33` }]}>
+        <Feather name="arrow-up" size={11} color={colors.gradB} />
+      </View>
+      <Text style={[pointRowStyles.text, { color: colors.text }]}>{text}</Text>
+    </View>
+  );
+}
+
+const pointRowStyles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 8,
+  },
+  chip: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+  },
+  text: {
+    flex: 1,
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+});
+
 export default function ResultsScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation();
@@ -188,9 +226,7 @@ export default function ResultsScreen() {
               <View key={group.label} style={[styles.feedbackCard, { borderColor: colors.danger }]}>
                 <Text style={[styles.feedbackLabel, { color: colors.danger }]}>{group.label}</Text>
                 {group.items.map((text, i) => (
-                  <Text key={i} style={styles.feedbackText}>
-                    • {text}
-                  </Text>
+                  <PointRow key={i} text={text} colors={colors} />
                 ))}
               </View>
             ))}
@@ -208,9 +244,11 @@ export default function ResultsScreen() {
               <View style={[styles.feedbackCard, { borderColor: colors.danger }]}>
                 <Text style={[styles.feedbackLabel, { color: colors.danger }]}>Struktur</Text>
                 {result.kesalahan_struktur.map((k, i) => (
-                  <Text key={i} style={styles.feedbackText}>
-                    • {k.lokasi}: {k.penerangan} — {k.cadangan}
-                  </Text>
+                  <PointRow
+                    key={i}
+                    text={`${k.lokasi}: ${k.penerangan} — ${k.cadangan}`}
+                    colors={colors}
+                  />
                 ))}
               </View>
             )}
