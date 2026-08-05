@@ -59,34 +59,32 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
-        {__DEV__ && (
-          <View style={styles.devSection}>
-            <Text style={styles.devLabel}>Developer</Text>
-            <Text style={styles.devSubtext}>
-              Preview UI changes using a fixed sample result — no API calls, no cost.
+        <View style={styles.devSection}>
+          <Text style={styles.devLabel}>Developer</Text>
+          <Text style={styles.devSubtext}>
+            Preview UI changes using a fixed sample result — no API calls, no cost.
+          </Text>
+
+          <TouchableOpacity
+            style={[styles.devButton, { borderColor: colors.border }]}
+            onPress={handlePreviewSample}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.devButtonText, { color: colors.text }]}>
+              Preview sample result
             </Text>
+          </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.devButton, { borderColor: colors.border }]}
-              onPress={handlePreviewSample}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.devButtonText, { color: colors.text }]}>
-                Preview sample result
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.devButton, { borderColor: colors.border }]}
-              onPress={handleAddSampleToHistory}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.devButtonText, { color: colors.text }]}>
-                Add sample to History
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          <TouchableOpacity
+            style={[styles.devButton, { borderColor: colors.border }]}
+            onPress={handleAddSampleToHistory}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.devButtonText, { color: colors.text }]}>
+              Add sample to History
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </SafeAreaView>
   );
