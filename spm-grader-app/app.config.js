@@ -44,9 +44,9 @@ export default {
       // See .env.example.
       apiBaseUrl: process.env.API_BASE_URL,
       appKey: process.env.APP_SHARED_SECRET,
-      // `eas init` (or `eas build:configure`) will tell you to add
-      // `eas: { projectId: "..." }` here once the project is linked to
-      // your Expo account.
+      eas: {
+        projectId: "58899fdb-6dc8-4128-99eb-d759030e8ad9",
+      },
     },
   },
 };
