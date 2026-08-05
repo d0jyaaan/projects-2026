@@ -12,7 +12,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
 MODEL = "claude-sonnet-5"
-EFFORT = "medium"
+EFFORT = "low"
 OCR_MAX_TOKENS = 4000
 GRADE_MAX_TOKENS = 16000
 
