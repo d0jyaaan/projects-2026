@@ -6,6 +6,7 @@ import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import KesalahanItem from "../components/KesalahanItem";
+import HighlightedEssay from "../components/HighlightedEssay";
 
 type ResultsRouteProp = RouteProp<RootStackParamList, "Results">;
 
@@ -77,7 +78,16 @@ export default function ResultsScreen() {
               >
                 Esei anda
               </Text>
-              <Text style={styles.feedbackText}>{essayText}</Text>
+              {result.kesalahan_ejaan.length > 0 && (
+                <Text style={[styles.essayHint, { color: colors.subtleText }]}>
+                  Sentuh perkataan bergaris untuk penjelasan kesalahan.
+                </Text>
+              )}
+              <HighlightedEssay
+                text={essayText}
+                kesalahanList={result.kesalahan_ejaan}
+                textStyle={styles.feedbackText}
+              />
             </View>
           )}
         </TouchableOpacity>
@@ -223,9 +233,12 @@ export default function ResultsScreen() {
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Langkah seterusnya</Text>
                 {result.langkah_seterusnya.map((step, i) => (
-                  <Text key={i} style={styles.feedbackText}>
-                    {i + 1}. {step}
-                  </Text>
+                  <View key={i} style={styles.stepRow}>
+                    <View style={[styles.stepBadge, { backgroundColor: colors.gradB }]}>
+                      <Text style={styles.stepBadgeText}>{i + 1}</Text>
+                    </View>
+                    <Text style={styles.stepText}>{step}</Text>
+                  </View>
                 ))}
               </View>
             )}
@@ -380,6 +393,11 @@ const createStyles = (colors: ThemeColors) =>
       letterSpacing: 0.4,
       marginBottom: 6,
     },
+    essayHint: {
+      fontSize: 11.5,
+      fontStyle: "italic",
+      marginBottom: 8,
+    },
     section: {
       marginTop: 8,
       marginBottom: 12,
@@ -397,6 +415,36 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 16,
       padding: 14,
       marginBottom: 10,
+    },
+    stepRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 16,
+      padding: 14,
+      marginBottom: 10,
+      gap: 12,
+    },
+    stepBadge: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 1,
+    },
+    stepBadgeText: {
+      fontSize: 12,
+      fontWeight: "700",
+      color: "#ffffff",
+    },
+    stepText: {
+      flex: 1,
+      fontSize: 13.5,
+      color: colors.text,
+      lineHeight: 19,
     },
     ideaUsage: {
       fontSize: 12,

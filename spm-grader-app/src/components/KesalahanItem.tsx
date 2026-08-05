@@ -37,11 +37,6 @@ export default function KesalahanItem({ item }: KesalahanItemProps) {
 
       {expanded && (
         <View style={[styles.detail, { borderColor: colors.border }]}>
-          <Text style={styles.detailHeader}>
-            <Text style={styles.wrong}>{item.kesalahan}</Text>
-            <Text style={{ color: colors.subtleText }}> {"→"} </Text>
-            <Text style={styles.correct}>{item.pembetulan}</Text>
-          </Text>
           <Text style={[styles.explanation, { color: colors.subtleText }]}>
             {item.penerangan_ringkas}
           </Text>
@@ -83,10 +78,6 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 10,
       borderTopWidth: 1,
       paddingTop: 10,
-    },
-    detailHeader: {
-      fontSize: 13.5,
-      marginBottom: 6,
     },
     explanation: {
       fontSize: 13,
