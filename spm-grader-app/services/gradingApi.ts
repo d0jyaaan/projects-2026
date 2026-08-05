@@ -126,10 +126,10 @@ function assertConfigured() {
 }
 
 // Without an explicit timeout, a stalled connection (bad network, request
-// never reaching the server) spins the UI forever with no error. 90s
+// never reaching the server) spins the UI forever with no error. 180s
 // covers a cold Render instance plus real OCR/grading latency, while
 // still surfacing a clear error instead of hanging indefinitely.
-const REQUEST_TIMEOUT_MS = 90_000;
+const REQUEST_TIMEOUT_MS = 180_000;
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   assertConfigured();
