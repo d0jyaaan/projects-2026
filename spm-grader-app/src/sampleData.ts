@@ -94,6 +94,11 @@ export const sampleResult: HistoryItem["result"] = {
             cadangan:
               "Semak ketepatan fakta — tajuk carta menyatakan kemalangan berlaku akibat kerosakan jalan raya (punca), tetapi esei menghuraikannya seolah-olah kerosakan jalan raya ialah kesan kemalangan, iaitu terbalik daripada maksud sebenar carta.",
           },
+          {
+            fokus: "Kesinambungan Isi",
+            cadangan:
+              "Perbaiki kesinambungan isi — penanda 'faktor pertama' menjanjikan lebih daripada satu faktor, tetapi esei hanya membincangkan satu faktor sahaja tanpa 'faktor kedua' yang sepadan.",
+          },
         ],
       },
       bahasa: {
@@ -208,6 +213,14 @@ export const sampleResult: HistoryItem["result"] = {
       penerangan:
         "Perkataan 'diperkatakan' digunakan dua kali secara berturut-turut pada ayat pertama dan kedua, menjadikan pembukaan terasa berulang.",
       cadangan: "Gunakan sinonim seperti 'dibincangkan' atau 'diperbualkan' pada salah satu daripada dua ayat.",
+    },
+    {
+      jenis: "ayat_tergantung",
+      lokasi: "Perenggan 3",
+      penerangan:
+        "Ayat 'Kesan daripada kesedaran yang timbul untuk menghargai nyawa orang lain, kita dapat mewujudkan masyarakat yang aman' tergantung tanpa kata hubung yang jelas antara dua klausa.",
+      cadangan:
+        "Gunakan kata hubung seperti 'menyebabkan', contohnya: 'Kesedaran ini menyebabkan masyarakat dapat hidup dengan lebih aman.'",
     },
     {
       jenis: "peribahasa_tidak_sesuai_konteks",
