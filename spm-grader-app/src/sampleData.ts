@@ -13,7 +13,7 @@ import { HistoryItem } from "../services/historyStorage";
 export const sampleQuestionText =
   "Petikan dan grafik di bawah menunjukkan maklumat berkaitan dengan " +
   "kemalangan jalan raya di Malaysia. Berdasarkan maklumat tersebut, " +
-  "huraikan pendapat anda tentang kemalangan jalan raya di Malaysia. " +
+  "nyatakan punca/faktor kemalangan jalan raya di Malaysia. " +
   "Panjang huraian anda hendaklah antara 150 hingga 200 patah perkataan.\n\n" +
   "Petikan: \"Satu kematian akibat kemalangan jalan raya bagi setiap 84 " +
   "minit — KUALA LUMPUR: Kemalangan jalan raya antara cabaran sukar yang " +
@@ -71,7 +71,7 @@ export const sampleResult: HistoryItem["result"] = {
     bahagian: "A",
     nombor_soalan: 1,
     tugasan_ringkas:
-      "Huraikan pendapat tentang kemalangan jalan raya di Malaysia berdasarkan petikan dan grafik.",
+      "Nyatakan dan huraikan punca/faktor kemalangan jalan raya di Malaysia berdasarkan petikan dan grafik.",
     isi_wajib: [],
     bilangan_perkataan: 253,
     julat_perkataan_diperlukan: "150-200",
@@ -79,20 +79,15 @@ export const sampleResult: HistoryItem["result"] = {
   pemarkahan: {
     kriteria: {
       isi_kandungan: {
-        markah: 6,
+        markah: 4,
         markah_penuh: 10,
         kekuatan:
-          "Isi dihuraikan dengan merujuk kepada data dan sumber rasmi (Jabatan Siasatan dan Penguatkuasaan Trafik Bukit Aman), menunjukkan huraian yang berasaskan fakta.",
+          "Faktor penggunaan telefon bimbit semasa memandu dihuraikan dengan jelas dan disokong oleh konteks yang relevan daripada grafik yang diberikan.",
         boleh_ditambah_baik: [
           {
-            fokus: "Kedalaman Isi",
+            fokus: "Ketepatan Tugasan",
             cadangan:
-              "Tingkatkan kedalaman isi dengan data khusus seperti nombor tahun dan angka kematian daripada carta yang diberikan, bukan sekadar menyebut secara umum.",
-          },
-          {
-            fokus: "Ketepatan Fakta",
-            cadangan:
-              "Semak ketepatan fakta — tajuk carta menyatakan kemalangan berlaku akibat kerosakan jalan raya (punca), tetapi esei menghuraikannya seolah-olah kerosakan jalan raya ialah kesan kemalangan, iaitu terbalik daripada maksud sebenar carta.",
+              "Soalan meminta punca/faktor kemalangan sahaja, tetapi keseluruhan perenggan ketiga menghuraikan kesan kemalangan jalan raya, iaitu di luar skop ketepatan tugasan yang diminta.",
           },
           {
             fokus: "Kesinambungan Isi",
@@ -163,12 +158,12 @@ export const sampleResult: HistoryItem["result"] = {
       penerangan:
         "4 kesalahan bahasa dan kosa kata pada tahap umum; markah dihadkan pada 80% (tidak layak Cemerlang).",
     },
-    jumlah_kriteria: 23,
+    jumlah_kriteria: 21,
     jumlah_kriteria_penuh: 40,
-    markah_berskala: 17,
-    markah_akhir: 17,
+    markah_berskala: 16,
+    markah_akhir: 16,
     markah_penuh: 30,
-    band_prestasi: "Sederhana",
+    band_prestasi: "Lemah",
   },
   kesalahan_ejaan: [
     {
@@ -279,10 +274,10 @@ export const sampleResult: HistoryItem["result"] = {
     },
   ],
   langkah_seterusnya: [
+    "Baca soalan dengan teliti dan pastikan jawapan menjawab tugasan sebenar — soalan ini hanya meminta punca/faktor, bukan kesan.",
     "Semak ejaan dan tatabahasa asas seperti 'pembonceng' dan kata sendi selepas 'bekerjasama'.",
-    "Pastikan pilihan kata dan peribahasa membawa maksud yang tepat — semak maksud sesuatu peribahasa sebelum menyisipkannya.",
-    "Kurangkan pengulangan perkataan seperti 'jalan raya' dan penanda wacana 'Sesungguhnya' — gunakan sinonim untuk kepelbagaian bahasa.",
-    "Perbaiki struktur ayat yang panjang dan tidak jelas supaya lebih mudah difahami.",
+    "Pastikan pilihan kata dan peribahasa membawa maksud yang tepat, dan kurangkan pengulangan seperti 'jalan raya' serta penanda wacana 'Sesungguhnya'.",
+    "Perbaiki ayat yang tergantung atau tidak jelas strukturnya supaya lebih mudah difahami.",
     "Padatkan huraian supaya kekal dalam julat 150-200 patah perkataan yang ditetapkan oleh soalan.",
   ],
 };
