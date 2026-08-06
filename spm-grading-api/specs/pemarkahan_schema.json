@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": [
     "soalan", "pemarkahan", "kesalahan_ejaan", "kesalahan_struktur",
-    "kosa_kata_cadangan", "idea_tambahan", "langkah_seterusnya"
+    "kosa_kata_cadangan", "peribahasa_cadangan", "idea_tambahan", "langkah_seterusnya"
   ],
   "properties": {
     "soalan": {
@@ -152,10 +152,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["jenis", "lokasi", "penerangan", "cadangan"],
+        "required": ["jenis", "lokasi", "konteks", "penerangan", "cadangan"],
         "properties": {
           "jenis": { "type": "string", "description": "Issue category, Malay snake_case." },
           "lokasi": { "type": "string", "description": "e.g. 'Perenggan 3'." },
+          "konteks": { "type": "string", "description": "Exact quoted sentence/clause from the essay this issue refers to -- must appear verbatim in the essay text so the app can highlight it." },
           "penerangan": { "type": "string", "description": "One short sentence (Malay), constructive tone." },
           "cadangan": { "type": "string", "description": "One short, actionable fix (Malay)." }
         }
@@ -163,7 +164,7 @@
     },
     "kosa_kata_cadangan": {
       "type": "array",
-      "description": "Vocabulary upgrade suggestions: ordinary-but-correct words the student used that have a higher-register Malay synonym suited to SPM-level writing. 3-6 items, prioritise the most impactful; empty [] if the essay's vocabulary is already varied/advanced throughout.",
+      "description": "Vocabulary upgrade suggestions: ordinary-but-correct words the student used that have a higher-register Malay synonym suited to SPM-level writing. 5-10 items, be generous; empty [] only if the essay's vocabulary is already varied/advanced throughout.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -172,6 +173,20 @@
           "asal": { "type": "string", "description": "The ordinary word/phrase as written (Malay). Must be correct as used -- this is not for errors, see kesalahan_ejaan for those." },
           "cadangan": { "type": "string", "description": "A higher-register synonym (Malay) that fits the same meaning and context." },
           "konteks": { "type": "string", "description": "Short quote from the essay containing asal." }
+        }
+      }
+    },
+    "peribahasa_cadangan": {
+      "type": "array",
+      "description": "2-4 essay-specific spots where a Malay peribahasa/ungkapan would elevate the writing (new placements only -- a misused existing peribahasa goes in kesalahan_struktur instead). Empty [] if the essay already uses peribahasa well throughout.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["konteks", "cadangan", "penerangan"],
+        "properties": {
+          "konteks": { "type": "string", "description": "Exact quote from the essay where this peribahasa would fit." },
+          "cadangan": { "type": "string", "description": "The suggested peribahasa/ungkapan (Malay)." },
+          "penerangan": { "type": "string", "description": "One short sentence (Malay) on why it fits here." }
         }
       }
     },
@@ -206,7 +221,11 @@
       "properties": {
         "markah": { "type": "integer" },
         "markah_penuh": { "type": "integer", "const": 10 },
-        "kekuatan": { "type": "string", "description": "What the student did well (Malay), one short sentence. Required even at low scores." },
+        "kekuatan": {
+          "type": "array",
+          "description": "1-3 genuine, specific things the student did well (Malay), each one short sentence. At least 1 item required even at low scores -- find something real, even if small.",
+          "items": { "type": "string" }
+        },
         "boleh_ditambah_baik": {
           "type": "array",
           "description": "1-3 concrete improvements (Malay), scaled to genuine issue count.",

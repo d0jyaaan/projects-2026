@@ -15,6 +15,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory, deleteHistoryItem } from "../../services/historyStorage";
+import { withFontFamily } from "../theme/typography";
 
 export default function HistoryScreen() {
   const { colors, isDark } = useTheme();
@@ -108,7 +109,7 @@ export default function HistoryScreen() {
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+  StyleSheet.create(withFontFamily({
     safeArea: {
       flex: 1,
       backgroundColor: colors.background,
@@ -206,4 +207,4 @@ const createStyles = (colors: ThemeColors) =>
       maxWidth: 240,
       lineHeight: 19,
     },
-  });
+  }));

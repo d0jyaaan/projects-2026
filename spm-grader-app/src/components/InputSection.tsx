@@ -14,6 +14,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { InputMode, SubmissionContent } from "../types";
 import { useTheme } from "../context/ThemeContext";
+import { withFontFamily } from "../theme/typography";
 
 interface InputSectionProps {
   title: string;
@@ -251,7 +252,7 @@ export default function InputSection({
 }
 
 const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
-  StyleSheet.create({
+  StyleSheet.create(withFontFamily({
     container: {
       marginBottom: 20,
       backgroundColor: colors.surface,
@@ -375,4 +376,4 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       color: colors.subtleText,
       fontSize: 12.5,
     },
-  });
+  }));

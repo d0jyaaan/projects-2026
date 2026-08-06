@@ -81,26 +81,26 @@ export const sampleResult: HistoryItem["result"] = {
       isi_kandungan: {
         markah: 4,
         markah_penuh: 10,
-        kekuatan:
-          "Faktor penggunaan telefon bimbit semasa memandu dihuraikan dengan jelas dan disokong oleh konteks yang relevan daripada grafik yang diberikan.",
+        kekuatan: ["Faktor telefon bimbit dihuraikan dengan jelas dan disokong data daripada grafik."],
         boleh_ditambah_baik: [
           {
             fokus: "Ketepatan Tugasan",
             cadangan:
-              "Soalan meminta punca/faktor kemalangan sahaja, tetapi keseluruhan perenggan ketiga menghuraikan kesan kemalangan jalan raya, iaitu di luar skop ketepatan tugasan yang diminta.",
+              "Perenggan ketiga menghuraikan kesan, bukan punca/faktor seperti diminta ketepatan tugasan soalan.",
           },
           {
             fokus: "Kesinambungan Isi",
-            cadangan:
-              "Perbaiki kesinambungan isi — penanda 'faktor pertama' menjanjikan lebih daripada satu faktor, tetapi esei hanya membincangkan satu faktor sahaja tanpa 'faktor kedua' yang sepadan.",
+            cadangan: "Perbaiki kesinambungan isi — 'faktor pertama' disebut tetapi 'faktor kedua' tidak pernah muncul.",
           },
         ],
       },
       bahasa: {
         markah: 5,
         markah_penuh: 10,
-        kekuatan:
-          "Struktur ayat majmuk dan penanda wacana seperti 'Sesungguhnya' dan 'Oleh itu' digunakan dengan konsisten.",
+        kekuatan: [
+          "Ayat majmuk digunakan dengan yakin sepanjang esei.",
+          "Penanda wacana seperti 'Sesungguhnya' digunakan dengan konsisten.",
+        ],
         boleh_ditambah_baik: [
           {
             fokus: "Ejaan",
@@ -108,43 +108,37 @@ export const sampleResult: HistoryItem["result"] = {
           },
           {
             fokus: "Pilihan Kata",
-            cadangan:
-              "Pastikan pilihan kata seperti 'menghiraukan' membawa maksud yang tepat mengikut konteks ayat.",
+            cadangan: "Pastikan pilihan kata seperti 'menghiraukan' membawa maksud yang tepat.",
           },
           {
             fokus: "Tatabahasa",
-            cadangan:
-              "Pastikan tatabahasa lengkap, contohnya kata sendi 'untuk' selepas 'bekerjasama' dan penggandaan kata seperti 'cabaran-cabaran' apabila membawa maksud jamak.",
+            cadangan: "Pastikan tatabahasa lengkap, contohnya kata sendi 'untuk' selepas 'bekerjasama'.",
           },
         ],
       },
       gaya_penulisan: {
         markah: 5,
         markah_penuh: 10,
-        kekuatan: "Nada penulisan sesuai dan formal, dengan percubaan menyisipkan peribahasa di bahagian penutup.",
+        kekuatan: ["Nada penulisan sesuai dan formal, dengan peribahasa di bahagian penutup."],
         boleh_ditambah_baik: [
           {
             fokus: "Kepelbagaian Kata",
-            cadangan:
-              "Elakkan pengulangan frasa 'jalan raya' dan 'kerosakan jalan raya' secara berlebihan sepanjang esei; kepelbagaian kata seperti sinonim atau kata ganti akan menjadikan tulisan lebih menarik.",
+            cadangan: "Elakkan pengulangan 'jalan raya' — kepelbagaian kata menjadikan tulisan lebih menarik.",
           },
           {
             fokus: "Penanda Wacana",
-            cadangan:
-              "Penanda wacana 'Sesungguhnya' digunakan untuk membuka dua perenggan berturut-turut (perenggan 2 dan 3); pelbagaikan dengan penanda seperti 'Selain itu' atau 'Di samping itu'.",
+            cadangan: "Penanda wacana 'Sesungguhnya' dibuka dua kali berturut-turut — cuba 'Selain itu' pula.",
           },
         ],
       },
       format_struktur: {
         markah: 7,
         markah_penuh: 10,
-        kekuatan:
-          "Karangan mempunyai pengenalan, isi (faktor dan kesan) dan kesimpulan yang jelas mengikut format karangan jenis pendapat.",
+        kekuatan: ["Karangan mempunyai pengenalan, isi dan kesimpulan yang jelas mengikut format."],
         boleh_ditambah_baik: [
           {
             fokus: "Pengenalan",
-            cadangan:
-              "Pengenalan boleh dikembangkan sedikit lagi dengan menyebut secara ringkas kesan kemalangan jalan raya sebelum masuk ke isi.",
+            cadangan: "Pengenalan boleh dikembangkan dengan latar belakang ringkas sebelum masuk ke isi.",
           },
         ],
       },
@@ -155,8 +149,7 @@ export const sampleResult: HistoryItem["result"] = {
       tahap_kosa_kata: "umum",
       layak_cemerlang: false,
       had_markah_peratus: 0.8,
-      penerangan:
-        "4 kesalahan bahasa dan kosa kata pada tahap umum; markah dihadkan pada 80% (tidak layak Cemerlang).",
+      penerangan: "4 kesalahan bahasa, kosa kata tahap umum; markah dihadkan pada 80%.",
     },
     jumlah_kriteria: 21,
     jumlah_kriteria_penuh: 40,
@@ -176,15 +169,13 @@ export const sampleResult: HistoryItem["result"] = {
       kesalahan: "menghiraukan telefon bimbit",
       pembetulan: "menggunakan telefon bimbit",
       konteks: "Hal ini demikian kerana masyarakat menghiraukan telefon bimbit semasa memandu.",
-      penerangan_ringkas:
-        "'Menghiraukan' bermaksud memberi perhatian kepada sesuatu — maksud yang dimahukan di sini ialah 'menggunakan'.",
+      penerangan_ringkas: "'Menghiraukan' bermaksud memberi perhatian — maksud sebenar di sini ialah 'menggunakan'.",
     },
     {
       kesalahan: "antara cabaran sukar",
       pembetulan: "antara cabaran-cabaran sukar",
       konteks: "...kemalangan jalan raya antara cabaran sukar yang perlu ditangani oleh negara ini...",
-      penerangan_ringkas:
-        "'Antara' memerlukan kata nama jamak selepasnya; 'cabaran' perlu digandakan kepada 'cabaran-cabaran'.",
+      penerangan_ringkas: "'Antara' memerlukan kata nama jamak; 'cabaran' perlu digandakan.",
     },
     {
       kesalahan: "bekerjasama mengatasi isu ini",
@@ -197,38 +188,38 @@ export const sampleResult: HistoryItem["result"] = {
     {
       jenis: "ayat_tidak_jelas",
       lokasi: "Perenggan 2",
-      penerangan:
-        "Ayat 'Kita haruslah memberhentikan kenderaan semasa pemanduan berjalan lebih baik menerima sebarang mesej' tidak jelas strukturnya dan sukar difahami.",
-      cadangan:
-        "Pecahkan kepada dua ayat berasingan, contohnya: 'Kita haruslah memberhentikan kenderaan terlebih dahulu sebelum menerima sebarang mesej atau panggilan.'",
+      konteks:
+        "Kita haruslah memberhentikan kenderaan semasa pemanduan berjalan lebih baik menerima sebarang mesej atau panggilan agar nyawa sendiri mahupun pengguna jalan raya tidak terkorban.",
+      penerangan: "Ayat ini terlalu panjang dan strukturnya tidak jelas.",
+      cadangan: "Pecahkan kepada dua ayat pendek dan mudah difahami.",
     },
     {
       jenis: "pengulangan_perkataan",
       lokasi: "Perenggan 1",
-      penerangan:
-        "Perkataan 'diperkatakan' digunakan dua kali secara berturut-turut pada ayat pertama dan kedua, menjadikan pembukaan terasa berulang.",
-      cadangan: "Gunakan sinonim seperti 'dibincangkan' atau 'diperbualkan' pada salah satu daripada dua ayat.",
+      konteks: "selalu diperkatakan. Hal ini diperkatakan demikian",
+      penerangan: "Perkataan 'diperkatakan' digunakan dua kali berturut-turut di awal esei.",
+      cadangan: "Gunakan sinonim seperti 'dibincangkan' pada salah satu ayat.",
     },
     {
       jenis: "ayat_tergantung",
       lokasi: "Perenggan 3",
-      penerangan:
-        "Ayat 'Kesan daripada kesedaran yang timbul untuk menghargai nyawa orang lain, kita dapat mewujudkan masyarakat yang aman' tergantung tanpa kata hubung yang jelas antara dua klausa.",
-      cadangan:
-        "Gunakan kata hubung seperti 'menyebabkan', contohnya: 'Kesedaran ini menyebabkan masyarakat dapat hidup dengan lebih aman.'",
+      konteks:
+        "Kesan daripada kesedaran yang timbul untuk menghargai nyawa orang lain, kita dapat mewujudkan masyarakat yang aman",
+      penerangan: "Ayat ini tergantung tanpa kata hubung yang jelas antara dua klausa.",
+      cadangan: "Gunakan kata hubung seperti 'menyebabkan' untuk menyambung dua klausa.",
     },
     {
       jenis: "peribahasa_tidak_sesuai_konteks",
       lokasi: "Perenggan 3",
-      penerangan:
-        "Peribahasa 'bagai cendawan tumbuh selepas hujan' membawa maksud sesuatu berlaku atau bertambah dengan banyak dan pantas — bukan makna 'aman' atau 'sejahtera' yang dimaksudkan penulis di sini.",
-      cadangan:
-        "Gunakan ungkapan yang tepat maksudnya seperti 'aman makmur' atau 'harmoni sejahtera', atau kekalkan ayat biasa jika kurang pasti akan maksud sesuatu peribahasa.",
+      konteks: "kita dapat mewujudkan masyarakat yang aman, umpama bagai cendawan tumbuh selepas hujan.",
+      penerangan: "Peribahasa ini bermaksud 'berlaku dengan pantas dan banyak', bukan 'aman'.",
+      cadangan: "Gunakan ungkapan yang tepat seperti 'aman makmur' sebagai ganti.",
     },
     {
       jenis: "melebihi_had_perkataan",
       lokasi: "Keseluruhan esei",
-      penerangan: "Esei ini melebihi had 200 patah perkataan yang ditetapkan oleh soalan (253 patah perkataan).",
+      konteks: "Pada hari ini, isu kemalangan jalan raya selalu diperkatakan.",
+      penerangan: "Esei melebihi had 200 patah perkataan (253 patah perkataan ditulis).",
       cadangan: "Padatkan huraian isi supaya kekal dalam julat 150-200 patah perkataan.",
     },
   ],
@@ -253,13 +244,39 @@ export const sampleResult: HistoryItem["result"] = {
       cadangan: "persoalan",
       konteks: "Pada hari ini, isu kemalangan jalan raya selalu diperkatakan.",
     },
+    {
+      asal: "semua",
+      cadangan: "seluruh",
+      konteks: "Kesimpulannya, semua pihak mestilah bekerjasama mengatasi isu ini.",
+    },
+    {
+      asal: "berhati-hati",
+      cadangan: "berwaspada",
+      konteks: "...kita dapat mewujudkan masyarakat yang bersikap berhati-hati semasa memandu.",
+    },
+  ],
+  peribahasa_cadangan: [
+    {
+      konteks: "faktor pertama kemalangan jalan raya merupakan penggunaan telefon bimbit semasa memandu.",
+      cadangan: "Sedia payung sebelum hujan",
+      penerangan: "Sesuai untuk menegaskan langkah pencegahan sebelum kemalangan berlaku.",
+    },
+    {
+      konteks: "Persoalannya, mengapakah isu sedemikian sering menjadi buah mulut masyarakat?",
+      cadangan: "Mencegah lebih baik daripada mengubati",
+      penerangan: "Sesuai untuk menekankan kepentingan mengelakkan kemalangan jalan raya.",
+    },
+    {
+      konteks: "Kesimpulannya, semua pihak mestilah bekerjasama mengatasi isu ini.",
+      cadangan: "Bulat air kerana pembetung, bulat manusia kerana muafakat",
+      penerangan: "Sesuai untuk menegaskan kerjasama semua pihak menangani isu ini.",
+    },
   ],
   idea_tambahan: [
     {
       jenis: "fakta_data",
-      cadangan:
-        "Menurut statistik Polis DiRaja Malaysia, kemalangan jalan raya membabitkan motosikal merekodkan kadar kematian tertinggi berbanding kenderaan lain.",
-      kegunaan: "Boleh digunakan untuk mengukuhkan isi tentang penunggang motosikal sebagai golongan paling terjejas.",
+      cadangan: "Statistik PDRM menunjukkan motosikal mencatat kadar kematian tertinggi berbanding kenderaan lain.",
+      kegunaan: "Kukuhkan isi tentang penunggang motosikal sebagai golongan paling terjejas.",
     },
     {
       jenis: "isi_hujah_tambahan",
@@ -269,16 +286,15 @@ export const sampleResult: HistoryItem["result"] = {
     {
       jenis: "peribahasa_ungkapan",
       cadangan: "'Sesal dahulu pendapatan, sesal kemudian tiada gunanya'",
-      kegunaan:
-        "Sesuai digunakan di perenggan penutup untuk menegaskan kepentingan berhati-hati semasa memandu sebelum berlaku kemalangan.",
+      kegunaan: "Sesuai untuk perenggan penutup, menegaskan sikap berhati-hati semasa memandu.",
     },
   ],
   langkah_seterusnya: [
-    "Baca soalan dengan teliti dan pastikan jawapan menjawab tugasan sebenar — soalan ini hanya meminta punca/faktor, bukan kesan.",
+    "Baca soalan dengan teliti — ini hanya meminta punca/faktor, bukan kesan.",
     "Semak ejaan dan tatabahasa asas seperti 'pembonceng' dan kata sendi selepas 'bekerjasama'.",
-    "Pastikan pilihan kata dan peribahasa membawa maksud yang tepat, dan kurangkan pengulangan seperti 'jalan raya' serta penanda wacana 'Sesungguhnya'.",
-    "Perbaiki ayat yang tergantung atau tidak jelas strukturnya supaya lebih mudah difahami.",
-    "Padatkan huraian supaya kekal dalam julat 150-200 patah perkataan yang ditetapkan oleh soalan.",
+    "Pastikan pilihan kata dan peribahasa membawa maksud yang tepat.",
+    "Perbaiki ayat yang tergantung atau tidak jelas strukturnya.",
+    "Padatkan huraian supaya kekal dalam julat 150-200 patah perkataan.",
   ],
 };
 

@@ -220,7 +220,7 @@ class BolehDitambahBaik(BaseModel):
 class KriteriaSkor(BaseModel):
     markah: int
     markah_penuh: int
-    kekuatan: str
+    kekuatan: list[str]
     boleh_ditambah_baik: list[BolehDitambahBaik]
 
 
@@ -276,6 +276,7 @@ class KesalahanEjaan(BaseModel):
 class KesalahanStruktur(BaseModel):
     jenis: str
     lokasi: str
+    konteks: str
     penerangan: str
     cadangan: str
 
@@ -284,6 +285,12 @@ class KosaKataCadangan(BaseModel):
     asal: str
     cadangan: str
     konteks: str
+
+
+class PeribahasaCadangan(BaseModel):
+    konteks: str
+    cadangan: str
+    penerangan: str
 
 
 class IdeaTambahan(BaseModel):
@@ -304,6 +311,7 @@ class GradeResponse(BaseModel):
     kesalahan_ejaan: list[KesalahanEjaan]
     kesalahan_struktur: list[KesalahanStruktur]
     kosa_kata_cadangan: list[KosaKataCadangan]
+    peribahasa_cadangan: list[PeribahasaCadangan]
     idea_tambahan: list[IdeaTambahan]
     langkah_seterusnya: list[str]
 

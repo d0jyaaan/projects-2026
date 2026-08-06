@@ -1,8 +1,10 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { KesalahanEjaan } from "../../services/gradingApi";
+import { withFontFamily } from "../theme/typography";
+import PressScale from "./PressScale";
 
 interface KesalahanItemProps {
   item: KesalahanEjaan;
@@ -14,11 +16,7 @@ export default function KesalahanItem({ item }: KesalahanItemProps) {
   const styles = createStyles(colors);
 
   return (
-    <TouchableOpacity
-      style={styles.row}
-      activeOpacity={0.8}
-      onPress={() => setExpanded((e) => !e)}
-    >
+    <PressScale style={styles.row} onPress={() => setExpanded((e) => !e)}>
       <View style={styles.summaryRow}>
         <Text style={styles.wrong} numberOfLines={1}>
           {item.kesalahan}
@@ -42,12 +40,12 @@ export default function KesalahanItem({ item }: KesalahanItemProps) {
           </Text>
         </View>
       )}
-    </TouchableOpacity>
+    </PressScale>
   );
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+  StyleSheet.create(withFontFamily({
     row: {
       borderTopWidth: 1,
       borderTopColor: colors.border,
@@ -83,4 +81,4 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 14.5,
       lineHeight: 21,
     },
-  });
+  }));

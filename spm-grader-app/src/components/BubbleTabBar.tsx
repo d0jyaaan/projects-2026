@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useTheme } from "../context/ThemeContext";
+import { withFontFamily } from "../theme/typography";
 
 const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   "Grade Essay": "edit-2",
@@ -92,7 +93,7 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(withFontFamily({
   wrapper: {
     position: "absolute",
     bottom: 22,
@@ -144,4 +145,4 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     textAlignVertical: "center",
   },
-});
+}));

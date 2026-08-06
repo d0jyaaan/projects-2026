@@ -13,6 +13,7 @@ import InputSection from "./InputSection";
 import { SubmissionContent, emptySubmissionContent } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { ocrEssay, ocrSoalan } from "../../services/gradingApi";
+import { withFontFamily } from "../theme/typography";
 
 interface CaptureFieldProps {
   title: string;
@@ -129,7 +130,7 @@ export default function CaptureField({
 }
 
 const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
-  StyleSheet.create({
+  StyleSheet.create(withFontFamily({
     processButton: {
       paddingVertical: 14,
       borderRadius: 16,
@@ -168,4 +169,4 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       fontSize: 13.5,
       color: colors.text,
     },
-  });
+  }));

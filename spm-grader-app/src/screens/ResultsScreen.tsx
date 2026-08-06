@@ -1,13 +1,18 @@
-import React, { useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Alert } from "react-native";
+import React, { useState, useRef, useEffect } from "react";
+import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Alert, Animated } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { fontFamily, withFontFamily } from "../theme/typography";
 import { RootStackParamList } from "../navigation/types";
 import KesalahanItem from "../components/KesalahanItem";
 import HighlightedEssay from "../components/HighlightedEssay";
+import StrukturItem from "../components/StrukturItem";
+import IdeaCard from "../components/IdeaCard";
+import ParagraphView from "../components/ParagraphView";
+import PressScale from "../components/PressScale";
 
 type ResultsRouteProp = RouteProp<RootStackParamList, "Results">;
 
@@ -75,7 +80,7 @@ function PointRow({ text, fokus, colors }: { text: string; fokus?: string; color
   );
 }
 
-const pointRowStyles = StyleSheet.create({
+const pointRowStyles = StyleSheet.create(withFontFamily({
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -108,7 +113,7 @@ const pointRowStyles = StyleSheet.create({
     paddingVertical: 3,
     marginBottom: 6,
   },
-});
+}));
 
 export default function ResultsScreen() {
   const { colors, isDark } = useTheme();
@@ -116,16 +121,31 @@ export default function ResultsScreen() {
   const route = useRoute<ResultsRouteProp>();
   const { result, questionText, essayText } = route.params.item;
   const [activeTab, setActiveTab] = useState<"kekuatan" | "kelemahan" | "cadangan">("kekuatan");
+  const [showSoalan, setShowSoalan] = useState(false);
   const [showEssay, setShowEssay] = useState(false);
+  const [weaknessView, setWeaknessView] = useState<"keseluruhan" | "perenggan">("keseluruhan");
+
+  const heroAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(heroAnim, {
+      toValue: 1,
+      duration: 420,
+      useNativeDriver: true,
+    }).start();
+  }, [heroAnim]);
+  const heroAnimatedStyle = {
+    opacity: heroAnim,
+    transform: [{ scale: heroAnim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }],
+  };
 
   const styles = createStyles(colors);
   const { pemarkahan } = result;
 
   const strengths = [
-    { label: "Isi Kandungan", text: pemarkahan.kriteria.isi_kandungan.kekuatan },
-    { label: "Bahasa", text: pemarkahan.kriteria.bahasa.kekuatan },
-    { label: "Gaya Penulisan", text: pemarkahan.kriteria.gaya_penulisan.kekuatan },
-    { label: "Format & Struktur", text: pemarkahan.kriteria.format_struktur.kekuatan },
+    { label: "Isi Kandungan", points: pemarkahan.kriteria.isi_kandungan.kekuatan },
+    { label: "Bahasa", points: pemarkahan.kriteria.bahasa.kekuatan },
+    { label: "Gaya Penulisan", points: pemarkahan.kriteria.gaya_penulisan.kekuatan },
+    { label: "Format & Struktur", points: pemarkahan.kriteria.format_struktur.kekuatan },
   ];
 
   const weaknessGroups = [
@@ -150,12 +170,31 @@ export default function ResultsScreen() {
         <TouchableOpacity
           style={[styles.feedbackCard, { borderColor: colors.border }]}
           activeOpacity={0.85}
+          onPress={() => setShowSoalan((s) => !s)}
+        >
+          <View style={styles.essayToggleRow}>
+            <Text style={[styles.feedbackLabel, { color: colors.text, marginBottom: 0 }]}>Soalan</Text>
+            <Feather
+              name={showSoalan ? "chevron-up" : "chevron-down"}
+              size={18}
+              color={colors.subtleText}
+            />
+          </View>
+
+          {showSoalan && (
+            <View style={styles.essayContent}>
+              <Text style={styles.feedbackText}>{questionText}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.feedbackCard, { borderColor: colors.border }]}
+          activeOpacity={0.85}
           onPress={() => setShowEssay((s) => !s)}
         >
           <View style={styles.essayToggleRow}>
-            <Text style={[styles.feedbackLabel, { color: colors.text, marginBottom: 0 }]}>
-              Soalan &amp; esei asal
-            </Text>
+            <Text style={[styles.feedbackLabel, { color: colors.text, marginBottom: 0 }]}>Esei anda</Text>
             <Feather
               name={showEssay ? "chevron-up" : "chevron-down"}
               size={18}
@@ -165,54 +204,64 @@ export default function ResultsScreen() {
 
           {showEssay && (
             <View style={styles.essayContent}>
-              <Text style={[styles.essaySubLabel, { color: colors.subtleText }]}>Soalan</Text>
-              <Text style={styles.feedbackText}>{questionText}</Text>
-              <Text
-                style={[styles.essaySubLabel, { color: colors.subtleText, marginTop: 12 }]}
-              >
-                Esei anda
-              </Text>
-              {result.kesalahan_ejaan.length > 0 && (
-                <Text style={[styles.essayHint, { color: colors.subtleText }]}>
-                  Sentuh perkataan bergaris untuk penjelasan kesalahan.
-                </Text>
+              {(result.kesalahan_ejaan.length > 0 || result.kesalahan_struktur.length > 0) && (
+                <View style={styles.legendRow}>
+                  {result.kesalahan_ejaan.length > 0 && (
+                    <View style={styles.legendItem}>
+                      <View style={[styles.legendDot, { backgroundColor: colors.danger }]} />
+                      <Text style={[styles.legendText, { color: colors.subtleText }]}>Bahasa</Text>
+                    </View>
+                  )}
+                  {result.kesalahan_struktur.length > 0 && (
+                    <View style={styles.legendItem}>
+                      <View style={[styles.legendDot, { backgroundColor: colors.gold }]} />
+                      <Text style={[styles.legendText, { color: colors.subtleText }]}>Struktur</Text>
+                    </View>
+                  )}
+                  <Text style={[styles.essayHint, { color: colors.subtleText }]}>
+                    — sentuh untuk butiran
+                  </Text>
+                </View>
               )}
               <HighlightedEssay
                 text={essayText}
                 kesalahanList={result.kesalahan_ejaan}
+                strukturList={result.kesalahan_struktur}
                 textStyle={styles.feedbackText}
               />
             </View>
           )}
         </TouchableOpacity>
 
-        <LinearGradient
-          colors={[colors.gradA, colors.gradB]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.heroCard}
-        >
-          <View style={styles.heroTaglineBadge}>
-            <Text style={styles.heroTaglineText}>{bandTagline(pemarkahan.band_prestasi)}</Text>
-          </View>
-          <Text style={styles.scoreValue}>
-            {pemarkahan.markah_akhir}
-            <Text style={styles.scoreOutOf}>/{pemarkahan.markah_penuh}</Text>
-          </Text>
-          <View style={styles.heroBarTrack}>
-            <View
-              style={[
-                styles.heroBarFill,
-                { width: `${Math.round((pemarkahan.markah_akhir / pemarkahan.markah_penuh) * 100)}%` },
-              ]}
-            />
-          </View>
-          <View style={[styles.bandBadge, { backgroundColor: "rgba(255,255,255,0.94)" }]}>
-            <Text style={[styles.bandBadgeText, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
-              {pemarkahan.band_prestasi}
+        <Animated.View style={heroAnimatedStyle}>
+          <LinearGradient
+            colors={[colors.gradA, colors.gradB]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroCard}
+          >
+            <View style={styles.heroTaglineBadge}>
+              <Text style={styles.heroTaglineText}>{bandTagline(pemarkahan.band_prestasi)}</Text>
+            </View>
+            <Text style={styles.scoreValue}>
+              {pemarkahan.markah_akhir}
+              <Text style={styles.scoreOutOf}>/{pemarkahan.markah_penuh}</Text>
             </Text>
-          </View>
-        </LinearGradient>
+            <View style={styles.heroBarTrack}>
+              <View
+                style={[
+                  styles.heroBarFill,
+                  { width: `${Math.round((pemarkahan.markah_akhir / pemarkahan.markah_penuh) * 100)}%` },
+                ]}
+              />
+            </View>
+            <View style={[styles.bandBadge, { backgroundColor: "rgba(255,255,255,0.94)" }]}>
+              <Text style={[styles.bandBadgeText, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
+                {pemarkahan.band_prestasi}
+              </Text>
+            </View>
+          </LinearGradient>
+        </Animated.View>
 
         <View style={styles.componentGrid}>
           {[
@@ -303,41 +352,89 @@ export default function ResultsScreen() {
             {strengths.map((s) => (
               <View key={s.label} style={[styles.feedbackCard, { borderColor: colors.success }]}>
                 <Text style={[styles.feedbackLabel, { color: colors.success }]}>{s.label}</Text>
-                <Text style={styles.feedbackText}>{s.text}</Text>
+                {s.points.map((point, i) => (
+                  <View key={i} style={styles.strengthRow}>
+                    <Feather name="check-circle" size={14} color={colors.success} style={styles.strengthIcon} />
+                    <Text style={styles.strengthText}>{point}</Text>
+                  </View>
+                ))}
               </View>
             ))}
           </View>
         ) : activeTab === "kelemahan" ? (
           <View>
-            {weaknessGroups.map((group) => (
-              <View key={group.label} style={[styles.feedbackCard, { borderColor: colors.danger }]}>
-                <Text style={[styles.feedbackLabel, { color: colors.danger }]}>{group.label}</Text>
-                {group.items.map((item, i) => (
-                  <PointRow key={i} text={item.cadangan} fokus={item.fokus} colors={colors} />
-                ))}
-              </View>
-            ))}
+            <View style={styles.viewToggleRow}>
+              <TouchableOpacity
+                style={[
+                  styles.viewToggleButton,
+                  weaknessView === "keseluruhan" && { backgroundColor: colors.danger },
+                ]}
+                onPress={() => setWeaknessView("keseluruhan")}
+                activeOpacity={0.85}
+              >
+                <Text
+                  style={[
+                    styles.viewToggleText,
+                    { color: weaknessView === "keseluruhan" ? "#ffffff" : colors.subtleText },
+                  ]}
+                >
+                  Keseluruhan
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.viewToggleButton,
+                  weaknessView === "perenggan" && { backgroundColor: colors.danger },
+                ]}
+                onPress={() => setWeaknessView("perenggan")}
+                activeOpacity={0.85}
+              >
+                <Text
+                  style={[
+                    styles.viewToggleText,
+                    { color: weaknessView === "perenggan" ? "#ffffff" : colors.subtleText },
+                  ]}
+                >
+                  Ikut Perenggan
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-            {result.kesalahan_ejaan.length > 0 && (
-              <View style={[styles.feedbackCard, { borderColor: colors.danger }]}>
-                <Text style={[styles.feedbackLabel, { color: colors.danger }]}>Kesalahan Bahasa</Text>
-                {result.kesalahan_ejaan.map((k, i) => (
-                  <KesalahanItem key={i} item={k} />
+            {weaknessView === "keseluruhan" ? (
+              <View>
+                {weaknessGroups.map((group) => (
+                  <View key={group.label} style={[styles.feedbackCard, { borderColor: colors.danger }]}>
+                    <Text style={[styles.feedbackLabel, { color: colors.danger }]}>{group.label}</Text>
+                    {group.items.map((item, i) => (
+                      <PointRow key={i} text={item.cadangan} fokus={item.fokus} colors={colors} />
+                    ))}
+                  </View>
                 ))}
-              </View>
-            )}
 
-            {result.kesalahan_struktur.length > 0 && (
-              <View style={[styles.feedbackCard, { borderColor: colors.danger }]}>
-                <Text style={[styles.feedbackLabel, { color: colors.danger }]}>Struktur</Text>
-                {result.kesalahan_struktur.map((k, i) => (
-                  <PointRow
-                    key={i}
-                    text={`${k.lokasi}: ${k.penerangan} — ${k.cadangan}`}
-                    colors={colors}
-                  />
-                ))}
+                {result.kesalahan_ejaan.length > 0 && (
+                  <View style={[styles.feedbackCard, { borderColor: colors.danger }]}>
+                    <Text style={[styles.feedbackLabel, { color: colors.danger }]}>Kesalahan Bahasa</Text>
+                    {result.kesalahan_ejaan.map((k, i) => (
+                      <KesalahanItem key={i} item={k} />
+                    ))}
+                  </View>
+                )}
+
+                {result.kesalahan_struktur.length > 0 && (
+                  <View style={[styles.feedbackCard, { borderColor: colors.danger }]}>
+                    <Text style={[styles.feedbackLabel, { color: colors.danger }]}>Struktur</Text>
+                    {result.kesalahan_struktur.map((k, i) => (
+                      <StrukturItem key={i} item={k} />
+                    ))}
+                  </View>
+                )}
               </View>
+            ) : (
+              <ParagraphView
+                essayText={essayText}
+                kesalahanList={result.kesalahan_ejaan}
+                strukturList={result.kesalahan_struktur}
+              />
             )}
           </View>
         ) : (
@@ -364,14 +461,26 @@ export default function ResultsScreen() {
               </View>
             )}
 
+            {result.peribahasa_cadangan.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Cadangan peribahasa</Text>
+                {result.peribahasa_cadangan.map((p, i) => (
+                  <PressScale
+                    key={i}
+                    style={[styles.ideaCard, { borderWidth: 1.5, borderColor: colors.border }]}
+                    onPress={() => Alert.alert(p.cadangan, p.penerangan)}
+                  >
+                    <Text style={styles.feedbackText}>{p.cadangan}</Text>
+                  </PressScale>
+                ))}
+              </View>
+            )}
+
             {result.idea_tambahan.length > 0 && (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Idea tambahan</Text>
                 {result.idea_tambahan.map((idea, i) => (
-                  <View key={i} style={styles.ideaCard}>
-                    <Text style={styles.feedbackText}>{idea.cadangan}</Text>
-                    <Text style={styles.ideaUsage}>{idea.kegunaan}</Text>
-                  </View>
+                  <IdeaCard key={i} item={idea} />
                 ))}
               </View>
             )}
@@ -397,7 +506,7 @@ export default function ResultsScreen() {
 }
 
 const createStyles = (colors: ThemeColors) =>
-  StyleSheet.create({
+  StyleSheet.create(withFontFamily({
     safeArea: {
       flex: 1,
       backgroundColor: colors.background,
@@ -552,6 +661,26 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 13.5,
       fontWeight: "700",
     },
+    viewToggleRow: {
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 12,
+      padding: 3,
+      marginBottom: 14,
+      gap: 3,
+    },
+    viewToggleButton: {
+      flex: 1,
+      paddingVertical: 8,
+      borderRadius: 9,
+      alignItems: "center",
+    },
+    viewToggleText: {
+      fontSize: 12.5,
+      fontWeight: "700",
+    },
     feedbackCard: {
       backgroundColor: colors.surface,
       borderWidth: 1.5,
@@ -572,6 +701,21 @@ const createStyles = (colors: ThemeColors) =>
       lineHeight: 22,
       marginBottom: 4,
     },
+    strengthRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 8,
+      marginBottom: 6,
+    },
+    strengthIcon: {
+      marginTop: 3,
+    },
+    strengthText: {
+      flex: 1,
+      fontSize: 15,
+      color: colors.text,
+      lineHeight: 22,
+    },
     essayToggleRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -580,17 +724,29 @@ const createStyles = (colors: ThemeColors) =>
     essayContent: {
       marginTop: 12,
     },
-    essaySubLabel: {
+    legendRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      marginBottom: 10,
+    },
+    legendItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+    },
+    legendDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    legendText: {
       fontSize: 11.5,
-      fontWeight: "700",
-      textTransform: "uppercase",
-      letterSpacing: 0.4,
-      marginBottom: 6,
+      fontWeight: "600",
     },
     essayHint: {
       fontSize: 11.5,
       fontStyle: "italic",
-      marginBottom: 8,
     },
     section: {
       marginTop: 8,
@@ -669,4 +825,4 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 14.5,
       fontWeight: "800",
     },
-  });
+  }));

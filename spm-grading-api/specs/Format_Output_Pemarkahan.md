@@ -164,12 +164,17 @@ shorter paragraph that could still be fully realized.
   items of jenis `peribahasa_ungkapan` whenever a genuinely suitable Malay
   proverb/expression exists for the topic — don't force one in if nothing
   fits, but most topics have at least one natural fit.
-- **Keep every text field to one short sentence:** `kekuatan`,
+- **Keep every text field short AND plain:** `kekuatan`,
   `penerangan_ringkas`, `penerangan`, `cadangan`, `kegunaan`, and each
-  `langkah_seterusnya` item should each read as ONE concise sentence
-  (roughly 12-20 words, see `maxLength` per field in
-  `pemarkahan_schema.json`). The goal is minimal reading effort for the
-  student — say the useful thing once, don't restate it three ways.
+  `langkah_seterusnya` item should each read as ONE simple sentence,
+  roughly **8-14 words**. Write like you're speaking directly to the
+  student, not writing a report: one clause, one idea. Avoid stacking a
+  second clause onto the sentence with "yang", "iaitu", "kerana", or
+  "tetapi" just to pack in more justification — if the reasoning needs a
+  second clause, that reasoning belongs in a separate field (e.g.
+  `penerangan_ringkas` for the "why", not jammed into `cadangan` too).
+  A student should be able to read any single field in one glance
+  without re-reading it.
 - **`boleh_ditambah_baik` scales with the essay:** it's an array of 1-3
   short items, not a fixed single sentence — use 1 item if a criterion
   really only has one notable issue, up to 3 if there are several distinct
@@ -205,10 +210,10 @@ of the output is always Malay; only this document's prose is English):
   },
   "pemarkahan": {
     "kriteria": {
-      "isi_kandungan":   { "markah": 8, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": [{ "fokus": "Kedalaman Isi", "cadangan": "Huraikan setiap isi dengan contoh konkrit, bukan sekadar menyatakan fakta." }] },
-      "bahasa":          { "markah": 7, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": [{ "fokus": "Kata Hubung", "cadangan": "Gunakan kata hubung yang lebih pelbagai antara ayat." }, { "fokus": "Ejaan", "cadangan": "Semak semula ejaan kata pinjaman." }] },
-      "gaya_penulisan":  { "markah": 7, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": [{ "fokus": "Peribahasa", "cadangan": "Sisipkan peribahasa yang sesuai di perenggan penutup." }] },
-      "format_struktur": { "markah": 9, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": [{ "fokus": "Pengenalan", "cadangan": "Kembangkan pengenalan dengan latar belakang isu." }] }
+      "isi_kandungan":   { "markah": 8, "markah_penuh": 10, "kekuatan": ["Isi utama disokong data yang releven.", "Contoh konkrit diberikan untuk setiap hujah."], "boleh_ditambah_baik": [{ "fokus": "Kedalaman Isi", "cadangan": "Huraikan setiap isi dengan contoh konkrit, bukan sekadar menyatakan fakta." }] },
+      "bahasa":          { "markah": 7, "markah_penuh": 10, "kekuatan": ["Ayat majmuk digunakan dengan yakin."], "boleh_ditambah_baik": [{ "fokus": "Kata Hubung", "cadangan": "Gunakan kata hubung yang lebih pelbagai antara ayat." }, { "fokus": "Ejaan", "cadangan": "Semak semula ejaan kata pinjaman." }] },
+      "gaya_penulisan":  { "markah": 7, "markah_penuh": 10, "kekuatan": ["Nada penulisan formal dan sesuai."], "boleh_ditambah_baik": [{ "fokus": "Peribahasa", "cadangan": "Sisipkan peribahasa yang sesuai di perenggan penutup." }] },
+      "format_struktur": { "markah": 9, "markah_penuh": 10, "kekuatan": ["Perenggan disusun mengikut format pengenalan-isi-penutup."], "boleh_ditambah_baik": [{ "fokus": "Pengenalan", "cadangan": "Kembangkan pengenalan dengan latar belakang isu." }] }
     },
     "isi_wajib_dipenuhi": [
       { "isi": "membuat promosi/memberikan diskaun", "dipenuhi": true, "nota": "Dihuraikan dalam perenggan 2 dengan contoh diskaun." },
@@ -240,6 +245,7 @@ of the output is always Malay; only this document's prose is English):
     {
       "jenis": "pemerengganan_tidak_seimbang",
       "lokasi": "Perenggan 3",
+      "konteks": "Kesimpulannya, pengangkutan awam perlu digalakkan.",
       "penerangan": "Perenggan penutup terlalu ringkas berbanding perenggan isi.",
       "cadangan": "Kembangkan kesimpulan dengan rumusan setiap isi yang dibincangkan."
     }
@@ -254,6 +260,13 @@ of the output is always Malay; only this document's prose is English):
       "asal": "mendapat",
       "cadangan": "menimba",
       "konteks": "Pelajar dapat mendapat banyak faedah daripada aktiviti ini."
+    }
+  ],
+  "peribahasa_cadangan": [
+    {
+      "konteks": "Kesimpulannya, semua pihak mestilah bekerjasama mengatasi isu ini.",
+      "cadangan": "Bulat air kerana pembetung, bulat manusia kerana muafakat",
+      "penerangan": "Sesuai untuk menegaskan kerjasama semua pihak di bahagian kesimpulan."
     }
   ],
   "idea_tambahan": [
@@ -288,7 +301,14 @@ of the output is always Malay; only this document's prose is English):
 - `kesalahan_struktur` — paragraph/discourse-level issues (imbalance,
   missing intro/conclusion cues, weak transitions), not language mistakes
   (those go in `kesalahan_ejaan` / the Bahasa criterion's
-  `boleh_ditambah_baik`).
+  `boleh_ditambah_baik`). `konteks` must be an **exact, verbatim quote**
+  from the essay (the sentence/clause the issue is about) — the app
+  highlights it inline, so it needs to actually be findable as a
+  substring of the essay text, not a paraphrase.
+- `kekuatan` is now an array (1-3 items), not a single string — same
+  "one short sentence per item" rule as `boleh_ditambah_baik`. Even a
+  low-scoring criterion needs at least 1 genuine strength; look harder
+  rather than leaving it thin, but never invent one that isn't there.
 - `boleh_ditambah_baik` items — each now carries a short `fokus` category
   (1-3 words, e.g. "Kata Hubung", "Ejaan", "Peribahasa", "Kedalaman Isi")
   alongside the `cadangan` sentence. **`fokus` must appear verbatim
@@ -302,11 +322,23 @@ of the output is always Malay; only this document's prose is English):
   "mendapat", "banyak", "bagus", "penting"). Suggest a higher-register
   Malay synonym that preserves the exact meaning in context — this is
   about elevating tone, not fixing errors (errors go in `kesalahan_ejaan`
-  instead; never list the same word in both). 3-6 items, prioritise
-  words that appear in prominent positions (topic sentences, the
-  conclusion) over minor ones. Return `[]` if the essay's vocabulary is
-  already varied/advanced throughout — don't manufacture suggestions to
-  fill the array.
+  instead; never list the same word in both). **5-10 items** — be
+  generous here, this is the main lever students have for growing their
+  vocabulary; scan the whole essay for candidates rather than stopping
+  after a few obvious ones. Return `[]` only if the essay's vocabulary
+  is already varied/advanced throughout — don't manufacture suggestions
+  to fill the array.
+- `peribahasa_cadangan` — 2-4 spots in the essay (quote the exact
+  sentence/clause in `konteks`) where inserting or swapping in a Malay
+  peribahasa/ungkapan would elevate the writing, each with the proverb
+  itself (`cadangan`) and one plain sentence on why it fits there
+  (`penerangan`). This is essay-specific placement advice, distinct
+  from `idea_tambahan`'s `peribahasa_ungkapan` items (which are
+  general topic ideas, not tied to a specific sentence the student
+  wrote). If the essay already misuses a peribahasa, the fix for that
+  goes in `kesalahan_struktur` instead — `peribahasa_cadangan` is only
+  for good NEW placements, not corrections. Return `[]` if the essay
+  already uses peribahasa well throughout.
 - `idea_tambahan` — **minimum 3 items**, each specific to the question's
   actual topic, including **1-2 `peribahasa_ungkapan`** items when a
   genuinely fitting proverb exists. You can mirror the register/proverb

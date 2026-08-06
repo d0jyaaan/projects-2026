@@ -8,6 +8,7 @@ import { useTheme } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { addHistoryItem } from "../../services/historyStorage";
 import { sampleQuestionText, sampleEssayText, sampleResult, buildSampleHistoryItem } from "../sampleData";
+import { withFontFamily } from "../theme/typography";
 
 export default function SettingsScreen() {
   const { colors, isDark, toggleDarkMode } = useTheme();
@@ -91,7 +92,7 @@ export default function SettingsScreen() {
 }
 
 const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
-  StyleSheet.create({
+  StyleSheet.create(withFontFamily({
     safeArea: {
       flex: 1,
       backgroundColor: colors.background,
@@ -188,4 +189,4 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     switchThumbOn: {
       alignSelf: "flex-end",
     },
-  });
+  }));

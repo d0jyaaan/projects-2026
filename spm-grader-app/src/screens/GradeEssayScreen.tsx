@@ -17,6 +17,7 @@ import { useTheme } from "../context/ThemeContext";
 import { gradeSubmission } from "../../services/gradingApi";
 import { addHistoryItem } from "../../services/historyStorage";
 import { RootStackParamList } from "../navigation/types";
+import { withFontFamily } from "../theme/typography";
 
 export default function GradeEssayScreen() {
   const { colors, isDark } = useTheme();
@@ -118,7 +119,7 @@ export default function GradeEssayScreen() {
 }
 
 const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
-  StyleSheet.create({
+  StyleSheet.create(withFontFamily({
     safeArea: {
       flex: 1,
       backgroundColor: colors.background,
@@ -162,4 +163,4 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       fontWeight: "700",
       letterSpacing: -0.2,
     },
-  });
+  }));

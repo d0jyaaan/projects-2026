@@ -22,7 +22,7 @@ export interface BolehDitambahBaik {
 export interface KriteriaSkor {
   markah: number;
   markah_penuh: number;
-  kekuatan: string;
+  kekuatan: string[];
   boleh_ditambah_baik: BolehDitambahBaik[];
 }
 
@@ -78,6 +78,7 @@ export interface KesalahanEjaan {
 export interface KesalahanStruktur {
   jenis: string;
   lokasi: string;
+  konteks: string;
   penerangan: string;
   cadangan: string;
 }
@@ -86,6 +87,12 @@ export interface KosaKataCadangan {
   asal: string;
   cadangan: string;
   konteks: string;
+}
+
+export interface PeribahasaCadangan {
+  konteks: string;
+  cadangan: string;
+  penerangan: string;
 }
 
 export interface IdeaTambahan {
@@ -105,6 +112,7 @@ export interface GradingResult {
   kesalahan_ejaan: KesalahanEjaan[];
   kesalahan_struktur: KesalahanStruktur[];
   kosa_kata_cadangan: KosaKataCadangan[];
+  peribahasa_cadangan: PeribahasaCadangan[];
   idea_tambahan: IdeaTambahan[];
   langkah_seterusnya: string[];
 }
