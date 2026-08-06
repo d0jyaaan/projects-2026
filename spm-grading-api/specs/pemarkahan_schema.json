@@ -155,8 +155,8 @@
         "required": ["jenis", "lokasi", "konteks", "penerangan", "cadangan"],
         "properties": {
           "jenis": { "type": "string", "description": "Issue category, Malay snake_case." },
-          "lokasi": { "type": "string", "description": "e.g. 'Perenggan 3'." },
-          "konteks": { "type": "string", "description": "Exact quoted sentence/clause from the essay this issue refers to -- must appear verbatim in the essay text so the app can highlight it." },
+          "lokasi": { "type": "string", "description": "e.g. 'Perenggan 3'. Use 'Keseluruhan' for an issue that applies to the essay as a whole (e.g. word-count over/under the required range) rather than one paragraph or sentence." },
+          "konteks": { "type": "string", "description": "Exact quoted sentence/clause from the essay this issue refers to -- must appear verbatim in the essay text so the app can highlight it. Leave as an empty string when lokasi is 'Keseluruhan': a whole-essay issue has no single span to quote or highlight." },
           "penerangan": { "type": "string", "description": "One short sentence (Malay), constructive tone." },
           "cadangan": { "type": "string", "description": "One short, actionable fix (Malay)." }
         }

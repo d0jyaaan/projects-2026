@@ -217,8 +217,8 @@ export const sampleResult: HistoryItem["result"] = {
     },
     {
       jenis: "melebihi_had_perkataan",
-      lokasi: "Keseluruhan esei",
-      konteks: "Pada hari ini, isu kemalangan jalan raya selalu diperkatakan.",
+      lokasi: "Keseluruhan",
+      konteks: "",
       penerangan: "Esei melebihi had 200 patah perkataan (253 patah perkataan ditulis).",
       cadangan: "Padatkan huraian isi supaya kekal dalam julat 150-200 patah perkataan.",
     },

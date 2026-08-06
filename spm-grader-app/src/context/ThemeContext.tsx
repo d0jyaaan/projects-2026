@@ -16,9 +16,13 @@ export interface ThemeColors {
   goldTint: string;
 
   // Gradient accent (violet), used for primary buttons, active toggle
-  // states, and the active bottom-tab bubble.
+  // states, and the active bottom-tab bubble. gradB is tuned dark enough
+  // to sit at the end of a gradient/fill -- too dark to also work as
+  // foreground text on a dark background, so accentText is the
+  // readable-as-text version of the same hue for labels/icons/emphasis.
   gradA: string;
   gradB: string;
+  accentText: string;
   onGrad: string;
   gradShadow: string;
 
@@ -41,6 +45,7 @@ const lightColors: ThemeColors = {
 
   gradA: "#6f9bd6",
   gradB: "#2f5fa8",
+  accentText: "#2f5fa8",
   onGrad: "#ffffff",
   gradShadow: "rgba(47,95,168,0.16)",
 
@@ -62,6 +67,7 @@ const darkColors: ThemeColors = {
 
   gradA: "#4a72a8",
   gradB: "#1f3a63",
+  accentText: "#8ab4f0",
   onGrad: "#ffffff",
   gradShadow: "rgba(31,58,99,0.24)",
 

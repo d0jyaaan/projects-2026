@@ -50,7 +50,7 @@ function renderWithEmphasis(text: string, term: string | undefined, colors: Them
   return (
     <>
       {text.slice(0, start)}
-      <Text style={{ fontWeight: "800", color: colors.gradB }}>{text.slice(start, end)}</Text>
+      <Text style={{ fontWeight: "800", color: colors.accentText }}>{text.slice(start, end)}</Text>
       {text.slice(end)}
     </>
   );
@@ -64,11 +64,11 @@ function PointRow({ text, fokus, colors }: { text: string; fokus?: string; color
   return (
     <View style={[pointRowStyles.row, { borderColor: colors.border }]}>
       <View style={[pointRowStyles.chip, { backgroundColor: `${colors.gradA}33` }]}>
-        <Feather name="arrow-up" size={11} color={colors.gradB} />
+        <Feather name="arrow-up" size={11} color={colors.accentText} />
       </View>
       <View style={{ flex: 1 }}>
         {fokus && (
-          <Text style={[pointRowStyles.fokusTag, { color: colors.gradB, backgroundColor: `${colors.gradA}22` }]}>
+          <Text style={[pointRowStyles.fokusTag, { color: colors.accentText, backgroundColor: `${colors.gradA}22` }]}>
             {fokus.toUpperCase()}
           </Text>
         )}

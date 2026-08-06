@@ -15,7 +15,8 @@ import { ThemeProvider } from "./src/context/ThemeContext";
 import { fontFamily } from "./src/theme/typography";
 import BubbleTabBar from "./src/components/BubbleTabBar";
 import GradeEssayScreen from "./src/screens/GradeEssayScreen";
-import HistoryScreen from "./src/screens/HistoryScreen";
+import HomeScreen from "./src/screens/HomeScreen";
+import SenaraiScreen from "./src/screens/SenaraiScreen";
 import SettingsScreen from "./src/screens/SettingsScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
 import { RootStackParamList } from "./src/navigation/types";
@@ -40,8 +41,7 @@ function MainTabs() {
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <BubbleTabBar {...props} />}
     >
-      <Tab.Screen name="Grade Essay" component={GradeEssayScreen} />
-      <Tab.Screen name="History" component={HistoryScreen} />
+      <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );
@@ -70,6 +70,8 @@ export default function App() {
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="MainTabs" component={MainTabs} />
           <Stack.Screen name="Results" component={ResultsScreen} />
+          <Stack.Screen name="GradeEssay" component={GradeEssayScreen} />
+          <Stack.Screen name="Senarai" component={SenaraiScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </ThemeProvider>

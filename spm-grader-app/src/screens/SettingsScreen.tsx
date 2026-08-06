@@ -105,7 +105,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       fontWeight: "600",
       letterSpacing: 0.6,
       textTransform: "uppercase",
-      color: colors.gradB,
+      color: colors.accentText,
       marginBottom: 6,
     },
     title: {

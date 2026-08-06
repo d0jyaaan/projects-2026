@@ -67,7 +67,7 @@ export default function ParagraphView({ essayText, kesalahanList, strukturList }
 
       {(unmatchedEjaan.length > 0 || unmatchedStruktur.length > 0) && (
         <View style={[styles.card, { borderColor: colors.border }]}>
-          <Text style={[styles.paragraphLabel, { color: colors.subtleText }]}>Umum</Text>
+          <Text style={[styles.paragraphLabel, { color: colors.subtleText }]}>Keseluruhan</Text>
           {unmatchedEjaan.map((k, i) => (
             <KesalahanItem key={`e-${i}`} item={k} />
           ))}

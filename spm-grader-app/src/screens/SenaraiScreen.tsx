@@ -17,7 +17,15 @@ import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory, deleteHistoryItem } from "../../services/historyStorage";
 import { withFontFamily } from "../theme/typography";
 
-export default function HistoryScreen() {
+function bandColor(band: string, colors: ThemeColors): string {
+  if (band === "Cemerlang") return colors.success;
+  if (band === "Sederhana") return colors.accentText;
+  return colors.danger;
+}
+
+/** Plain flat list of every graded essay, pushed from Home's "Lihat semua
+ * esei" link -- the chart/pie/calendar breakdown lives on Home instead. */
+export default function SenaraiScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [items, setItems] = useState<HistoryItem[]>([]);
@@ -55,10 +63,12 @@ export default function HistoryScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <View style={styles.header}>
-        <Text style={styles.eyebrow}>Past work</Text>
-        <Text style={styles.title}>History</Text>
-        <Text style={styles.subtitle}>Every essay you've graded, in one place.</Text>
+      <View style={styles.headerRow}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} hitSlop={10}>
+          <Feather name="chevron-left" size={22} color={colors.text} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Senarai Esei</Text>
+        <View style={styles.headerSpacer} />
       </View>
 
       <FlatList
@@ -85,14 +95,22 @@ export default function HistoryScreen() {
             onPress={() => navigation.navigate("Results", { item })}
           >
             <View style={styles.rowTextGroup}>
-              <Text style={styles.rowTitle} numberOfLines={2}>
+              <Text style={styles.rowTitle} numberOfLines={1}>
                 {item.questionText}
               </Text>
+              <Text style={styles.rowDate}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+            </View>
+            <View style={styles.scoreGroup}>
               <Text style={styles.rowScore}>
-                {item.result.pemarkahan.markah_akhir}/{item.result.pemarkahan.markah_penuh} —{" "}
+                {item.result.pemarkahan.markah_akhir}
+                <Text style={styles.rowScoreOutOf}>/{item.result.pemarkahan.markah_penuh}</Text>
+              </Text>
+              <Text
+                style={[styles.rowBand, { color: bandColor(item.result.pemarkahan.band_prestasi, colors) }]}
+                numberOfLines={1}
+              >
                 {item.result.pemarkahan.band_prestasi}
               </Text>
-              <Text style={styles.rowDate}>{new Date(item.createdAt).toLocaleString()}</Text>
             </View>
             <TouchableOpacity
               onPress={() => handleDelete(item.id)}
@@ -114,34 +132,27 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
       backgroundColor: colors.background,
     },
-    header: {
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
       paddingHorizontal: 20,
       paddingTop: 20,
     },
-    eyebrow: {
-      fontSize: 12,
-      fontWeight: "600",
-      letterSpacing: 0.6,
-      textTransform: "uppercase",
-      color: colors.gradB,
-      marginBottom: 6,
+    backButton: {
+      padding: 4,
     },
-    title: {
-      fontSize: 28,
-      fontWeight: "800",
+    headerSpacer: {
+      width: 22,
+    },
+    headerTitle: {
+      fontSize: 16,
+      fontWeight: "700",
       color: colors.text,
-      marginBottom: 8,
-      letterSpacing: -0.3,
-    },
-    subtitle: {
-      fontSize: 14,
-      color: colors.subtleText,
-      marginBottom: 10,
     },
     list: {
       flexGrow: 1,
       padding: 20,
-      paddingTop: 6,
     },
     row: {
       flexDirection: "row",
@@ -162,13 +173,25 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 14.5,
       fontWeight: "700",
       color: colors.text,
-      lineHeight: 19,
+    },
+    scoreGroup: {
+      alignItems: "flex-end",
+      marginRight: 8,
     },
     rowScore: {
-      fontSize: 13,
+      fontSize: 17,
+      fontWeight: "800",
+      color: colors.text,
+    },
+    rowScoreOutOf: {
+      fontSize: 12,
       fontWeight: "600",
-      color: colors.gradB,
-      marginTop: 4,
+      color: colors.subtleText,
+    },
+    rowBand: {
+      fontSize: 11,
+      fontWeight: "700",
+      marginTop: 1,
     },
     rowDate: {
       fontSize: 12,
@@ -183,6 +206,7 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: "center",
       gap: 8,
       paddingTop: 80,
+      paddingHorizontal: 40,
     },
     emptyIcon: {
       width: 64,

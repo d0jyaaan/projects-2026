@@ -305,6 +305,13 @@ of the output is always Malay; only this document's prose is English):
   from the essay (the sentence/clause the issue is about) — the app
   highlights it inline, so it needs to actually be findable as a
   substring of the essay text, not a paraphrase.
+  - **Exception — whole-essay issues:** a word-count miss (or any other
+    issue that describes the essay as a whole rather than one spot in
+    it) has no single sentence to quote. For these, set
+    `"lokasi": "Keseluruhan"` and `"konteks": ""` — do **not** pick an
+    arbitrary sentence just to satisfy the quote requirement, the app
+    skips highlighting whenever `konteks` is empty and shows the item
+    under a general "Keseluruhan" group instead.
 - `kekuatan` is now an array (1-3 items), not a single string — same
   "one short sentence per item" rule as `boleh_ditambah_baik`. Even a
   low-scoring criterion needs at least 1 genuine strength; look harder

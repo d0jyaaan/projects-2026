@@ -26,7 +26,7 @@ export default function StrukturItem({ item }: StrukturItemProps) {
           {formatJenis(item.jenis)}
         </Text>
         <View style={[styles.lokasiTag, { backgroundColor: `${colors.gradA}22` }]}>
-          <Text style={[styles.lokasiText, { color: colors.gradB }]}>{item.lokasi}</Text>
+          <Text style={[styles.lokasiText, { color: colors.accentText }]}>{item.lokasi}</Text>
         </View>
         <Feather
           name={expanded ? "chevron-up" : "chevron-down"}
@@ -38,11 +38,13 @@ export default function StrukturItem({ item }: StrukturItemProps) {
 
       {expanded && (
         <View style={[styles.detail, { borderColor: colors.border }]}>
-          <View style={[styles.quoteBlock, { borderLeftColor: colors.gold, backgroundColor: colors.goldTint }]}>
-            <Text style={[styles.quoteText, { color: colors.text }]}>&ldquo;{item.konteks}&rdquo;</Text>
-          </View>
+          {item.konteks.length > 0 && (
+            <View style={[styles.quoteBlock, { borderLeftColor: colors.gold, backgroundColor: colors.goldTint }]}>
+              <Text style={[styles.quoteText, { color: colors.text }]}>&ldquo;{item.konteks}&rdquo;</Text>
+            </View>
+          )}
           <Text style={[styles.detailText, { color: colors.text }]}>{item.penerangan}</Text>
-          <Text style={[styles.cadanganLabel, { color: colors.gradB }]}>Cadangan</Text>
+          <Text style={[styles.cadanganLabel, { color: colors.accentText }]}>Cadangan</Text>
           <Text style={[styles.detailText, { color: colors.subtleText }]}>{item.cadangan}</Text>
         </View>
       )}

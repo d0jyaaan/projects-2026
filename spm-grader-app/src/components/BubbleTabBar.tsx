@@ -8,8 +8,7 @@ import { useTheme } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
 
 const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
-  "Grade Essay": "edit-2",
-  History: "clock",
+  Home: "home",
   Settings: "settings",
 };
 
