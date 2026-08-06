@@ -60,14 +60,14 @@ const createStyles = (colors: ThemeColors) =>
     },
     wrong: {
       flexShrink: 1,
-      fontSize: 13.5,
+      fontSize: 15,
       fontWeight: "600",
       color: colors.danger,
       textDecorationLine: "line-through",
     },
     correct: {
       flexShrink: 1,
-      fontSize: 13.5,
+      fontSize: 15,
       fontWeight: "700",
       color: colors.success,
     },
@@ -80,7 +80,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingTop: 10,
     },
     explanation: {
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: 14.5,
+      lineHeight: 21,
     },
   });

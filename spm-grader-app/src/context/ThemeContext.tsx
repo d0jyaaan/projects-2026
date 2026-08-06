@@ -9,6 +9,12 @@ export interface ThemeColors {
   danger: string;
   success: string;
 
+  // Warm encouragement accent -- score progress bars, positive badges.
+  // Deliberately distinct from success/danger (which are functional) and
+  // from gradA/gradB (which are the primary brand color).
+  gold: string;
+  goldTint: string;
+
   // Gradient accent (violet), used for primary buttons, active toggle
   // states, and the active bottom-tab bubble.
   gradA: string;
@@ -30,6 +36,9 @@ const lightColors: ThemeColors = {
   danger: "#e5484d",
   success: "#2f9e5c",
 
+  gold: "#d98c2b",
+  goldTint: "#fbead2",
+
   gradA: "#6f9bd6",
   gradB: "#2f5fa8",
   onGrad: "#ffffff",
@@ -47,6 +56,9 @@ const darkColors: ThemeColors = {
   border: "rgba(160,190,230,0.22)",
   danger: "#e5484d",
   success: "#3ebd76",
+
+  gold: "#eab05a",
+  goldTint: "rgba(234,176,90,0.14)",
 
   gradA: "#4a72a8",
   gradB: "#1f3a63",

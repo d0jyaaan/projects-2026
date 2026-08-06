@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
@@ -15,6 +16,21 @@ function bandColor(band: string, colors: ThemeColors): string {
   if (band === "Sederhana") return colors.gradB;
   return colors.danger;
 }
+
+/** Short encouraging line under the score, tied to the performance band --
+ * framed as progress towards Cemerlang rather than a bare verdict. */
+function bandTagline(band: string): string {
+  if (band === "Cemerlang") return "Hebat! Anda cemerlang — kekalkan momentum ini.";
+  if (band === "Sederhana") return "Bagus! Sikit lagi ke Cemerlang.";
+  return "Setiap percubaan membawa anda lebih dekat — teruskan!";
+}
+
+const CRITERION_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
+  "Isi Kandungan": "book-open",
+  Bahasa: "message-circle",
+  "Gaya Penulisan": "edit-3",
+  "Format & Struktur": "grid",
+};
 
 /** A single boxed point, used for boleh_ditambah_baik and kesalahan_struktur
  * lists instead of a plain "• text" line. */
@@ -49,8 +65,8 @@ const pointRowStyles = StyleSheet.create({
   },
   text: {
     flex: 1,
-    fontSize: 13.5,
-    lineHeight: 19,
+    fontSize: 15,
+    lineHeight: 22,
   },
 });
 
@@ -130,15 +146,33 @@ export default function ResultsScreen() {
           )}
         </TouchableOpacity>
 
-        <View style={styles.scoreCard}>
+        <LinearGradient
+          colors={[colors.gradA, colors.gradB]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroCard}
+        >
+          <View style={styles.heroTaglineBadge}>
+            <Text style={styles.heroTaglineText}>{bandTagline(pemarkahan.band_prestasi)}</Text>
+          </View>
           <Text style={styles.scoreValue}>
             {pemarkahan.markah_akhir}
             <Text style={styles.scoreOutOf}>/{pemarkahan.markah_penuh}</Text>
           </Text>
-          <View style={[styles.bandBadge, { backgroundColor: bandColor(pemarkahan.band_prestasi, colors) }]}>
-            <Text style={styles.bandBadgeText}>{pemarkahan.band_prestasi}</Text>
+          <View style={styles.heroBarTrack}>
+            <View
+              style={[
+                styles.heroBarFill,
+                { width: `${Math.round((pemarkahan.markah_akhir / pemarkahan.markah_penuh) * 100)}%` },
+              ]}
+            />
           </View>
-        </View>
+          <View style={[styles.bandBadge, { backgroundColor: "rgba(255,255,255,0.94)" }]}>
+            <Text style={[styles.bandBadgeText, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
+              {pemarkahan.band_prestasi}
+            </Text>
+          </View>
+        </LinearGradient>
 
         <View style={styles.componentGrid}>
           {[
@@ -148,11 +182,24 @@ export default function ResultsScreen() {
             { label: "Format & Struktur", score: pemarkahan.kriteria.format_struktur.markah },
           ].map((c) => (
             <View key={c.label} style={styles.componentCard}>
+              <View style={styles.componentHead}>
+                <View style={[styles.componentIcon, { backgroundColor: colors.goldTint }]}>
+                  <Feather name={CRITERION_ICONS[c.label]} size={14} color={colors.gold} />
+                </View>
+                <Text style={styles.componentLabel}>{c.label}</Text>
+              </View>
               <Text style={styles.componentScore}>
                 {c.score}
                 <Text style={styles.componentScoreOutOf}>/10</Text>
               </Text>
-              <Text style={styles.componentLabel}>{c.label}</Text>
+              <View style={styles.componentBarTrack}>
+                <View
+                  style={[
+                    styles.componentBarFill,
+                    { width: `${c.score * 10}%`, backgroundColor: colors.gradB },
+                  ]}
+                />
+              </View>
             </View>
           ))}
         </View>
@@ -314,36 +361,58 @@ const createStyles = (colors: ThemeColors) =>
       fontWeight: "700",
       color: colors.text,
     },
-    scoreCard: {
+    heroCard: {
       alignItems: "center",
-      backgroundColor: colors.surface,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderRadius: 24,
-      paddingVertical: 26,
+      borderRadius: 26,
+      paddingVertical: 24,
+      paddingHorizontal: 20,
       marginBottom: 16,
     },
+    heroTaglineBadge: {
+      backgroundColor: "rgba(255,255,255,0.18)",
+      borderRadius: 999,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      marginBottom: 16,
+    },
+    heroTaglineText: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: "#ffffff",
+    },
     scoreValue: {
-      fontSize: 44,
+      fontSize: 46,
       fontWeight: "800",
-      color: colors.text,
+      color: "#ffffff",
       letterSpacing: -1,
     },
     scoreOutOf: {
       fontSize: 20,
       fontWeight: "600",
-      color: colors.subtleText,
+      color: "rgba(255,255,255,0.85)",
+    },
+    heroBarTrack: {
+      width: "100%",
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: "rgba(255,255,255,0.25)",
+      marginTop: 16,
+      marginBottom: 14,
+      overflow: "hidden",
+    },
+    heroBarFill: {
+      height: "100%",
+      borderRadius: 4,
+      backgroundColor: "#ffffff",
     },
     bandBadge: {
-      marginTop: 10,
-      paddingHorizontal: 14,
-      paddingVertical: 6,
+      paddingHorizontal: 16,
+      paddingVertical: 7,
       borderRadius: 20,
     },
     bandBadgeText: {
-      fontSize: 13,
-      fontWeight: "700",
-      color: "#ffffff",
+      fontSize: 13.5,
+      fontWeight: "800",
     },
     componentGrid: {
       flexDirection: "row",
@@ -361,10 +430,24 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 14,
       paddingHorizontal: 14,
     },
+    componentHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 9,
+    },
+    componentIcon: {
+      width: 26,
+      height: 26,
+      borderRadius: 9,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     componentScore: {
       fontSize: 22,
       fontWeight: "800",
       color: colors.text,
+      marginBottom: 8,
     },
     componentScoreOutOf: {
       fontSize: 13,
@@ -372,9 +455,20 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.subtleText,
     },
     componentLabel: {
-      fontSize: 12,
-      color: colors.subtleText,
-      marginTop: 2,
+      fontSize: 12.5,
+      fontWeight: "700",
+      color: colors.text,
+      flexShrink: 1,
+    },
+    componentBarTrack: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.border,
+      overflow: "hidden",
+    },
+    componentBarFill: {
+      height: "100%",
+      borderRadius: 3,
     },
     tabRow: {
       flexDirection: "row",
@@ -411,9 +505,9 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 8,
     },
     feedbackText: {
-      fontSize: 13.5,
+      fontSize: 15,
       color: colors.text,
-      lineHeight: 19,
+      lineHeight: 22,
       marginBottom: 4,
     },
     essayToggleRow: {
@@ -480,9 +574,9 @@ const createStyles = (colors: ThemeColors) =>
     },
     stepText: {
       flex: 1,
-      fontSize: 13.5,
+      fontSize: 15,
       color: colors.text,
-      lineHeight: 19,
+      lineHeight: 22,
     },
     ideaUsage: {
       fontSize: 12,
