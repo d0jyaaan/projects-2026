@@ -42,6 +42,7 @@ function MainTabs() {
       tabBar={(props) => <BubbleTabBar {...props} />}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Nilai Esei" component={GradeEssayScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );
@@ -70,7 +71,6 @@ export default function App() {
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen name="MainTabs" component={MainTabs} />
           <Stack.Screen name="Results" component={ResultsScreen} />
-          <Stack.Screen name="GradeEssay" component={GradeEssayScreen} />
           <Stack.Screen name="Senarai" component={SenaraiScreen} />
         </Stack.Navigator>
       </NavigationContainer>

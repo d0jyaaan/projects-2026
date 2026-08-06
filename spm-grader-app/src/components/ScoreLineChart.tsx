@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, LayoutChangeEvent, Alert } from "react-native";
-import Svg, { Line, Polyline, Circle } from "react-native-svg";
+import Svg, { Line, Path, Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
 import { ChartPoint } from "../utils/historyStats";
@@ -9,10 +9,25 @@ interface ScoreLineChartProps {
   points: ChartPoint[];
 }
 
-const HEIGHT = 160;
+const HEIGHT = 150;
 const PADDING_X = 14;
-const PADDING_Y = 16;
+const PADDING_Y = 14;
 const GRID_PERCENTS = [0, 50, 100];
+
+/** Turns a series of (x, y) pairs into a smooth cubic-bezier path instead
+ * of straight polyline segments -- purely cosmetic, makes the trend read
+ * as a curve rather than a jagged line. */
+function smoothPath(pts: [number, number][]): string {
+  if (pts.length < 2) return "";
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    const mx = (x0 + x1) / 2;
+    d += ` C ${mx},${y0} ${mx},${y1} ${x1},${y1}`;
+  }
+  return d;
+}
 
 /** Custom SVG line chart (no third-party charting lib) -- x-axis is
  * essay index in chronological order rather than a true date scale,
@@ -42,7 +57,10 @@ export default function ScoreLineChart({ points }: ScoreLineChartProps) {
       : PADDING_X + (index / (points.length - 1)) * plotWidth;
   const yFor = (percent: number) => PADDING_Y + plotHeight - (percent / 100) * plotHeight;
 
-  const polylinePoints = points.map((p, i) => `${xFor(i)},${yFor(p.percent)}`).join(" ");
+  const pts: [number, number][] = points.map((p, i) => [xFor(i), yFor(p.percent)]);
+  const linePath = smoothPath(pts);
+  const areaPath =
+    pts.length > 1 ? `${linePath} L ${pts[pts.length - 1][0]},${HEIGHT} L ${pts[0][0]},${HEIGHT} Z` : "";
 
   const handlePointPress = (p: ChartPoint) => {
     Alert.alert(
@@ -55,6 +73,13 @@ export default function ScoreLineChart({ points }: ScoreLineChartProps) {
     <View style={styles.container} onLayout={handleLayout}>
       {width > 0 && (
         <Svg width={width} height={HEIGHT}>
+          <Defs>
+            <LinearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.gradB} stopOpacity={0.22} />
+              <Stop offset="1" stopColor={colors.gradB} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+
           {GRID_PERCENTS.map((pct) => (
             <Line
               key={pct}
@@ -67,9 +92,11 @@ export default function ScoreLineChart({ points }: ScoreLineChartProps) {
             />
           ))}
 
-          {points.length > 1 && (
-            <Polyline
-              points={polylinePoints}
+          {pts.length > 1 && <Path d={areaPath} fill="url(#areaGradient)" />}
+
+          {pts.length > 1 && (
+            <Path
+              d={linePath}
               fill="none"
               stroke={colors.gradB}
               strokeWidth={2.5}
@@ -83,8 +110,8 @@ export default function ScoreLineChart({ points }: ScoreLineChartProps) {
               key={i}
               cx={xFor(i)}
               cy={yFor(p.percent)}
-              r={5}
-              fill={colors.background}
+              r={i === points.length - 1 ? 5.5 : 4}
+              fill={i === points.length - 1 ? colors.gradB : colors.background}
               stroke={colors.gradB}
               strokeWidth={2.5}
               onPress={() => handlePointPress(p)}

@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, LayoutAnimation, Platform, UIManager } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
 import { HistoryItem } from "../../services/historyStorage";
 import { dateKey } from "../utils/historyStats";
+import { essayTitle } from "../utils/text";
 
 interface HistoryCalendarProps {
   itemsByDay: Map<string, HistoryItem[]>;
@@ -12,6 +13,11 @@ interface HistoryCalendarProps {
 }
 
 const WEEKDAY_LABELS = ["A", "I", "S", "R", "K", "J", "S"];
+const BAND_RANK: Record<string, number> = { Cemerlang: 2, Sederhana: 1, Lemah: 0 };
+
+if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 function bandColor(band: string, colors: ThemeColors): string {
   if (band === "Cemerlang") return colors.success;
@@ -20,8 +26,9 @@ function bandColor(band: string, colors: ThemeColors): string {
 }
 
 /** Renders a month grid rather than pulling in a calendar library, since
- * all that's needed is "which days have a graded essay" plus tap-through
- * -- a fixed 6-week grid keeps cell layout stable across months. */
+ * all that's needed is "which days have a graded essay" plus tap-through.
+ * Tapping a day with essays expands a panel below the grid showing that
+ * day's stats and essay list, instead of a native Alert. */
 export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCalendarProps) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -29,6 +36,7 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const todayKey = dateKey(new Date());
   const year = monthCursor.getFullYear();
@@ -46,27 +54,37 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
     .toLocaleDateString("ms-MY", { month: "long", year: "numeric" })
     .replace(/^./, (c) => c.toUpperCase());
 
-  const goToMonth = (delta: number) => setMonthCursor(new Date(year, month + delta, 1));
+  const animate = () => LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+
+  const goToMonth = (delta: number) => {
+    animate();
+    setSelectedKey(null);
+    setMonthCursor(new Date(year, month + delta, 1));
+  };
 
   const handleDayPress = (date: Date) => {
-    const items = itemsByDay.get(dateKey(date));
-    if (!items || items.length === 0) return;
-    if (items.length === 1) {
-      onSelectItem(items[0]);
-      return;
-    }
-    Alert.alert(
-      date.toLocaleDateString("ms-MY", { day: "numeric", month: "long" }),
-      `${items.length} esei pada hari ini`,
-      [
-        ...items.slice(0, 4).map((item, i) => ({
-          text: `${i + 1}. ${item.result.pemarkahan.markah_akhir}/${item.result.pemarkahan.markah_penuh} — ${item.result.pemarkahan.band_prestasi}`,
-          onPress: () => onSelectItem(item),
-        })),
-        { text: "Batal", style: "cancel" as const },
-      ]
-    );
+    const key = dateKey(date);
+    if (!itemsByDay.get(key)) return;
+    animate();
+    setSelectedKey((prev) => (prev === key ? null : key));
   };
+
+  const selectedItems = selectedKey ? itemsByDay.get(selectedKey) ?? [] : [];
+  const selectedDate = selectedKey ? new Date(selectedKey) : null;
+  const averagePercent =
+    selectedItems.length > 0
+      ? Math.round(
+          selectedItems.reduce(
+            (acc, item) => acc + (item.result.pemarkahan.markah_akhir / item.result.pemarkahan.markah_penuh) * 100,
+            0
+          ) / selectedItems.length
+        )
+      : 0;
+  const bestBand = selectedItems.reduce<string | null>((best, item) => {
+    const band = item.result.pemarkahan.band_prestasi;
+    if (!best || BAND_RANK[band] > BAND_RANK[best]) return band;
+    return best;
+  }, null);
 
   return (
     <View>
@@ -95,6 +113,7 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
             const key = dateKey(date);
             const items = itemsByDay.get(key);
             const isToday = key === todayKey;
+            const isSelected = key === selectedKey;
             return (
               <TouchableOpacity
                 key={i}
@@ -102,8 +121,20 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
                 activeOpacity={items ? 0.6 : 1}
                 onPress={() => handleDayPress(date)}
               >
-                <View style={[styles.dayCircle, isToday && { borderColor: colors.gradB, borderWidth: 1.5 }]}>
-                  <Text style={[styles.dayNumber, isToday && { color: colors.gradB, fontWeight: "800" }]}>
+                <View
+                  style={[
+                    styles.dayCircle,
+                    isToday && !isSelected && { borderColor: colors.gradB, borderWidth: 1.5 },
+                    isSelected && { backgroundColor: colors.gradB },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.dayNumber,
+                      isToday && !isSelected && { color: colors.gradB, fontWeight: "800" },
+                      isSelected && { color: "#ffffff", fontWeight: "800" },
+                    ]}
+                  >
                     {date.getDate()}
                   </Text>
                 </View>
@@ -120,6 +151,49 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
           })}
         </View>
       ))}
+
+      {selectedDate && selectedItems.length > 0 && (
+        <View style={[styles.dayPanel, { borderColor: colors.border }]}>
+          <Text style={styles.dayPanelHead}>
+            {selectedDate.toLocaleDateString("ms-MY", { day: "numeric", month: "long" })}
+          </Text>
+          <View style={styles.dayStatsRow}>
+            <View style={styles.dayStat}>
+              <Text style={styles.dayStatValue}>{selectedItems.length}</Text>
+              <Text style={styles.dayStatLabel}>Esei</Text>
+            </View>
+            <View style={styles.dayStat}>
+              <Text style={styles.dayStatValue}>{averagePercent}%</Text>
+              <Text style={styles.dayStatLabel}>Purata</Text>
+            </View>
+            <View style={styles.dayStat}>
+              <Text style={[styles.dayStatValue, { fontSize: 14, color: bestBand ? bandColor(bestBand, colors) : colors.text }]}>
+                {bestBand}
+              </Text>
+              <Text style={styles.dayStatLabel}>Band terbaik</Text>
+            </View>
+          </View>
+
+          {selectedItems.map((item) => (
+            <TouchableOpacity
+              key={item.id}
+              style={[styles.dayEssayRow, { borderColor: colors.border }]}
+              activeOpacity={0.7}
+              onPress={() => onSelectItem(item)}
+            >
+              <Text style={styles.dayEssayTitle} numberOfLines={1}>
+                {essayTitle(item)}
+              </Text>
+              <Text
+                style={[styles.dayEssayScore, { color: bandColor(item.result.pemarkahan.band_prestasi, colors) }]}
+              >
+                {item.result.pemarkahan.markah_akhir}/{item.result.pemarkahan.markah_penuh}
+              </Text>
+              <Feather name="chevron-right" size={16} color={colors.subtleText} />
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -173,5 +247,56 @@ const createStyles = (colors: ThemeColors) =>
       height: 5,
       borderRadius: 2.5,
       marginTop: 2,
+    },
+    dayPanel: {
+      marginTop: 14,
+      borderTopWidth: 1.5,
+      paddingTop: 14,
+    },
+    dayPanelHead: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.text,
+      marginBottom: 10,
+    },
+    dayStatsRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginBottom: 10,
+    },
+    dayStat: {
+      flex: 1,
+      backgroundColor: "rgba(111,155,214,0.08)",
+      borderRadius: 12,
+      paddingVertical: 9,
+      paddingHorizontal: 10,
+    },
+    dayStatValue: {
+      fontSize: 16,
+      fontWeight: "800",
+      color: colors.text,
+    },
+    dayStatLabel: {
+      fontSize: 10.5,
+      fontWeight: "600",
+      color: colors.subtleText,
+      marginTop: 1,
+    },
+    dayEssayRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingVertical: 9,
+      borderTopWidth: 1,
+    },
+    dayEssayTitle: {
+      flex: 1,
+      fontSize: 13.5,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    dayEssayScore: {
+      fontSize: 13,
+      fontWeight: "800",
     },
   }));

@@ -5,12 +5,10 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
   Alert,
   ActivityIndicator,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -56,9 +54,7 @@ export default function GradeEssayScreen() {
       setEssayText("");
       setFormKey((k) => k + 1);
 
-      // Replace rather than push -- backing out of Results should return
-      // to Home, not to this now-empty form.
-      navigation.replace("Results", { item });
+      navigation.navigate("Results", { item });
     } catch (error) {
       console.error(error);
       Alert.alert(
@@ -78,14 +74,6 @@ export default function GradeEssayScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} hitSlop={10}>
-            <Feather name="chevron-left" size={22} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Nilai Esei</Text>
-          <View style={styles.headerSpacer} />
-        </View>
-
         <Text style={styles.eyebrow}>Bahasa Melayu · Karangan</Text>
         <Text style={styles.title}>New submission</Text>
         <Text style={styles.subtitle}>Write it. Scan it. Grade it.</Text>
@@ -139,23 +127,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     scrollContent: {
       padding: 20,
       paddingBottom: 120,
-    },
-    headerRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: 18,
-    },
-    backButton: {
-      padding: 4,
-    },
-    headerSpacer: {
-      width: 22,
-    },
-    headerTitle: {
-      fontSize: 16,
-      fontWeight: "700",
-      color: colors.text,
     },
     eyebrow: {
       fontSize: 12,

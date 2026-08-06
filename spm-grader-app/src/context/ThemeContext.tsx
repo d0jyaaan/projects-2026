@@ -8,6 +8,7 @@ export interface ThemeColors {
   border: string;
   danger: string;
   success: string;
+  successTint: string;
 
   // Warm encouragement accent -- score progress bars, positive badges.
   // Deliberately distinct from success/danger (which are functional) and
@@ -39,6 +40,7 @@ const lightColors: ThemeColors = {
   border: "#d6e4f7",
   danger: "#e5484d",
   success: "#2f9e5c",
+  successTint: "rgba(47,158,92,0.08)",
 
   gold: "#d98c2b",
   goldTint: "#fbead2",
@@ -61,6 +63,7 @@ const darkColors: ThemeColors = {
   border: "rgba(160,190,230,0.22)",
   danger: "#e5484d",
   success: "#3ebd76",
+  successTint: "rgba(62,189,118,0.1)",
 
   gold: "#eab05a",
   goldTint: "rgba(234,176,90,0.14)",
