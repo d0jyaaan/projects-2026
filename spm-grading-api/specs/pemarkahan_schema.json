@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": [
     "soalan", "pemarkahan", "kesalahan_ejaan", "kesalahan_struktur",
-    "idea_tambahan", "langkah_seterusnya"
+    "kosa_kata_cadangan", "idea_tambahan", "langkah_seterusnya"
   ],
   "properties": {
     "soalan": {
@@ -161,6 +161,20 @@
         }
       }
     },
+    "kosa_kata_cadangan": {
+      "type": "array",
+      "description": "Vocabulary upgrade suggestions: ordinary-but-correct words the student used that have a higher-register Malay synonym suited to SPM-level writing. 3-6 items, prioritise the most impactful; empty [] if the essay's vocabulary is already varied/advanced throughout.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["asal", "cadangan", "konteks"],
+        "properties": {
+          "asal": { "type": "string", "description": "The ordinary word/phrase as written (Malay). Must be correct as used -- this is not for errors, see kesalahan_ejaan for those." },
+          "cadangan": { "type": "string", "description": "A higher-register synonym (Malay) that fits the same meaning and context." },
+          "konteks": { "type": "string", "description": "Short quote from the essay containing asal." }
+        }
+      }
+    },
     "idea_tambahan": {
       "type": "array",
       "description": "Enrichment ideas for future attempts, specific to the topic. Minimum 3 items; include 1-2 peribahasa_ungkapan when a fitting one exists.",
@@ -196,7 +210,15 @@
         "boleh_ditambah_baik": {
           "type": "array",
           "description": "1-3 concrete improvements (Malay), scaled to genuine issue count.",
-          "items": { "type": "string" }
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["fokus", "cadangan"],
+            "properties": {
+              "fokus": { "type": "string", "description": "Short 1-3 word category (Malay), e.g. 'Kata Hubung', 'Ejaan', 'Peribahasa'. Must appear verbatim inside cadangan's text somewhere, so the app can highlight it." },
+              "cadangan": { "type": "string", "description": "The improvement point itself (Malay), one short sentence." }
+            }
+          }
         }
       }
     }

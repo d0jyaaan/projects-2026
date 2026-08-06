@@ -212,11 +212,16 @@ class GradeRequest(BaseModel):
     essay: str
 
 
+class BolehDitambahBaik(BaseModel):
+    fokus: str
+    cadangan: str
+
+
 class KriteriaSkor(BaseModel):
     markah: int
     markah_penuh: int
     kekuatan: str
-    boleh_ditambah_baik: list[str]
+    boleh_ditambah_baik: list[BolehDitambahBaik]
 
 
 class Kriteria(BaseModel):
@@ -275,6 +280,12 @@ class KesalahanStruktur(BaseModel):
     cadangan: str
 
 
+class KosaKataCadangan(BaseModel):
+    asal: str
+    cadangan: str
+    konteks: str
+
+
 class IdeaTambahan(BaseModel):
     jenis: Literal[
         "isi_hujah_tambahan",
@@ -292,6 +303,7 @@ class GradeResponse(BaseModel):
     pemarkahan: Pemarkahan
     kesalahan_ejaan: list[KesalahanEjaan]
     kesalahan_struktur: list[KesalahanStruktur]
+    kosa_kata_cadangan: list[KosaKataCadangan]
     idea_tambahan: list[IdeaTambahan]
     langkah_seterusnya: list[str]
 

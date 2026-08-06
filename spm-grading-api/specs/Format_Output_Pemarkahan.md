@@ -205,10 +205,10 @@ of the output is always Malay; only this document's prose is English):
   },
   "pemarkahan": {
     "kriteria": {
-      "isi_kandungan":   { "markah": 8, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": ["..."] },
-      "bahasa":          { "markah": 7, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": ["...", "..."] },
-      "gaya_penulisan":  { "markah": 7, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": ["..."] },
-      "format_struktur": { "markah": 9, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": ["..."] }
+      "isi_kandungan":   { "markah": 8, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": [{ "fokus": "Kedalaman Isi", "cadangan": "Huraikan setiap isi dengan contoh konkrit, bukan sekadar menyatakan fakta." }] },
+      "bahasa":          { "markah": 7, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": [{ "fokus": "Kata Hubung", "cadangan": "Gunakan kata hubung yang lebih pelbagai antara ayat." }, { "fokus": "Ejaan", "cadangan": "Semak semula ejaan kata pinjaman." }] },
+      "gaya_penulisan":  { "markah": 7, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": [{ "fokus": "Peribahasa", "cadangan": "Sisipkan peribahasa yang sesuai di perenggan penutup." }] },
+      "format_struktur": { "markah": 9, "markah_penuh": 10, "kekuatan": "...", "boleh_ditambah_baik": [{ "fokus": "Pengenalan", "cadangan": "Kembangkan pengenalan dengan latar belakang isu." }] }
     },
     "isi_wajib_dipenuhi": [
       { "isi": "membuat promosi/memberikan diskaun", "dipenuhi": true, "nota": "Dihuraikan dalam perenggan 2 dengan contoh diskaun." },
@@ -244,6 +244,18 @@ of the output is always Malay; only this document's prose is English):
       "cadangan": "Kembangkan kesimpulan dengan rumusan setiap isi yang dibincangkan."
     }
   ],
+  "kosa_kata_cadangan": [
+    {
+      "asal": "utama",
+      "cadangan": "perdana",
+      "konteks": "Isu utama yang dibincangkan dalam esei ini ialah..."
+    },
+    {
+      "asal": "mendapat",
+      "cadangan": "menimba",
+      "konteks": "Pelajar dapat mendapat banyak faedah daripada aktiviti ini."
+    }
+  ],
   "idea_tambahan": [
     {
       "jenis": "peribahasa_ungkapan",
@@ -277,6 +289,24 @@ of the output is always Malay; only this document's prose is English):
   missing intro/conclusion cues, weak transitions), not language mistakes
   (those go in `kesalahan_ejaan` / the Bahasa criterion's
   `boleh_ditambah_baik`).
+- `boleh_ditambah_baik` items — each now carries a short `fokus` category
+  (1-3 words, e.g. "Kata Hubung", "Ejaan", "Peribahasa", "Kedalaman Isi")
+  alongside the `cadangan` sentence. **`fokus` must appear verbatim
+  somewhere inside that same `cadangan` string** (case-sensitive substring
+  match) — the app highlights it there, so a `fokus` that doesn't actually
+  occur in the text renders as an unhighlighted tag instead of broken UI,
+  but still defeats the point. Pick the category from words you were
+  already going to use in the sentence, don't force it in artificially.
+- `kosa_kata_cadangan` — vocabulary the student used **correctly** but
+  that reads as ordinary/common for SPM-level writing (e.g. "utama",
+  "mendapat", "banyak", "bagus", "penting"). Suggest a higher-register
+  Malay synonym that preserves the exact meaning in context — this is
+  about elevating tone, not fixing errors (errors go in `kesalahan_ejaan`
+  instead; never list the same word in both). 3-6 items, prioritise
+  words that appear in prominent positions (topic sentences, the
+  conclusion) over minor ones. Return `[]` if the essay's vocabulary is
+  already varied/advanced throughout — don't manufacture suggestions to
+  fill the array.
 - `idea_tambahan` — **minimum 3 items**, each specific to the question's
   actual topic, including **1-2 `peribahasa_ungkapan`** items when a
   genuinely fitting proverb exists. You can mirror the register/proverb
