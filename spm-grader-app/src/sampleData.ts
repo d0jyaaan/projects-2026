@@ -79,7 +79,7 @@ export const sampleResult: HistoryItem["result"] = {
   pemarkahan: {
     kriteria: {
       isi_kandungan: {
-        markah: 7,
+        markah: 6,
         markah_penuh: 10,
         kekuatan:
           "Isi dihuraikan dengan merujuk kepada data dan sumber rasmi (Jabatan Siasatan dan Penguatkuasaan Trafik Bukit Aman), menunjukkan huraian yang berasaskan fakta.",
@@ -89,10 +89,15 @@ export const sampleResult: HistoryItem["result"] = {
             cadangan:
               "Tingkatkan kedalaman isi dengan data khusus seperti nombor tahun dan angka kematian daripada carta yang diberikan, bukan sekadar menyebut secara umum.",
           },
+          {
+            fokus: "Ketepatan Fakta",
+            cadangan:
+              "Semak ketepatan fakta — tajuk carta menyatakan kemalangan berlaku akibat kerosakan jalan raya (punca), tetapi esei menghuraikannya seolah-olah kerosakan jalan raya ialah kesan kemalangan, iaitu terbalik daripada maksud sebenar carta.",
+          },
         ],
       },
       bahasa: {
-        markah: 6,
+        markah: 5,
         markah_penuh: 10,
         kekuatan:
           "Struktur ayat majmuk dan penanda wacana seperti 'Sesungguhnya' dan 'Oleh itu' digunakan dengan konsisten.",
@@ -106,17 +111,27 @@ export const sampleResult: HistoryItem["result"] = {
             cadangan:
               "Pastikan pilihan kata seperti 'menghiraukan' membawa maksud yang tepat mengikut konteks ayat.",
           },
+          {
+            fokus: "Tatabahasa",
+            cadangan:
+              "Pastikan tatabahasa lengkap, contohnya kata sendi 'untuk' selepas 'bekerjasama' dan penggandaan kata seperti 'cabaran-cabaran' apabila membawa maksud jamak.",
+          },
         ],
       },
       gaya_penulisan: {
-        markah: 7,
+        markah: 5,
         markah_penuh: 10,
-        kekuatan: "Nada penulisan sesuai dan formal, dengan penggunaan peribahasa di bahagian penutup.",
+        kekuatan: "Nada penulisan sesuai dan formal, dengan percubaan menyisipkan peribahasa di bahagian penutup.",
         boleh_ditambah_baik: [
           {
-            fokus: "Peribahasa",
+            fokus: "Kepelbagaian Kata",
             cadangan:
-              "Peribahasa 'melentur buluh biarlah dari rebungnya' sesuai digunakan tetapi boleh dikaitkan dengan lebih jelas kepada isu keselamatan jalan raya.",
+              "Elakkan pengulangan frasa 'jalan raya' dan 'kerosakan jalan raya' secara berlebihan sepanjang esei; kepelbagaian kata seperti sinonim atau kata ganti akan menjadikan tulisan lebih menarik.",
+          },
+          {
+            fokus: "Penanda Wacana",
+            cadangan:
+              "Penanda wacana 'Sesungguhnya' digunakan untuk membuka dua perenggan berturut-turut (perenggan 2 dan 3); pelbagaikan dengan penanda seperti 'Selain itu' atau 'Di samping itu'.",
           },
         ],
       },
@@ -136,17 +151,17 @@ export const sampleResult: HistoryItem["result"] = {
     },
     isi_wajib_dipenuhi: [],
     gerbang_cemerlang: {
-      bilangan_kesalahan_bahasa: 2,
+      bilangan_kesalahan_bahasa: 4,
       tahap_kosa_kata: "umum",
       layak_cemerlang: false,
-      had_markah_peratus: 0.85,
+      had_markah_peratus: 0.8,
       penerangan:
-        "2 kesalahan bahasa dan kosa kata pada tahap umum; markah dihadkan pada 85% (tidak layak Cemerlang).",
+        "4 kesalahan bahasa dan kosa kata pada tahap umum; markah dihadkan pada 80% (tidak layak Cemerlang).",
     },
-    jumlah_kriteria: 27,
+    jumlah_kriteria: 23,
     jumlah_kriteria_penuh: 40,
-    markah_berskala: 20,
-    markah_akhir: 20,
+    markah_berskala: 17,
+    markah_akhir: 17,
     markah_penuh: 30,
     band_prestasi: "Sederhana",
   },
@@ -164,6 +179,19 @@ export const sampleResult: HistoryItem["result"] = {
       penerangan_ringkas:
         "'Menghiraukan' bermaksud memberi perhatian kepada sesuatu — maksud yang dimahukan di sini ialah 'menggunakan'.",
     },
+    {
+      kesalahan: "antara cabaran sukar",
+      pembetulan: "antara cabaran-cabaran sukar",
+      konteks: "...kemalangan jalan raya antara cabaran sukar yang perlu ditangani oleh negara ini...",
+      penerangan_ringkas:
+        "'Antara' memerlukan kata nama jamak selepasnya; 'cabaran' perlu digandakan kepada 'cabaran-cabaran'.",
+    },
+    {
+      kesalahan: "bekerjasama mengatasi isu ini",
+      pembetulan: "bekerjasama untuk mengatasi isu ini",
+      konteks: "...semua pihak mestilah bekerjasama mengatasi isu ini.",
+      penerangan_ringkas: "Kata sendi 'untuk' tertinggal selepas 'bekerjasama'.",
+    },
   ],
   kesalahan_struktur: [
     {
@@ -173,6 +201,21 @@ export const sampleResult: HistoryItem["result"] = {
         "Ayat 'Kita haruslah memberhentikan kenderaan semasa pemanduan berjalan lebih baik menerima sebarang mesej' tidak jelas strukturnya dan sukar difahami.",
       cadangan:
         "Pecahkan kepada dua ayat berasingan, contohnya: 'Kita haruslah memberhentikan kenderaan terlebih dahulu sebelum menerima sebarang mesej atau panggilan.'",
+    },
+    {
+      jenis: "pengulangan_perkataan",
+      lokasi: "Perenggan 1",
+      penerangan:
+        "Perkataan 'diperkatakan' digunakan dua kali secara berturut-turut pada ayat pertama dan kedua, menjadikan pembukaan terasa berulang.",
+      cadangan: "Gunakan sinonim seperti 'dibincangkan' atau 'diperbualkan' pada salah satu daripada dua ayat.",
+    },
+    {
+      jenis: "peribahasa_tidak_sesuai_konteks",
+      lokasi: "Perenggan 3",
+      penerangan:
+        "Peribahasa 'bagai cendawan tumbuh selepas hujan' membawa maksud sesuatu berlaku atau bertambah dengan banyak dan pantas — bukan makna 'aman' atau 'sejahtera' yang dimaksudkan penulis di sini.",
+      cadangan:
+        "Gunakan ungkapan yang tepat maksudnya seperti 'aman makmur' atau 'harmoni sejahtera', atau kekalkan ayat biasa jika kurang pasti akan maksud sesuatu peribahasa.",
     },
     {
       jenis: "melebihi_had_perkataan",
@@ -197,6 +240,11 @@ export const sampleResult: HistoryItem["result"] = {
       cadangan: "sejahtera",
       konteks: "...kita dapat mewujudkan masyarakat yang aman, umpama bagai cendawan tumbuh selepas hujan.",
     },
+    {
+      asal: "isu",
+      cadangan: "persoalan",
+      konteks: "Pada hari ini, isu kemalangan jalan raya selalu diperkatakan.",
+    },
   ],
   idea_tambahan: [
     {
@@ -218,11 +266,11 @@ export const sampleResult: HistoryItem["result"] = {
     },
   ],
   langkah_seterusnya: [
-    "Semak ejaan perkataan yang kerap tersalah eja seperti 'pembonceng'.",
-    "Pastikan pilihan kata membawa maksud yang tepat, terutamanya kata kerja seperti 'menggunakan' berbanding 'menghiraukan'.",
-    "Perbaiki struktur ayat yang panjang supaya lebih mudah difahami — pecahkan kepada ayat pendek jika perlu.",
-    "Padatkan huraian supaya kekal dalam julat perkataan yang ditetapkan oleh soalan.",
-    "Kembangkan pengenalan dengan sedikit lagi latar belakang sebelum terus ke isi.",
+    "Semak ejaan dan tatabahasa asas seperti 'pembonceng' dan kata sendi selepas 'bekerjasama'.",
+    "Pastikan pilihan kata dan peribahasa membawa maksud yang tepat — semak maksud sesuatu peribahasa sebelum menyisipkannya.",
+    "Kurangkan pengulangan perkataan seperti 'jalan raya' dan penanda wacana 'Sesungguhnya' — gunakan sinonim untuk kepelbagaian bahasa.",
+    "Perbaiki struktur ayat yang panjang dan tidak jelas supaya lebih mudah difahami.",
+    "Padatkan huraian supaya kekal dalam julat 150-200 patah perkataan yang ditetapkan oleh soalan.",
   ],
 };
 
