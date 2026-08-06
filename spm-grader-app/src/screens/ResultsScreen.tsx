@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Alert } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -32,15 +32,45 @@ const CRITERION_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   "Format & Struktur": "grid",
 };
 
+/** Splits text into plain/bold segments around the first occurrence of
+ * `term` (case-insensitive, since the model's fokus casing and the
+ * sentence's own casing won't always agree). Falls back to plain text
+ * if `term` isn't found at all -- graceful, matches the same tolerance
+ * used for essay-error highlighting. */
+function renderWithEmphasis(text: string, term: string | undefined, colors: ThemeColors) {
+  if (!term) return text;
+  const start = text.toLowerCase().indexOf(term.toLowerCase());
+  if (start === -1) return text;
+  const end = start + term.length;
+  return (
+    <>
+      {text.slice(0, start)}
+      <Text style={{ fontWeight: "800", color: colors.gradB }}>{text.slice(start, end)}</Text>
+      {text.slice(end)}
+    </>
+  );
+}
+
 /** A single boxed point, used for boleh_ditambah_baik and kesalahan_struktur
- * lists instead of a plain "• text" line. */
-function PointRow({ text, colors }: { text: string; colors: ThemeColors }) {
+ * lists instead of a plain "• text" line. An optional `fokus` category
+ * renders as a small tag above the text, with that same term bolded
+ * inline wherever it appears in the text. */
+function PointRow({ text, fokus, colors }: { text: string; fokus?: string; colors: ThemeColors }) {
   return (
     <View style={[pointRowStyles.row, { borderColor: colors.border }]}>
       <View style={[pointRowStyles.chip, { backgroundColor: `${colors.gradA}33` }]}>
         <Feather name="arrow-up" size={11} color={colors.gradB} />
       </View>
-      <Text style={[pointRowStyles.text, { color: colors.text }]}>{text}</Text>
+      <View style={{ flex: 1 }}>
+        {fokus && (
+          <Text style={[pointRowStyles.fokusTag, { color: colors.gradB, backgroundColor: `${colors.gradA}22` }]}>
+            {fokus.toUpperCase()}
+          </Text>
+        )}
+        <Text style={[pointRowStyles.text, { color: colors.text }]}>
+          {renderWithEmphasis(text, fokus, colors)}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -67,6 +97,16 @@ const pointRowStyles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     lineHeight: 22,
+  },
+  fokusTag: {
+    alignSelf: "flex-start",
+    fontSize: 10.5,
+    fontWeight: "700",
+    letterSpacing: 0.3,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginBottom: 6,
   },
 });
 
@@ -272,8 +312,8 @@ export default function ResultsScreen() {
             {weaknessGroups.map((group) => (
               <View key={group.label} style={[styles.feedbackCard, { borderColor: colors.danger }]}>
                 <Text style={[styles.feedbackLabel, { color: colors.danger }]}>{group.label}</Text>
-                {group.items.map((text, i) => (
-                  <PointRow key={i} text={text} colors={colors} />
+                {group.items.map((item, i) => (
+                  <PointRow key={i} text={item.cadangan} fokus={item.fokus} colors={colors} />
                 ))}
               </View>
             ))}
@@ -302,6 +342,28 @@ export default function ResultsScreen() {
           </View>
         ) : (
           <View>
+            {result.kosa_kata_cadangan.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Naikkan tahap kosa kata</Text>
+                <View style={styles.vocabPillRow}>
+                  {result.kosa_kata_cadangan.map((v, i) => (
+                    <TouchableOpacity
+                      key={i}
+                      style={[styles.vocabPill, { borderColor: colors.border }]}
+                      activeOpacity={0.8}
+                      onPress={() =>
+                        Alert.alert(`"${v.asal}" → "${v.cadangan}"`, v.konteks)
+                      }
+                    >
+                      <Text style={[styles.vocabOld, { color: colors.subtleText }]}>{v.asal}</Text>
+                      <Feather name="arrow-right" size={12} color={colors.gold} />
+                      <Text style={[styles.vocabNew, { color: colors.gold }]}>{v.cadangan}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
+
             {result.idea_tambahan.length > 0 && (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Idea tambahan</Text>
@@ -583,5 +645,28 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.subtleText,
       marginTop: 4,
       fontStyle: "italic",
+    },
+    vocabPillRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    vocabPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderRadius: 999,
+      paddingHorizontal: 13,
+      paddingVertical: 9,
+    },
+    vocabOld: {
+      fontSize: 13.5,
+      textDecorationLine: "line-through",
+    },
+    vocabNew: {
+      fontSize: 14.5,
+      fontWeight: "800",
     },
   });

@@ -14,11 +14,16 @@ export interface SoalanOcrResult {
 
 // --- Grading -------------------------------------------------------------
 
+export interface BolehDitambahBaik {
+  fokus: string;
+  cadangan: string;
+}
+
 export interface KriteriaSkor {
   markah: number;
   markah_penuh: number;
   kekuatan: string;
-  boleh_ditambah_baik: string[];
+  boleh_ditambah_baik: BolehDitambahBaik[];
 }
 
 export interface Kriteria {
@@ -77,6 +82,12 @@ export interface KesalahanStruktur {
   cadangan: string;
 }
 
+export interface KosaKataCadangan {
+  asal: string;
+  cadangan: string;
+  konteks: string;
+}
+
 export interface IdeaTambahan {
   jenis:
     | "isi_hujah_tambahan"
@@ -93,6 +104,7 @@ export interface GradingResult {
   pemarkahan: Pemarkahan;
   kesalahan_ejaan: KesalahanEjaan[];
   kesalahan_struktur: KesalahanStruktur[];
+  kosa_kata_cadangan: KosaKataCadangan[];
   idea_tambahan: IdeaTambahan[];
   langkah_seterusnya: string[];
 }
