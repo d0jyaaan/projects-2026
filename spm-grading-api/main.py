@@ -260,6 +260,7 @@ class Pemarkahan(BaseModel):
 class Soalan(BaseModel):
     bahagian: Literal["A", "B"]
     nombor_soalan: int
+    tajuk_ringkas: str
     tugasan_ringkas: str
     isi_wajib: list[str]
     bilangan_perkataan: int

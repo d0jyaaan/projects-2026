@@ -16,6 +16,7 @@ import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory, deleteHistoryItem } from "../../services/historyStorage";
 import { withFontFamily } from "../theme/typography";
+import { essayTitle } from "../utils/text";
 
 function bandColor(band: string, colors: ThemeColors): string {
   if (band === "Cemerlang") return colors.success;
@@ -89,29 +90,31 @@ export default function SenaraiScreen() {
           ) : null
         }
         renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.row}
-            activeOpacity={0.85}
-            onPress={() => navigation.navigate("Results", { item })}
-          >
-            <View style={styles.rowTextGroup}>
-              <Text style={styles.rowTitle} numberOfLines={1}>
-                {item.questionText}
-              </Text>
-              <Text style={styles.rowDate}>{new Date(item.createdAt).toLocaleDateString()}</Text>
-            </View>
-            <View style={styles.scoreGroup}>
-              <Text style={styles.rowScore}>
-                {item.result.pemarkahan.markah_akhir}
-                <Text style={styles.rowScoreOutOf}>/{item.result.pemarkahan.markah_penuh}</Text>
-              </Text>
-              <Text
-                style={[styles.rowBand, { color: bandColor(item.result.pemarkahan.band_prestasi, colors) }]}
-                numberOfLines={1}
-              >
-                {item.result.pemarkahan.band_prestasi}
-              </Text>
-            </View>
+          <View style={styles.row}>
+            <TouchableOpacity
+              style={styles.rowMain}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate("Results", { item })}
+            >
+              <View style={styles.rowTextGroup}>
+                <Text style={styles.rowTitle} numberOfLines={1}>
+                  {essayTitle(item)}
+                </Text>
+                <Text style={styles.rowDate}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+              </View>
+              <View style={styles.scoreGroup}>
+                <Text style={styles.rowScore}>
+                  {item.result.pemarkahan.markah_akhir}
+                  <Text style={styles.rowScoreOutOf}>/{item.result.pemarkahan.markah_penuh}</Text>
+                </Text>
+                <Text
+                  style={[styles.rowBand, { color: bandColor(item.result.pemarkahan.band_prestasi, colors) }]}
+                  numberOfLines={1}
+                >
+                  {item.result.pemarkahan.band_prestasi}
+                </Text>
+              </View>
+            </TouchableOpacity>
             <TouchableOpacity
               onPress={() => handleDelete(item.id)}
               style={styles.deleteButton}
@@ -119,7 +122,7 @@ export default function SenaraiScreen() {
             >
               <Feather name="trash-2" size={18} color={colors.danger} />
             </TouchableOpacity>
-          </TouchableOpacity>
+          </View>
         )}
       />
     </SafeAreaView>
@@ -157,13 +160,18 @@ const createStyles = (colors: ThemeColors) =>
     row: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
       backgroundColor: colors.surface,
       borderRadius: 18,
       padding: 16,
       borderWidth: 1.5,
       borderColor: colors.border,
       marginBottom: 12,
+    },
+    rowMain: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
     },
     rowTextGroup: {
       flex: 1,

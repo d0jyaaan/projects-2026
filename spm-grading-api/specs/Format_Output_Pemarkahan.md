@@ -203,6 +203,7 @@ of the output is always Malay; only this document's prose is English):
   "soalan": {
     "bahagian": "A",
     "nombor_soalan": 1,
+    "tajuk_ringkas": "Usaha Menggalakkan Pengangkutan Awam",
     "tugasan_ringkas": "Huraikan usaha-usaha menggalakkan penggunaan pengangkutan awam",
     "isi_wajib": ["membuat promosi/memberikan diskaun", "mengadakan kempen"],
     "bilangan_perkataan": 187,
@@ -295,6 +296,10 @@ of the output is always Malay; only this document's prose is English):
 ```
 
 ### Field notes
+- `soalan.tajuk_ringkas` — a short label (3-8 words) naming the essay's
+  topic, e.g. "Faktor Kemalangan Jalan Raya", not "Huraikan..." (that
+  full-sentence version is `tugasan_ringkas`). The app shows this in
+  list views where the full question text doesn't fit on one line.
 - `kesalahan_ejaan` — **every** spelling/affixation/grammar mistake found,
   not just a count. Include the mistake, fix, quoted context, and a brief
   **reason** — all in Malay.

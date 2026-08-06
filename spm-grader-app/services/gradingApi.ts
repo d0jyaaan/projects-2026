@@ -62,6 +62,11 @@ export interface Pemarkahan {
 export interface Soalan {
   bahagian: "A" | "B";
   nombor_soalan: number;
+  // Optional (not `?: string`'s usual meaning here) because essays graded
+  // before this field existed are still sitting in AsyncStorage without
+  // it -- always present on a fresh API response, but callers displaying
+  // stored history must fall back to something else when it's missing.
+  tajuk_ringkas?: string;
   tugasan_ringkas: string;
   isi_wajib: string[];
   bilangan_perkataan: number;

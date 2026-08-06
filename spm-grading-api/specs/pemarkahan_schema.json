@@ -13,7 +13,7 @@
     "soalan": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["bahagian", "nombor_soalan", "tugasan_ringkas", "isi_wajib", "bilangan_perkataan", "julat_perkataan_diperlukan"],
+      "required": ["bahagian", "nombor_soalan", "tajuk_ringkas", "tugasan_ringkas", "isi_wajib", "bilangan_perkataan", "julat_perkataan_diperlukan"],
       "properties": {
         "bahagian": {
           "type": "string",
@@ -23,6 +23,10 @@
         "nombor_soalan": {
           "type": "integer",
           "description": "Question number as printed."
+        },
+        "tajuk_ringkas": {
+          "type": "string",
+          "description": "A short title (Malay, 3-8 words, title case) naming what the question asks for, e.g. 'Faktor Kemalangan Jalan Raya' or 'Kepentingan Menjaga Alam Sekitar'. Used as the essay's label in list views -- must be short enough to read at a glance, not a full sentence."
         },
         "tugasan_ringkas": {
           "type": "string",

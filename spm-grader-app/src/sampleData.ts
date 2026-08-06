@@ -70,6 +70,7 @@ export const sampleResult: HistoryItem["result"] = {
   soalan: {
     bahagian: "A",
     nombor_soalan: 1,
+    tajuk_ringkas: "Faktor Kemalangan Jalan Raya",
     tugasan_ringkas:
       "Nyatakan dan huraikan punca/faktor kemalangan jalan raya di Malaysia berdasarkan petikan dan grafik.",
     isi_wajib: [],
