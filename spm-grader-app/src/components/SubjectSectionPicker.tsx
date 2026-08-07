@@ -12,7 +12,6 @@ export type { Subject };
 const SUBJECT_ORDER: Subject[] = ["english", "bm"];
 
 interface SubjectCardCopy {
-  header: string;
   paperCode: string;
   fullName: string;
   paperType: string;
@@ -20,8 +19,8 @@ interface SubjectCardCopy {
 }
 
 const SUBJECT_CARDS: Record<Subject, SubjectCardCopy> = {
-  bm: { header: "BM", paperCode: "1103/1", fullName: "Bahasa Melayu", paperType: "Karangan", flag: "🇲🇾" },
-  english: { header: "English", paperCode: "1119/2", fullName: "English", paperType: "Essay Writing", flag: "🇬🇧" },
+  bm: { paperCode: "1103/1", fullName: "Bahasa Melayu", paperType: "Karangan", flag: "🇲🇾" },
+  english: { paperCode: "1119/2", fullName: "English", paperType: "Essay Writing", flag: "🇬🇧" },
 };
 
 const PICKER_LABELS: Record<Subject, { subject: string; bahagian: string }> = {
@@ -105,10 +104,6 @@ export default function SubjectSectionPicker({
                 ]}
                 onPress={() => onSubjectChange(s)}
               >
-                <View style={styles.subjectHeaderRow}>
-                  <Text style={styles.subjectFlag}>{card.flag}</Text>
-                  <Text style={styles.subjectHeader}>{card.header}</Text>
-                </View>
                 <Text style={styles.subjectPaperCode}>{card.paperCode}</Text>
                 <Text style={styles.subjectName}>{card.fullName}</Text>
                 <Text style={styles.subjectSub}>{card.paperType}</Text>
@@ -177,24 +172,11 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 16,
       padding: 14,
     },
-    subjectHeaderRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      marginBottom: 6,
-    },
-    subjectFlag: {
-      fontSize: 16,
-    },
-    subjectHeader: {
-      fontSize: 13,
-      fontWeight: "800",
-      color: colors.text,
-    },
     subjectPaperCode: {
       fontSize: 11,
       fontWeight: "600",
       color: colors.subtleText,
+      marginTop: 2,
       marginBottom: 4,
     },
     subjectName: {

@@ -41,6 +41,67 @@ const PERF_COPY: Record<Subject, { trendTitle: string; pieTitle: string; latestP
   english: { trendTitle: "Score Trend", pieTitle: "Performance Breakdown", latestPrefix: "Latest essay —" },
 };
 
+// The overall Home screen UI language follows perfSubject too, not just
+// which data gets filtered into the charts below.
+const HOME_COPY: Record<
+  Subject,
+  {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    heroLabel: string;
+    headline: (count: number) => string;
+    heroSubEmpty: string;
+    heroSubProgress: (remaining: number, milestone: number) => string;
+    badgeSuffix: string;
+    senaraiLinkText: string;
+    senaraiLinkCount: (n: number) => string;
+    calendarTitle: string;
+  }
+> = {
+  bm: {
+    eyebrow: "Selamat kembali",
+    title: "Ringkasan Anda",
+    subtitle: "Jejak kemajuan penulisan anda dari semasa ke semasa.",
+    heroLabel: "Esei Dinilai",
+    headline: (count) =>
+      count === 0
+        ? "Mulakan esei pertama anda"
+        : count < 3
+        ? "Anda baru bermula!"
+        : count < 8
+        ? "Anda semakin konsisten!"
+        : "Kerja yang hebat, teruskan!",
+    heroSubEmpty: "Nilai esei pertama anda untuk mula melihat statistik di sini.",
+    heroSubProgress: (remaining, milestone) => `${remaining} esei lagi untuk capai ${milestone} esei dinilai.`,
+    badgeSuffix: "berbanding esei lepas",
+    senaraiLinkText: "Lihat semua esei",
+    senaraiLinkCount: (n) => `${n} rekod`,
+    calendarTitle: "Kalendar",
+  },
+  english: {
+    eyebrow: "Welcome back",
+    title: "Your Summary",
+    subtitle: "Track your writing progress over time.",
+    heroLabel: "Essays Graded",
+    headline: (count) =>
+      count === 0
+        ? "Start your first essay"
+        : count < 3
+        ? "You're just getting started!"
+        : count < 8
+        ? "You're building consistency!"
+        : "Great work, keep it up!",
+    heroSubEmpty: "Grade your first essay to start seeing stats here.",
+    heroSubProgress: (remaining, milestone) =>
+      `${remaining} more essay${remaining === 1 ? "" : "s"} to reach ${milestone} graded.`,
+    badgeSuffix: "vs last essay",
+    senaraiLinkText: "View all essays",
+    senaraiLinkCount: (n) => `${n} record${n === 1 ? "" : "s"}`,
+    calendarTitle: "Calendar",
+  },
+};
+
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const RING_SIZE = 92;
 const RING_STROKE = 8;
@@ -52,13 +113,6 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
  * instead of an arbitrary/fabricated percentage. */
 function nextMilestone(count: number): number {
   return count === 0 ? 5 : Math.ceil((count + 1) / 5) * 5;
-}
-
-function headlineFor(count: number): string {
-  if (count === 0) return "Mulakan esei pertama anda";
-  if (count < 3) return "Anda baru bermula!";
-  if (count < 8) return "Anda semakin konsisten!";
-  return "Kerja yang hebat, teruskan!";
 }
 
 export default function HomeScreen() {
@@ -136,14 +190,15 @@ export default function HomeScreen() {
   }, [items.length]);
 
   const styles = createStyles(colors);
+  const homeCopy = HOME_COPY[perfSubject];
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>Selamat kembali</Text>
-        <Text style={styles.title}>Ringkasan Anda</Text>
-        <Text style={styles.subtitle}>Jejak kemajuan penulisan anda dari semasa ke semasa.</Text>
+        <Text style={styles.eyebrow}>{homeCopy.eyebrow}</Text>
+        <Text style={styles.title}>{homeCopy.title}</Text>
+        <Text style={styles.subtitle}>{homeCopy.subtitle}</Text>
 
         <View style={styles.hero}>
           <View style={[styles.heroGlow, { backgroundColor: colors.gradA }]} />
@@ -183,12 +238,12 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.heroBody}>
-            <Text style={styles.heroLabel}>Esei Dinilai</Text>
-            <Text style={styles.heroHeadline}>{headlineFor(items.length)}</Text>
+            <Text style={styles.heroLabel}>{homeCopy.heroLabel}</Text>
+            <Text style={styles.heroHeadline}>{homeCopy.headline(items.length)}</Text>
             <Text style={styles.heroSub}>
               {items.length === 0
-                ? "Nilai esei pertama anda untuk mula melihat statistik di sini."
-                : `${milestone - items.length} esei lagi untuk capai ${milestone} esei dinilai.`}
+                ? homeCopy.heroSubEmpty
+                : homeCopy.heroSubProgress(milestone - items.length, milestone)}
             </Text>
             {lastVsPreviousDelta !== null && (
               <View
@@ -208,7 +263,7 @@ export default function HomeScreen() {
                     { color: lastVsPreviousDelta >= 0 ? colors.success : colors.danger },
                   ]}
                 >
-                  {Math.abs(lastVsPreviousDelta)}% berbanding esei lepas
+                  {Math.abs(lastVsPreviousDelta)}% {homeCopy.badgeSuffix}
                 </Text>
               </View>
             )}
@@ -225,8 +280,8 @@ export default function HomeScreen() {
               <Feather name="list" size={16} color={colors.gradB} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.senaraiLinkText}>Lihat semua esei</Text>
-              <Text style={styles.senaraiLinkCount}>{items.length} rekod</Text>
+              <Text style={styles.senaraiLinkText}>{homeCopy.senaraiLinkText}</Text>
+              <Text style={styles.senaraiLinkCount}>{homeCopy.senaraiLinkCount(items.length)}</Text>
             </View>
             <Feather name="chevron-right" size={18} color={colors.subtleText} />
           </TouchableOpacity>
@@ -331,16 +386,16 @@ export default function HomeScreen() {
                   ))}
                 </ScrollView>
               )}
-              <ScoreLineChart points={chartPoints} />
+              <ScoreLineChart points={chartPoints} subject={perfSubject} />
             </View>
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>{PERF_COPY[perfSubject].pieTitle}</Text>
-              <BandPieChart counts={bandCounts} />
+              <BandPieChart counts={bandCounts} subject={perfSubject} />
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Kalendar</Text>
+              <Text style={styles.cardTitle}>{homeCopy.calendarTitle}</Text>
               <HistoryCalendar
                 itemsByDay={itemsByDay}
                 onSelectItem={(item) => navigation.navigate("Results", { item })}

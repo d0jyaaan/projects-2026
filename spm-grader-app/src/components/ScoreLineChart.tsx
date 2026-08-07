@@ -4,15 +4,23 @@ import Svg, { Line, Path, Circle, Defs, LinearGradient, Stop } from "react-nativ
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
 import { ChartPoint } from "../utils/historyStats";
+import { Subject } from "../types";
 
 interface ScoreLineChartProps {
   points: ChartPoint[];
+  subject?: Subject;
 }
 
 const HEIGHT = 150;
 const PADDING_X = 14;
 const PADDING_Y = 14;
 const GRID_PERCENTS = [0, 50, 100];
+
+const LOCALE: Record<Subject, string> = { bm: "ms-MY", english: "en-GB" };
+const EMPTY_TEXT: Record<Subject, string> = {
+  bm: "Tiada data untuk tempoh ini.",
+  english: "No data for this period.",
+};
 
 /** Turns a series of (x, y) pairs into a smooth cubic-bezier path instead
  * of straight polyline segments -- purely cosmetic, makes the trend read
@@ -33,17 +41,18 @@ function smoothPath(pts: [number, number][]): string {
  * essay index in chronological order rather than a true date scale,
  * since attempts are typically sparse/irregular and evenly-spaced points
  * read more clearly than clustered ones. */
-export default function ScoreLineChart({ points }: ScoreLineChartProps) {
+export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChartProps) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const [width, setWidth] = useState(0);
+  const locale = LOCALE[subject];
 
   const handleLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
   if (points.length === 0) {
     return (
       <View style={styles.emptyBox}>
-        <Text style={styles.emptyText}>Tiada data untuk tempoh ini.</Text>
+        <Text style={styles.emptyText}>{EMPTY_TEXT[subject]}</Text>
       </View>
     );
   }
@@ -64,7 +73,7 @@ export default function ScoreLineChart({ points }: ScoreLineChartProps) {
 
   const handlePointPress = (p: ChartPoint) => {
     Alert.alert(
-      p.date.toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" }),
+      p.date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }),
       `${Math.round(p.percent)}% — ${p.item.result.pemarkahan.band_prestasi}`
     );
   };
@@ -121,10 +130,10 @@ export default function ScoreLineChart({ points }: ScoreLineChartProps) {
       )}
 
       <View style={styles.axisLabels}>
-        <Text style={styles.axisLabel}>{points[0].date.toLocaleDateString("ms-MY", { day: "numeric", month: "short" })}</Text>
+        <Text style={styles.axisLabel}>{points[0].date.toLocaleDateString(locale, { day: "numeric", month: "short" })}</Text>
         {points.length > 1 && (
           <Text style={styles.axisLabel}>
-            {points[points.length - 1].date.toLocaleDateString("ms-MY", { day: "numeric", month: "short" })}
+            {points[points.length - 1].date.toLocaleDateString(locale, { day: "numeric", month: "short" })}
           </Text>
         )}
       </View>

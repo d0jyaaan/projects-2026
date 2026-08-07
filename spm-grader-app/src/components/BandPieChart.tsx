@@ -4,10 +4,19 @@ import Svg, { Circle } from "react-native-svg";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
 import { BandCounts } from "../utils/historyStats";
+import { Subject } from "../types";
 
 interface BandPieChartProps {
   counts: BandCounts;
+  subject?: Subject;
 }
+
+const EMPTY_TEXT: Record<Subject, string> = {
+  bm: "Tiada data untuk tempoh ini.",
+  english: "No data for this period.",
+};
+
+const UNIT_LABEL: Record<Subject, string> = { bm: "esei", english: "essays" };
 
 const SIZE = 140;
 const STROKE_WIDTH = 20;
@@ -21,7 +30,7 @@ const BAND_ORDER: (keyof BandCounts)[] = ["Cemerlang", "Sederhana", "Lemah"];
  * band) rather than drawn pie wedges -- simpler to get pixel-exact with
  * react-native-svg's stroke-dasharray than hand-rolled arc paths, and
  * looks identical for a 3-segment breakdown. */
-export default function BandPieChart({ counts }: BandPieChartProps) {
+export default function BandPieChart({ counts, subject = "bm" }: BandPieChartProps) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const total = counts.Cemerlang + counts.Sederhana + counts.Lemah;
@@ -35,7 +44,7 @@ export default function BandPieChart({ counts }: BandPieChartProps) {
   if (total === 0) {
     return (
       <View style={styles.emptyBox}>
-        <Text style={styles.emptyText}>Tiada data untuk tempoh ini.</Text>
+        <Text style={styles.emptyText}>{EMPTY_TEXT[subject]}</Text>
       </View>
     );
   }
@@ -80,7 +89,7 @@ export default function BandPieChart({ counts }: BandPieChartProps) {
         </Svg>
         <View style={styles.centerLabel} pointerEvents="none">
           <Text style={styles.centerValue}>{total}</Text>
-          <Text style={styles.centerCaption}>esei</Text>
+          <Text style={styles.centerCaption}>{UNIT_LABEL[subject]}</Text>
         </View>
       </View>
 
