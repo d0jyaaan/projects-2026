@@ -13,8 +13,9 @@ import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { Feather } from "@expo/vector-icons";
 import CaptureField from "../components/CaptureField";
-import SubjectSectionPicker, { Subject, sectionsFor } from "../components/SubjectSectionPicker";
+import SubjectSectionPicker, { Subject, sectionsFor, summaryFor } from "../components/SubjectSectionPicker";
 import { useTheme } from "../context/ThemeContext";
 import { gradeSubmission } from "../../services/gradingApi";
 import { addHistoryItem } from "../../services/historyStorage";
@@ -38,6 +39,7 @@ const COPY = {
     missingBody: "Isikan (dan proses, jika diimbas) soalan dan esei terlebih dahulu.",
     failedTitle: "Penilaian gagal",
     failedFallback: "Sesuatu tidak kena. Sila cuba lagi.",
+    pickerHint: "Ketik untuk tukar",
   },
   english: {
     title: "New submission",
@@ -51,6 +53,7 @@ const COPY = {
     missingBody: "Add (and process, if scanned) both the question and the essay first.",
     failedTitle: "Grading failed",
     failedFallback: "Something went wrong. Please try again.",
+    pickerHint: "Tap to change",
   },
 } as const;
 
@@ -59,6 +62,10 @@ export default function GradeEssayScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [subject, setSubject] = useState<Subject>("english");
   const [section, setSection] = useState("A");
+  // Collapsed by default -- a sensible subject+bahagian is already
+  // selected, so showing the full picker up front just pushes down the
+  // fields people actually fill in every time (Question/Essay).
+  const [pickerExpanded, setPickerExpanded] = useState(false);
   const [questionText, setQuestionText] = useState("");
   const [essayText, setEssayText] = useState("");
   const [isGrading, setIsGrading] = useState(false);
@@ -72,9 +79,13 @@ export default function GradeEssayScreen() {
   };
 
   const copy = COPY[subject];
+  const summary = summaryFor(subject, section);
 
   const isQuestionFilled = questionText.trim().length > 0;
   const isEssayFilled = essayText.trim().length > 0;
+  // Subject+bahagian always has a value (defaults exist), so that step
+  // reads as done from the start; Question/Essay light up as they fill.
+  const progressSteps = [true, isQuestionFilled, isEssayFilled];
 
   const handleSubmit = async () => {
     if (!isQuestionFilled || !isEssayFilled) {
@@ -114,12 +125,57 @@ export default function GradeEssayScreen() {
         <Text style={styles.title}>{copy.title}</Text>
         <Text style={styles.subtitle}>{copy.subtitle}</Text>
 
-        <SubjectSectionPicker
-          subject={subject}
-          onSubjectChange={handleSubjectChange}
-          section={section}
-          onSectionChange={setSection}
-        />
+        <View style={styles.progressRow}>
+          {progressSteps.map((done, i) => {
+            const isCurrent = !done && progressSteps.slice(0, i).every(Boolean);
+            return (
+              <View
+                key={i}
+                style={[
+                  styles.progressStep,
+                  done && { backgroundColor: colors.success },
+                  isCurrent && { backgroundColor: colors.gradB },
+                ]}
+              />
+            );
+          })}
+        </View>
+
+        {pickerExpanded ? (
+          <SubjectSectionPicker
+            subject={subject}
+            onSubjectChange={handleSubjectChange}
+            section={section}
+            onSectionChange={setSection}
+          />
+        ) : (
+          <TouchableOpacity
+            style={styles.summaryPill}
+            activeOpacity={0.85}
+            onPress={() => setPickerExpanded(true)}
+          >
+            <Text style={styles.summaryFlag}>{summary.flag}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.summaryTitle}>{summary.title}</Text>
+              <Text style={styles.summarySub}>
+                {summary.sub} — {copy.pickerHint}
+              </Text>
+            </View>
+            <Feather name="chevron-down" size={18} color={colors.subtleText} />
+          </TouchableOpacity>
+        )}
+        {pickerExpanded && (
+          <TouchableOpacity
+            style={styles.collapseLink}
+            activeOpacity={0.7}
+            onPress={() => setPickerExpanded(false)}
+          >
+            <Feather name="chevron-up" size={14} color={colors.accentText} />
+            <Text style={[styles.collapseLinkText, { color: colors.accentText }]}>
+              {subject === "bm" ? "Kecilkan" : "Collapse"}
+            </Text>
+          </TouchableOpacity>
+        )}
 
         <View style={styles.divider} />
 
@@ -192,12 +248,57 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     subtitle: {
       fontSize: 14,
       color: colors.subtleText,
-      marginBottom: 22,
+      marginBottom: 18,
+    },
+    progressRow: {
+      flexDirection: "row",
+      gap: 6,
+      marginBottom: 16,
+    },
+    progressStep: {
+      flex: 1,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.border,
+    },
+    summaryPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 16,
+      padding: 14,
+    },
+    summaryFlag: {
+      fontSize: 18,
+    },
+    summaryTitle: {
+      fontSize: 13.5,
+      fontWeight: "700",
+      color: colors.text,
+    },
+    summarySub: {
+      fontSize: 11.5,
+      color: colors.subtleText,
+      marginTop: 1,
+    },
+    collapseLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      paddingVertical: 10,
+    },
+    collapseLinkText: {
+      fontSize: 12.5,
+      fontWeight: "700",
     },
     divider: {
       height: 1.5,
       backgroundColor: colors.border,
-      marginVertical: 20,
+      marginVertical: 12,
     },
     submitButtonDisabled: {
       alignItems: "center",

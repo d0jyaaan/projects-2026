@@ -52,6 +52,18 @@ export function sectionsFor(subject: Subject): SectionOption[] {
   return SECTIONS[subject];
 }
 
+/** Collapsed-pill summary for a given subject+section, e.g. for the
+ * GradeEssayScreen header once the picker is collapsed. */
+export function summaryFor(subject: Subject, sectionValue: string) {
+  const card = SUBJECT_CARDS[subject];
+  const opt = SECTIONS[subject].find((o) => o.value === sectionValue) ?? SECTIONS[subject][0];
+  return {
+    flag: card.flag,
+    title: `${card.fullName} · ${opt.label}`,
+    sub: opt.desc,
+  };
+}
+
 interface SubjectSectionPickerProps {
   subject: Subject;
   onSubjectChange: (subject: Subject) => void;
