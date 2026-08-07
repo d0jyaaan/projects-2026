@@ -13,6 +13,7 @@ import StrukturItem from "../components/StrukturItem";
 import IdeaCard from "../components/IdeaCard";
 import ParagraphView from "../components/ParagraphView";
 import PressScale from "../components/PressScale";
+import DotTexture from "../components/DotTexture";
 
 type ResultsRouteProp = RouteProp<RootStackParamList, "Results">;
 
@@ -240,6 +241,7 @@ export default function ResultsScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.heroCard}
           >
+            <DotTexture spacing={16} radius={1.3} opacity={0.35} />
             <View style={styles.heroTaglineBadge}>
               <Text style={styles.heroTaglineText}>{bandTagline(pemarkahan.band_prestasi)}</Text>
             </View>
@@ -538,6 +540,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 24,
       paddingHorizontal: 20,
       marginBottom: 16,
+      overflow: "hidden",
     },
     heroTaglineBadge: {
       backgroundColor: "rgba(255,255,255,0.18)",
