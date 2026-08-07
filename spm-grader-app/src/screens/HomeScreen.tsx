@@ -23,10 +23,14 @@ import {
   countByBand,
   groupByDay,
   computeStreak,
+  filterBySubject,
 } from "../utils/historyStats";
+import { Subject } from "../types";
 
 const TIME_RANGES: TimeRange[] = ["7d", "30d", "90d", "all"];
 const CRITERIA_KEYS: CriteriaKey[] = ["keseluruhan", "isi_kandungan", "bahasa", "gaya_penulisan", "format_struktur"];
+
+const SUBJECT_LABELS: Record<Subject, string> = { bm: "Bahasa Melayu", english: "English" };
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const RING_SIZE = 92;
@@ -55,6 +59,11 @@ export default function HomeScreen() {
 
   const [range, setRange] = useState<TimeRange>("30d");
   const [criteria, setCriteria] = useState<CriteriaKey>("keseluruhan");
+  // Scoped to the Trend Markah + Taburan Prestasi cards only -- BM and
+  // English don't share a scoring scale or criteria set, so those two
+  // sections split by subject while the hero, streak, and calendar above
+  // stay combined (they're about practice volume/habit, not performance).
+  const [perfSubject, setPerfSubject] = useState<Subject>("bm");
 
   useFocusEffect(
     useCallback(() => {
@@ -62,9 +71,15 @@ export default function HomeScreen() {
     }, [])
   );
 
-  const rangedItems = useMemo(() => filterHistory(items, range, "Semua"), [items, range]);
+  const handlePerfSubjectChange = (next: Subject) => {
+    setPerfSubject(next);
+    setCriteria("keseluruhan");
+  };
+
+  const perfItems = useMemo(() => filterBySubject(items, perfSubject), [items, perfSubject]);
+  const rangedItems = useMemo(() => filterHistory(perfItems, range, "Semua"), [perfItems, range]);
   const chartPoints = useMemo(() => buildChartPoints(rangedItems, criteria), [rangedItems, criteria]);
-  const bandCounts = useMemo(() => countByBand(items), [items]);
+  const bandCounts = useMemo(() => countByBand(perfItems), [perfItems]);
   const itemsByDay = useMemo(() => groupByDay(items), [items]);
 
   const trendValue = chartPoints.length > 0 ? Math.round(chartPoints[chartPoints.length - 1].percent) : null;
@@ -210,6 +225,26 @@ export default function HomeScreen() {
 
         {items.length > 0 && (
           <>
+            <View style={styles.perfSubjectRow}>
+              {(["bm", "english"] as Subject[]).map((s) => (
+                <TouchableOpacity
+                  key={s}
+                  style={[styles.perfSubjectChip, perfSubject === s && { backgroundColor: colors.gradB }]}
+                  onPress={() => handlePerfSubjectChange(s)}
+                  activeOpacity={0.85}
+                >
+                  <Text
+                    style={[
+                      styles.perfSubjectChipText,
+                      { color: perfSubject === s ? "#ffffff" : colors.subtleText },
+                    ]}
+                  >
+                    {SUBJECT_LABELS[s]}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
             <View style={styles.card}>
               <View style={styles.cardHeadRow}>
                 <Text style={styles.cardTitle}>Trend Markah</Text>
@@ -266,25 +301,27 @@ export default function HomeScreen() {
                 </>
               )}
 
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.criteriaRow}>
-                {CRITERIA_KEYS.map((c) => (
-                  <TouchableOpacity
-                    key={c}
-                    style={[styles.criteriaChip, criteria === c && { backgroundColor: `${colors.gradA}33` }]}
-                    onPress={() => setCriteria(c)}
-                    activeOpacity={0.85}
-                  >
-                    <Text
-                      style={[
-                        styles.criteriaChipText,
-                        { color: criteria === c ? colors.accentText : colors.subtleText },
-                      ]}
+              {perfSubject === "bm" && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.criteriaRow}>
+                  {CRITERIA_KEYS.map((c) => (
+                    <TouchableOpacity
+                      key={c}
+                      style={[styles.criteriaChip, criteria === c && { backgroundColor: `${colors.gradA}33` }]}
+                      onPress={() => setCriteria(c)}
+                      activeOpacity={0.85}
                     >
-                      {CRITERIA_LABELS[c]}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
+                      <Text
+                        style={[
+                          styles.criteriaChipText,
+                          { color: criteria === c ? colors.accentText : colors.subtleText },
+                        ]}
+                      >
+                        {CRITERIA_LABELS[c]}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
               <ScoreLineChart points={chartPoints} />
             </View>
 
@@ -455,6 +492,26 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 12,
       color: colors.subtleText,
       marginTop: 1,
+    },
+    perfSubjectRow: {
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 12,
+      padding: 3,
+      marginBottom: 12,
+      gap: 3,
+    },
+    perfSubjectChip: {
+      flex: 1,
+      paddingVertical: 8,
+      borderRadius: 9,
+      alignItems: "center",
+    },
+    perfSubjectChipText: {
+      fontSize: 12.5,
+      fontWeight: "700",
     },
     card: {
       backgroundColor: colors.surface,

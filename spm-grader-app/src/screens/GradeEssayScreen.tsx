@@ -86,6 +86,7 @@ export default function GradeEssayScreen() {
     try {
       const result = await gradeSubmission(questionText.trim(), essayText.trim());
       const item = await addHistoryItem({
+        subject,
         questionText: questionText.trim(),
         essayText: essayText.trim(),
         result,

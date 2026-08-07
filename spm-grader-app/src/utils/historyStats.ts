@@ -1,4 +1,15 @@
 import { HistoryItem } from "../../services/historyStorage";
+import { Subject } from "../types";
+
+/** Falls back to "bm" for essays graded before the subject field existed
+ * -- the app was BM-only until then, so that's the correct default. */
+export function itemSubject(item: HistoryItem): Subject {
+  return item.subject ?? "bm";
+}
+
+export function filterBySubject(items: HistoryItem[], subject: Subject): HistoryItem[] {
+  return items.filter((item) => itemSubject(item) === subject);
+}
 
 export type TimeRange = "7d" | "30d" | "90d" | "all";
 export type BahagianFilter = "Semua" | "A" | "B";

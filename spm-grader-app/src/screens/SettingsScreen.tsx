@@ -21,6 +21,7 @@ export default function SettingsScreen() {
 
   const handleAddSampleToHistory = async () => {
     await addHistoryItem({
+      subject: "bm",
       questionText: sampleQuestionText,
       essayText: sampleEssayText,
       result: sampleResult,

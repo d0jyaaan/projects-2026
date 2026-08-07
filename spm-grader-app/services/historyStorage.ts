@@ -1,11 +1,17 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { GradingResult } from "./gradingApi";
+import { Subject } from "../src/types";
 
 const STORAGE_KEY = "spm-grader:history";
 
 export interface HistoryItem {
   id: string;
   createdAt: string;
+  // Optional because essays graded before the subject toggle existed are
+  // still sitting in AsyncStorage without it -- always present on new
+  // items. Use itemSubject() from historyStats for the fallback-to-"bm"
+  // read, rather than accessing this directly.
+  subject?: Subject;
   questionText: string;
   essayText: string;
   result: GradingResult;

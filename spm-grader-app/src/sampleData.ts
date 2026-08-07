@@ -303,6 +303,7 @@ export function buildSampleHistoryItem(): HistoryItem {
   return {
     id: `sample-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
     createdAt: new Date().toISOString(),
+    subject: "bm",
     questionText: sampleQuestionText,
     essayText: sampleEssayText,
     result: sampleResult,

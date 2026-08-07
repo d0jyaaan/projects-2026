@@ -3,8 +3,9 @@ import { View, Text, StyleSheet } from "react-native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
 import PressScale from "./PressScale";
+import { Subject } from "../types";
 
-export type Subject = "bm" | "english";
+export type { Subject };
 
 interface SectionOption {
   value: string;
