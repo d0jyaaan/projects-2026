@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Animated } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -22,6 +22,7 @@ import {
   buildChartPoints,
   countByBand,
   groupByDay,
+  computeStreak,
 } from "../utils/historyStats";
 
 const TIME_RANGES: TimeRange[] = ["7d", "30d", "90d", "all"];
@@ -85,6 +86,7 @@ export default function HomeScreen() {
 
   const milestone = nextMilestone(items.length);
   const ringProgress = items.length / milestone;
+  const streak = useMemo(() => computeStreak(items), [items]);
 
   const ringAnim = useRef(new Animated.Value(RING_CIRCUMFERENCE)).current;
   const countAnim = useRef(new Animated.Value(0)).current;
@@ -121,6 +123,12 @@ export default function HomeScreen() {
 
         <View style={styles.hero}>
           <View style={[styles.heroGlow, { backgroundColor: colors.gradA }]} />
+          {streak > 0 && (
+            <View style={[styles.streakChip, { backgroundColor: colors.goldTint }]}>
+              <Ionicons name="flame" size={13} color={colors.gold} />
+              <Text style={[styles.streakChipText, { color: colors.gold }]}>{streak}</Text>
+            </View>
+          )}
           <View style={styles.heroRing}>
             <Svg width={RING_SIZE} height={RING_SIZE}>
               <Circle
@@ -341,6 +349,22 @@ const createStyles = (colors: ThemeColors) =>
       padding: 18,
       marginBottom: 14,
       overflow: "hidden",
+    },
+    streakChip: {
+      position: "absolute",
+      top: 12,
+      right: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+      borderRadius: 999,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      zIndex: 1,
+    },
+    streakChipText: {
+      fontSize: 12,
+      fontWeight: "800",
     },
     heroGlow: {
       position: "absolute",

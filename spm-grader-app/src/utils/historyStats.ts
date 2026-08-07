@@ -108,3 +108,25 @@ export function groupByDay(items: HistoryItem[]): Map<string, HistoryItem[]> {
 export function dateKey(date: Date): string {
   return dayKey(date);
 }
+
+/** Consecutive-day streak, counting back from today. If nothing was
+ * graded today, the streak still counts as "alive" through yesterday
+ * (matches the usual habit-tracker convention -- it only breaks once a
+ * full day is skipped), then walks backward while each prior day has at
+ * least one essay. Returns 0 if neither today nor yesterday has one. */
+export function computeStreak(items: HistoryItem[]): number {
+  const days = new Set(items.map((item) => dayKey(new Date(item.createdAt))));
+
+  const cursor = new Date();
+  if (!days.has(dayKey(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!days.has(dayKey(cursor))) return 0;
+  }
+
+  let streak = 0;
+  while (days.has(dayKey(cursor))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}

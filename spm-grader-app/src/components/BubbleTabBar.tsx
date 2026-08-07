@@ -19,13 +19,19 @@ const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
 const ACTION_TAB = "Nilai Esei";
 
 const BUBBLE_SIZE = 52;
+const ACTION_SIZE = 60;
+const ACTION_RING = ACTION_SIZE + 8;
+const ACTION_LIFT = 10;
 const GAP = 14;
 
 export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
   const { colors, isDark } = useTheme();
 
   // One shared indicator that slides to whichever tab is active, rather
-  // than each bubble owning its own independent background fill.
+  // than each bubble owning its own independent background fill. The
+  // action tab is always its own gradient bubble, so the indicator never
+  // needs to settle under it -- sliding past it (behind the opaque bubble)
+  // reads fine since the indicator is a background layer.
   const indicatorX = useRef(new Animated.Value(state.index * (BUBBLE_SIZE + GAP))).current;
 
   useEffect(() => {
@@ -39,7 +45,9 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
 
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
-      <View style={[styles.barContainer, { borderColor: colors.tabBarBorder }]}>
+      <View style={[styles.glow, { backgroundColor: colors.gradB }]} pointerEvents="none" />
+
+      <View style={[styles.barContainer, { borderColor: colors.tabBarBorder, shadowColor: colors.gradB }]}>
         <BlurView
           intensity={40}
           tint={isDark ? "dark" : "light"}
@@ -83,15 +91,20 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
                   onPress={handlePress}
                   activeOpacity={0.85}
                   style={styles.bubble}
+                  hitSlop={{ top: 18, bottom: 6, left: 8, right: 8 }}
                 >
-                  <LinearGradient
-                    colors={[colors.gradA, colors.gradB]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.actionFill, { shadowColor: colors.gradB }]}
-                  >
-                    <Feather name={iconName} size={19} color={colors.onGrad} style={styles.icon} />
-                  </LinearGradient>
+                  <View style={styles.actionLift}>
+                    <View style={[styles.actionRing, { backgroundColor: colors.background }]}>
+                      <LinearGradient
+                        colors={[colors.gradA, colors.gradB]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={[styles.actionFill, { shadowColor: colors.gradB }]}
+                      >
+                        <Feather name={iconName} size={21} color={colors.onGrad} style={styles.icon} />
+                      </LinearGradient>
+                    </View>
+                  </View>
                 </TouchableOpacity>
               );
             }
@@ -126,11 +139,26 @@ const styles = StyleSheet.create(withFontFamily({
     right: 0,
     alignItems: "center",
   },
+  glow: {
+    position: "absolute",
+    bottom: -10,
+    width: 220,
+    height: 40,
+    borderRadius: 20,
+    opacity: 0.3,
+    // A plain translucent blob rather than a true blurred radial glow --
+    // shadowRadius-based blur doesn't render colored on Android, so this
+    // keeps the effect consistent cross-platform instead of iOS-only.
+  },
   barContainer: {
     borderWidth: 1.5,
     borderRadius: 40,
+    shadowOpacity: 0.28,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 10,
     // No overflow: 'hidden' here — reserved for the blur layer only, so
-    // the indicator's shadow isn't clipped.
+    // the indicator's shadow and the raised action bubble aren't clipped.
   },
   blurLayer: {
     ...StyleSheet.absoluteFillObject,
@@ -166,16 +194,31 @@ const styles = StyleSheet.create(withFontFamily({
     height: "100%",
     borderRadius: BUBBLE_SIZE / 2,
   },
-  actionFill: {
-    width: "100%",
-    height: "100%",
-    borderRadius: BUBBLE_SIZE / 2,
+  // Raises the action tab above the rest of the bar instead of sitting
+  // flush with Home/Settings -- a background-colored ring behind the
+  // gradient fill fakes a cutout against the blurred bar underneath it.
+  actionLift: {
+    transform: [{ translateY: -ACTION_LIFT }],
     alignItems: "center",
     justifyContent: "center",
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+  },
+  actionRing: {
+    width: ACTION_RING,
+    height: ACTION_RING,
+    borderRadius: ACTION_RING / 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionFill: {
+    width: ACTION_SIZE,
+    height: ACTION_SIZE,
+    borderRadius: ACTION_SIZE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 6,
   },
   icon: {
     includeFontPadding: false,
