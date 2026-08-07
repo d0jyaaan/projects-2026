@@ -54,30 +54,34 @@ export default function SubjectSectionPicker({
     <View style={styles.container}>
       <Text style={styles.label}>Subjek</Text>
       <View style={styles.subjectRow}>
-        <PressScale
-          style={[
-            styles.subjectCard,
-            { borderColor: subject === "bm" ? colors.gradB : colors.border },
-            subject === "bm" && { backgroundColor: `${colors.gradA}14` },
-          ]}
-          onPress={() => onSubjectChange("bm")}
-        >
-          <Text style={styles.subjectFlag}>🇲🇾</Text>
-          <Text style={styles.subjectName}>Bahasa Melayu</Text>
-          <Text style={styles.subjectSub}>Karangan 1103/1</Text>
-        </PressScale>
-        <PressScale
-          style={[
-            styles.subjectCard,
-            { borderColor: subject === "english" ? colors.gradB : colors.border },
-            subject === "english" && { backgroundColor: `${colors.gradA}14` },
-          ]}
-          onPress={() => onSubjectChange("english")}
-        >
-          <Text style={styles.subjectFlag}>🇬🇧</Text>
-          <Text style={styles.subjectName}>English</Text>
-          <Text style={styles.subjectSub}>Essay writing</Text>
-        </PressScale>
+        <View style={styles.subjectSlot}>
+          <PressScale
+            style={[
+              styles.subjectCard,
+              { borderColor: subject === "bm" ? colors.gradB : colors.border },
+              subject === "bm" && { backgroundColor: `${colors.gradA}14` },
+            ]}
+            onPress={() => onSubjectChange("bm")}
+          >
+            <Text style={styles.subjectFlag}>🇲🇾</Text>
+            <Text style={styles.subjectName}>Bahasa Melayu</Text>
+            <Text style={styles.subjectSub}>Karangan 1103/1</Text>
+          </PressScale>
+        </View>
+        <View style={styles.subjectSlot}>
+          <PressScale
+            style={[
+              styles.subjectCard,
+              { borderColor: subject === "english" ? colors.gradB : colors.border },
+              subject === "english" && { backgroundColor: `${colors.gradA}14` },
+            ]}
+            onPress={() => onSubjectChange("english")}
+          >
+            <Text style={styles.subjectFlag}>🇬🇧</Text>
+            <Text style={styles.subjectName}>English</Text>
+            <Text style={styles.subjectSub}>Essay writing</Text>
+          </PressScale>
+        </View>
       </View>
 
       <Text style={[styles.label, { marginTop: 16 }]}>Bahagian</Text>
@@ -128,8 +132,11 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
       marginBottom: 4,
     },
-    subjectCard: {
+    subjectSlot: {
       flex: 1,
+    },
+    subjectCard: {
+      width: "100%",
       borderWidth: 1.5,
       borderRadius: 16,
       padding: 14,

@@ -21,6 +21,39 @@ import { addHistoryItem } from "../../services/historyStorage";
 import { RootStackParamList } from "../navigation/types";
 import { withFontFamily } from "../theme/typography";
 
+// Scoped to this screen only -- the grading page's own copy follows the
+// selected subject, separate from (and simpler than) an app-wide UI
+// language setting. AI-generated feedback content isn't affected by this
+// at all; it's static screen text only.
+const COPY = {
+  bm: {
+    title: "Penyerahan Baharu",
+    subtitle: "Tulis. Imbas. Nilai.",
+    soalanTitle: "Soalan",
+    soalanPlaceholder: "Apakah soalannya?",
+    eseiTitle: "Esei",
+    eseiPlaceholder: "Tampal atau taip esei di sini.",
+    submitLabel: "Nilai esei ini",
+    missingTitle: "Maklumat tidak lengkap",
+    missingBody: "Isikan (dan proses, jika diimbas) soalan dan esei terlebih dahulu.",
+    failedTitle: "Penilaian gagal",
+    failedFallback: "Sesuatu tidak kena. Sila cuba lagi.",
+  },
+  english: {
+    title: "New submission",
+    subtitle: "Write it. Scan it. Grade it.",
+    soalanTitle: "Question",
+    soalanPlaceholder: "What's the question?",
+    eseiTitle: "Essay",
+    eseiPlaceholder: "Paste or type the essay here.",
+    submitLabel: "Grade this essay",
+    missingTitle: "Missing input",
+    missingBody: "Add (and process, if scanned) both the question and the essay first.",
+    failedTitle: "Grading failed",
+    failedFallback: "Something went wrong. Please try again.",
+  },
+} as const;
+
 export default function GradeEssayScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -38,15 +71,14 @@ export default function GradeEssayScreen() {
     setSection(sectionsFor(next)[0].value);
   };
 
+  const copy = COPY[subject];
+
   const isQuestionFilled = questionText.trim().length > 0;
   const isEssayFilled = essayText.trim().length > 0;
 
   const handleSubmit = async () => {
     if (!isQuestionFilled || !isEssayFilled) {
-      Alert.alert(
-        "Missing input",
-        "Add (and process, if scanned) both the question and the essay first."
-      );
+      Alert.alert(copy.missingTitle, copy.missingBody);
       return;
     }
 
@@ -66,12 +98,7 @@ export default function GradeEssayScreen() {
       navigation.navigate("Results", { item });
     } catch (error) {
       console.error(error);
-      Alert.alert(
-        "Grading failed",
-        error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again."
-      );
+      Alert.alert(copy.failedTitle, error instanceof Error ? error.message : copy.failedFallback);
     } finally {
       setIsGrading(false);
     }
@@ -83,8 +110,8 @@ export default function GradeEssayScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.title}>New submission</Text>
-        <Text style={styles.subtitle}>Write it. Scan it. Grade it.</Text>
+        <Text style={styles.title}>{copy.title}</Text>
+        <Text style={styles.subtitle}>{copy.subtitle}</Text>
 
         <SubjectSectionPicker
           subject={subject}
@@ -97,16 +124,16 @@ export default function GradeEssayScreen() {
 
         <CaptureField
           key={`question-${formKey}`}
-          title="Soalan"
-          placeholder="What's the question?"
+          title={copy.soalanTitle}
+          placeholder={copy.soalanPlaceholder}
           kind="soalan"
           onTextResolved={setQuestionText}
         />
 
         <CaptureField
           key={`essay-${formKey}`}
-          title="Esei"
-          placeholder="Paste or type the essay here."
+          title={copy.eseiTitle}
+          placeholder={copy.eseiPlaceholder}
           kind="essay"
           onTextResolved={setEssayText}
         />
@@ -130,7 +157,7 @@ export default function GradeEssayScreen() {
                 <ActivityIndicator color={colors.onGrad} />
               ) : (
                 <Text style={[styles.submitButtonText, { color: colors.onGrad }]}>
-                  Grade this essay
+                  {copy.submitLabel}
                 </Text>
               )}
             </LinearGradient>
