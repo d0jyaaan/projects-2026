@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   SafeAreaView,
   StyleSheet,
@@ -68,13 +68,19 @@ export default function SenaraiScreen() {
     ]);
   };
 
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} hitSlop={10}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Feather name="chevron-left" size={22} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Senarai Esei</Text>
@@ -106,6 +112,8 @@ export default function SenaraiScreen() {
               style={styles.rowMain}
               activeOpacity={0.85}
               onPress={() => navigation.navigate("Results", { item })}
+              accessibilityRole="button"
+              accessibilityLabel={`${essayTitle(item)}, ${item.result.pemarkahan.markah_akhir} out of ${item.result.pemarkahan.markah_penuh}, ${item.result.pemarkahan.band_prestasi}`}
             >
               <View style={styles.rowTextGroup}>
                 <Text style={styles.rowTitle} numberOfLines={1}>
@@ -133,6 +141,8 @@ export default function SenaraiScreen() {
               onPress={() => handleDelete(item.id)}
               style={styles.deleteButton}
               hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${essayTitle(item)}`}
             >
               <Feather name="trash-2" size={18} color={colors.danger} />
             </TouchableOpacity>

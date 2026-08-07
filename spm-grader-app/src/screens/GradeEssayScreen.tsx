@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   SafeAreaView,
   ScrollView,
@@ -22,6 +22,7 @@ import { gradeSubmission } from "../../services/gradingApi";
 import { addHistoryItem } from "../../services/historyStorage";
 import { RootStackParamList } from "../navigation/types";
 import { withFontFamily } from "../theme/typography";
+import useReducedMotion from "../hooks/useReducedMotion";
 
 // Scoped to this screen only -- the grading page's own copy follows the
 // selected subject, separate from (and simpler than) an app-wide UI
@@ -76,18 +77,23 @@ export default function GradeEssayScreen() {
 
   // Press-scale bounce + an expanding "splash" flash inside the button,
   // so tapping Nilai Esei/Grade feels like it registered instead of just
-  // instantly spinning.
+  // instantly spinning. Both are decorative, so they're skipped under
+  // Reduce Motion.
+  const reduceMotion = useReducedMotion();
   const submitScale = useRef(new Animated.Value(1)).current;
   const splashScale = useRef(new Animated.Value(0)).current;
   const splashOpacity = useRef(new Animated.Value(0)).current;
 
   const handleSubmitPressIn = () => {
+    if (reduceMotion) return;
     Animated.spring(submitScale, { toValue: 0.96, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
   };
   const handleSubmitPressOut = () => {
+    if (reduceMotion) return;
     Animated.spring(submitScale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }).start();
   };
   const playSubmitSplash = () => {
+    if (reduceMotion) return;
     splashScale.setValue(0);
     splashOpacity.setValue(0.4);
     Animated.parallel([
@@ -140,7 +146,7 @@ export default function GradeEssayScreen() {
     }
   };
 
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -177,6 +183,8 @@ export default function GradeEssayScreen() {
             style={styles.summaryPill}
             activeOpacity={0.85}
             onPress={() => setPickerExpanded(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`${summary.title}, ${summary.sub}. ${copy.pickerHint}`}
           >
             <View style={[styles.summaryBadge, { backgroundColor: `${colors.gradA}22` }]}>
               <Text style={[styles.summaryBadgeText, { color: colors.accentText }]}>{summary.code}</Text>
@@ -195,6 +203,8 @@ export default function GradeEssayScreen() {
             style={styles.collapseLink}
             activeOpacity={0.7}
             onPress={() => setPickerExpanded(false)}
+            hitSlop={10}
+            accessibilityRole="button"
           >
             <Feather name="chevron-up" size={14} color={colors.accentText} />
             <Text style={[styles.collapseLinkText, { color: colors.accentText }]}>
@@ -234,6 +244,9 @@ export default function GradeEssayScreen() {
             onPressOut={handleSubmitPressOut}
             activeOpacity={0.9}
             disabled={isGrading}
+            accessibilityRole="button"
+            accessibilityLabel={copy.submitLabel}
+            accessibilityState={{ disabled: isGrading, busy: isGrading }}
           >
             <Animated.View
               style={[
@@ -392,7 +405,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       width: 140,
       height: 140,
       borderRadius: 70,
-      backgroundColor: "#ffffff",
+      backgroundColor: colors.onGrad,
       alignSelf: "center",
       top: "50%",
       left: "50%",

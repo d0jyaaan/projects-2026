@@ -26,6 +26,7 @@ import {
   filterBySubject,
 } from "../utils/historyStats";
 import { Subject } from "../types";
+import useReducedMotion from "../hooks/useReducedMotion";
 
 const TIME_RANGES: TimeRange[] = ["7d", "30d", "90d", "all"];
 const CRITERIA_KEYS: CriteriaKey[] = ["keseluruhan", "isi_kandungan", "bahasa", "gaya_penulisan", "format_struktur"];
@@ -166,13 +167,21 @@ export default function HomeScreen() {
   const ringProgress = items.length / milestone;
   const streak = useMemo(() => computeStreak(items), [items]);
 
+  const reduceMotion = useReducedMotion();
   const ringAnim = useRef(new Animated.Value(RING_CIRCUMFERENCE)).current;
   const countAnim = useRef(new Animated.Value(0)).current;
   const [displayCount, setDisplayCount] = useState(0);
 
   useEffect(() => {
+    const ringTarget = RING_CIRCUMFERENCE * (1 - ringProgress);
+    if (reduceMotion) {
+      ringAnim.setValue(ringTarget);
+      setDisplayCount(items.length);
+      return;
+    }
+
     Animated.timing(ringAnim, {
-      toValue: RING_CIRCUMFERENCE * (1 - ringProgress),
+      toValue: ringTarget,
       duration: 900,
       useNativeDriver: false,
     }).start();
@@ -187,9 +196,9 @@ export default function HomeScreen() {
 
     return () => countAnim.removeListener(listenerId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.length]);
+  }, [items.length, reduceMotion]);
 
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const homeCopy = HOME_COPY[perfSubject];
 
   return (
@@ -275,6 +284,8 @@ export default function HomeScreen() {
             style={styles.senaraiLink}
             activeOpacity={0.85}
             onPress={() => navigation.navigate("Senarai")}
+            accessibilityRole="button"
+            accessibilityLabel={`${homeCopy.senaraiLinkText}, ${homeCopy.senaraiLinkCount(items.length)}`}
           >
             <View style={styles.senaraiIcon}>
               <Feather name="list" size={16} color={colors.accentText} />
@@ -296,11 +307,13 @@ export default function HomeScreen() {
                   style={[styles.perfSubjectChip, perfSubject === s && { backgroundColor: colors.gradB }]}
                   onPress={() => handlePerfSubjectChange(s)}
                   activeOpacity={0.85}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: perfSubject === s }}
                 >
                   <Text
                     style={[
                       styles.perfSubjectChipText,
-                      { color: perfSubject === s ? "#ffffff" : colors.subtleText },
+                      { color: perfSubject === s ? colors.onGrad : colors.subtleText },
                     ]}
                   >
                     {SUBJECT_LABELS[s]}
@@ -319,8 +332,10 @@ export default function HomeScreen() {
                       style={[styles.rangeChip, range === r && { backgroundColor: colors.gradB }]}
                       onPress={() => setRange(r)}
                       activeOpacity={0.85}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: range === r }}
                     >
-                      <Text style={[styles.rangeChipText, { color: range === r ? "#ffffff" : colors.subtleText }]}>
+                      <Text style={[styles.rangeChipText, { color: range === r ? colors.onGrad : colors.subtleText }]}>
                         {perfSubject === "bm" ? TIME_RANGE_LABELS[r] : RANGE_LABELS_EN[r]}
                       </Text>
                     </TouchableOpacity>
@@ -373,6 +388,8 @@ export default function HomeScreen() {
                       style={[styles.criteriaChip, criteria === c && { backgroundColor: `${colors.gradA}33` }]}
                       onPress={() => setCriteria(c)}
                       activeOpacity={0.85}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: criteria === c }}
                     >
                       <Text
                         style={[

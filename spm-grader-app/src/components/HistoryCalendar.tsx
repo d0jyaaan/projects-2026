@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, LayoutAnimation, Platform, UIManager } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
@@ -6,6 +6,7 @@ import { withFontFamily } from "../theme/typography";
 import { HistoryItem } from "../../services/historyStorage";
 import { dateKey } from "../utils/historyStats";
 import { essayTitle } from "../utils/text";
+import useReducedMotion from "../hooks/useReducedMotion";
 
 interface HistoryCalendarProps {
   itemsByDay: Map<string, HistoryItem[]>;
@@ -31,7 +32,8 @@ function bandColor(band: string, colors: ThemeColors): string {
  * day's stats and essay list, instead of a native Alert. */
 export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCalendarProps) {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const reduceMotion = useReducedMotion();
   const [monthCursor, setMonthCursor] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -54,7 +56,9 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
     .toLocaleDateString("ms-MY", { month: "long", year: "numeric" })
     .replace(/^./, (c) => c.toUpperCase());
 
-  const animate = () => LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+  const animate = () => {
+    if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+  };
 
   const goToMonth = (delta: number) => {
     animate();
@@ -89,11 +93,23 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
   return (
     <View>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => goToMonth(-1)} hitSlop={10} style={styles.navButton}>
+        <TouchableOpacity
+          onPress={() => goToMonth(-1)}
+          hitSlop={10}
+          style={styles.navButton}
+          accessibilityRole="button"
+          accessibilityLabel="Previous month"
+        >
           <Feather name="chevron-left" size={18} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.monthLabel}>{monthLabel}</Text>
-        <TouchableOpacity onPress={() => goToMonth(1)} hitSlop={10} style={styles.navButton}>
+        <TouchableOpacity
+          onPress={() => goToMonth(1)}
+          hitSlop={10}
+          style={styles.navButton}
+          accessibilityRole="button"
+          accessibilityLabel="Next month"
+        >
           <Feather name="chevron-right" size={18} color={colors.text} />
         </TouchableOpacity>
       </View>
@@ -120,6 +136,12 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
                 style={styles.cell}
                 activeOpacity={items ? 0.6 : 1}
                 onPress={() => handleDayPress(date)}
+                accessibilityRole={items ? "button" : undefined}
+                accessibilityLabel={
+                  items
+                    ? `${date.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, ${items.length} ${items.length === 1 ? "essay" : "essays"} graded`
+                    : undefined
+                }
               >
                 <View
                   style={[
@@ -132,7 +154,7 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
                     style={[
                       styles.dayNumber,
                       isToday && !isSelected && { color: colors.accentText, fontWeight: "800" },
-                      isSelected && { color: "#ffffff", fontWeight: "800" },
+                      isSelected && { color: colors.onGrad, fontWeight: "800" },
                     ]}
                   >
                     {date.getDate()}
@@ -180,6 +202,8 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
               style={[styles.dayEssayRow, { borderColor: colors.border }]}
               activeOpacity={0.7}
               onPress={() => onSelectItem(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`${essayTitle(item)}, ${item.result.pemarkahan.markah_akhir} out of ${item.result.pemarkahan.markah_penuh}`}
             >
               <Text style={styles.dayEssayTitle} numberOfLines={1}>
                 {essayTitle(item)}

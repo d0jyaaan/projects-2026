@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   View,
   Text,
@@ -138,7 +138,7 @@ export default function InputSection({
     });
   };
 
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const wordCount = countWords(value.text);
 
   return (
@@ -151,6 +151,8 @@ export default function InputSection({
           style={styles.toggleButtonWrapper}
           onPress={() => setMode("text")}
           activeOpacity={0.85}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: value.mode === "text" }}
         >
           {value.mode === "text" ? (
             <LinearGradient
@@ -172,6 +174,8 @@ export default function InputSection({
           style={styles.toggleButtonWrapper}
           onPress={() => setMode("camera")}
           activeOpacity={0.85}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: value.mode === "camera" }}
         >
           {value.mode === "camera" ? (
             <LinearGradient
@@ -251,11 +255,19 @@ export default function InputSection({
             >
               {value.photoUris.map((uri, index) => (
                 <View key={uri} style={styles.photoWrapper}>
-                  <Image source={{ uri }} style={styles.photoThumb} />
+                  <Image
+                    source={{ uri }}
+                    style={styles.photoThumb}
+                    resizeMode="cover"
+                    resizeMethod="resize"
+                  />
                   <Text style={styles.photoPageNumber}>{index + 1}</Text>
                   <TouchableOpacity
                     style={[styles.removeBadge, { backgroundColor: colors.danger }]}
                     onPress={() => handleRemovePhoto(uri)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove photo ${index + 1}`}
                   >
                     <Text style={styles.removeBadgeText}>×</Text>
                   </TouchableOpacity>
@@ -390,7 +402,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       justifyContent: "center",
     },
     removeBadgeText: {
-      color: "#fff",
+      color: colors.onGrad,
       fontSize: 13,
       fontWeight: "700",
       lineHeight: 14,

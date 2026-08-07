@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
@@ -13,10 +13,15 @@ interface KesalahanItemProps {
 export default function KesalahanItem({ item }: KesalahanItemProps) {
   const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <PressScale style={styles.row} onPress={() => setExpanded((e) => !e)}>
+    <PressScale
+      style={styles.row}
+      onPress={() => setExpanded((e) => !e)}
+      accessibilityLabel={`${item.kesalahan} to ${item.pembetulan}`}
+      accessibilityState={{ expanded }}
+    >
       <View style={styles.summaryRow}>
         <Text style={styles.wrong} numberOfLines={1}>
           {item.kesalahan}

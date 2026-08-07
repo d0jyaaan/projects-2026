@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
@@ -15,12 +15,13 @@ interface IdeaCardProps {
 export default function IdeaCard({ item }: IdeaCardProps) {
   const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <PressScale
       style={[styles.card, { borderColor: colors.border }]}
       onPress={() => setExpanded((e) => !e)}
+      accessibilityState={{ expanded }}
     >
       <View style={styles.row}>
         <Text style={[styles.cadangan, { color: colors.text }]}>{item.cadangan}</Text>

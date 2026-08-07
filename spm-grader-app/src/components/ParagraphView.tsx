@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { KesalahanEjaan, KesalahanStruktur } from "../../services/gradingApi";
@@ -18,7 +18,7 @@ interface ParagraphViewProps {
  * describe a criterion as a whole, not one paragraph. */
 export default function ParagraphView({ essayText, kesalahanList, strukturList }: ParagraphViewProps) {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const paragraphs = essayText
     .split(/\n\n+/)

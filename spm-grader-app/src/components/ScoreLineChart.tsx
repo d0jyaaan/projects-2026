@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, LayoutChangeEvent, Alert } from "react-native";
 import Svg, { Line, Path, Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
@@ -43,7 +43,7 @@ function smoothPath(pts: [number, number][]): string {
  * read more clearly than clustered ones. */
 export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChartProps) {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [width, setWidth] = useState(0);
   const locale = LOCALE[subject];
 

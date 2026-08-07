@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Alert } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
@@ -13,7 +13,7 @@ import { withFontFamily } from "../theme/typography";
 export default function SettingsScreen() {
   const { colors, isDark, toggleDarkMode } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const handlePreviewSample = () => {
     navigation.navigate("Results", { item: buildSampleHistoryItem() });
@@ -43,7 +43,13 @@ export default function SettingsScreen() {
             <Text style={styles.rowSubtext}>Easier on the eyes at night.</Text>
           </View>
 
-          <TouchableOpacity onPress={toggleDarkMode} activeOpacity={0.85}>
+          <TouchableOpacity
+            onPress={toggleDarkMode}
+            activeOpacity={0.85}
+            accessibilityRole="switch"
+            accessibilityLabel="Dark mode"
+            accessibilityState={{ checked: isDark }}
+          >
             {isDark ? (
               <LinearGradient
                 colors={[colors.gradA, colors.gradB]}
@@ -184,7 +190,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       width: 22,
       height: 22,
       borderRadius: 11,
-      backgroundColor: "#ffffff",
+      backgroundColor: colors.onGrad,
       alignSelf: "flex-start",
     },
     switchThumbOn: {

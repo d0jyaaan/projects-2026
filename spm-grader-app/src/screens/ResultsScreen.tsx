@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Alert, Animated } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
@@ -14,6 +14,7 @@ import IdeaCard from "../components/IdeaCard";
 import ParagraphView from "../components/ParagraphView";
 import PressScale from "../components/PressScale";
 import DotTexture from "../components/DotTexture";
+import useReducedMotion from "../hooks/useReducedMotion";
 
 type ResultsRouteProp = RouteProp<RootStackParamList, "Results">;
 
@@ -132,20 +133,25 @@ export default function ResultsScreen() {
   const [showEssay, setShowEssay] = useState(false);
   const [weaknessView, setWeaknessView] = useState<"keseluruhan" | "perenggan">("keseluruhan");
 
+  const reduceMotion = useReducedMotion();
   const heroAnim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (reduceMotion) {
+      heroAnim.setValue(1);
+      return;
+    }
     Animated.timing(heroAnim, {
       toValue: 1,
       duration: 420,
       useNativeDriver: true,
     }).start();
-  }, [heroAnim]);
+  }, [heroAnim, reduceMotion]);
   const heroAnimatedStyle = {
     opacity: heroAnim,
     transform: [{ scale: heroAnim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }],
   };
 
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { pemarkahan } = result;
 
   const strengths = [
@@ -167,7 +173,13 @@ export default function ResultsScreen() {
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton} hitSlop={10}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
             <Feather name="chevron-left" size={22} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Analysis</Text>
@@ -178,6 +190,8 @@ export default function ResultsScreen() {
           style={[styles.feedbackCard, { borderColor: colors.border }]}
           activeOpacity={0.85}
           onPress={() => setShowSoalan((s) => !s)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showSoalan }}
         >
           <View style={styles.essayToggleRow}>
             <Text style={[styles.feedbackLabel, { color: colors.text, marginBottom: 0 }]}>Soalan</Text>
@@ -199,6 +213,8 @@ export default function ResultsScreen() {
           style={[styles.feedbackCard, { borderColor: colors.border }]}
           activeOpacity={0.85}
           onPress={() => setShowEssay((s) => !s)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showEssay }}
         >
           <View style={styles.essayToggleRow}>
             <Text style={[styles.feedbackLabel, { color: colors.text, marginBottom: 0 }]}>Esei anda</Text>
@@ -309,11 +325,13 @@ export default function ResultsScreen() {
             ]}
             onPress={() => setActiveTab("kekuatan")}
             activeOpacity={0.85}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "kekuatan" }}
           >
             <Text
               style={[
                 styles.tabButtonText,
-                { color: activeTab === "kekuatan" ? "#ffffff" : colors.subtleText },
+                { color: activeTab === "kekuatan" ? colors.onGrad : colors.subtleText },
               ]}
             >
               Kekuatan
@@ -326,11 +344,13 @@ export default function ResultsScreen() {
             ]}
             onPress={() => setActiveTab("kelemahan")}
             activeOpacity={0.85}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "kelemahan" }}
           >
             <Text
               style={[
                 styles.tabButtonText,
-                { color: activeTab === "kelemahan" ? "#ffffff" : colors.subtleText },
+                { color: activeTab === "kelemahan" ? colors.onGrad : colors.subtleText },
               ]}
             >
               Kelemahan
@@ -343,11 +363,13 @@ export default function ResultsScreen() {
             ]}
             onPress={() => setActiveTab("cadangan")}
             activeOpacity={0.85}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "cadangan" }}
           >
             <Text
               style={[
                 styles.tabButtonText,
-                { color: activeTab === "cadangan" ? "#ffffff" : colors.subtleText },
+                { color: activeTab === "cadangan" ? colors.onGrad : colors.subtleText },
               ]}
             >
               Cadangan
@@ -379,11 +401,13 @@ export default function ResultsScreen() {
                 ]}
                 onPress={() => setWeaknessView("keseluruhan")}
                 activeOpacity={0.85}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: weaknessView === "keseluruhan" }}
               >
                 <Text
                   style={[
                     styles.viewToggleText,
-                    { color: weaknessView === "keseluruhan" ? "#ffffff" : colors.subtleText },
+                    { color: weaknessView === "keseluruhan" ? colors.onGrad : colors.subtleText },
                   ]}
                 >
                   Keseluruhan
@@ -396,11 +420,13 @@ export default function ResultsScreen() {
                 ]}
                 onPress={() => setWeaknessView("perenggan")}
                 activeOpacity={0.85}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: weaknessView === "perenggan" }}
               >
                 <Text
                   style={[
                     styles.viewToggleText,
-                    { color: weaknessView === "perenggan" ? "#ffffff" : colors.subtleText },
+                    { color: weaknessView === "perenggan" ? colors.onGrad : colors.subtleText },
                   ]}
                 >
                   Ikut Perenggan
@@ -558,12 +584,12 @@ const createStyles = (colors: ThemeColors) =>
     heroTaglineText: {
       fontSize: 13,
       fontWeight: "700",
-      color: "#ffffff",
+      color: colors.onGrad,
     },
     scoreValue: {
       fontSize: 46,
       fontWeight: "800",
-      color: "#ffffff",
+      color: colors.onGrad,
       letterSpacing: -1,
     },
     scoreOutOf: {
@@ -583,7 +609,7 @@ const createStyles = (colors: ThemeColors) =>
     heroBarFill: {
       height: "100%",
       borderRadius: 4,
-      backgroundColor: "#ffffff",
+      backgroundColor: colors.onGrad,
     },
     bandBadge: {
       paddingHorizontal: 16,
@@ -798,7 +824,7 @@ const createStyles = (colors: ThemeColors) =>
     stepBadgeText: {
       fontSize: 12,
       fontWeight: "700",
-      color: "#ffffff",
+      color: colors.onGrad,
     },
     stepText: {
       flex: 1,

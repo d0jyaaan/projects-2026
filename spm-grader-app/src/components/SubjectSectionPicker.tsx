@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
@@ -83,7 +83,7 @@ export default function SubjectSectionPicker({
   onSectionChange,
 }: SubjectSectionPickerProps) {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const sections = SECTIONS[subject];
   const labels = PICKER_LABELS[subject];
 
@@ -99,10 +99,13 @@ export default function SubjectSectionPicker({
               <PressScale
                 style={[
                   styles.subjectCard,
-                  { borderColor: active ? colors.gradB : colors.border },
+                  { borderColor: active ? colors.accentText : colors.border },
                   active && { backgroundColor: `${colors.gradA}14` },
                 ]}
                 onPress={() => onSubjectChange(s)}
+                accessibilityRole="radio"
+                accessibilityLabel={`${card.fullName}, ${card.paperCode}, ${card.paperType}`}
+                accessibilityState={{ selected: active }}
               >
                 <Text style={styles.subjectPaperCode}>{card.paperCode}</Text>
                 <Text style={styles.subjectName}>{card.fullName}</Text>
@@ -121,13 +124,16 @@ export default function SubjectSectionPicker({
             key={opt.value}
             style={[
               styles.sectionCard,
-              { borderColor: active ? colors.gradB : colors.border },
+              { borderColor: active ? colors.accentText : colors.border },
               active && { backgroundColor: `${colors.gradA}14` },
             ]}
             onPress={() => onSectionChange(opt.value)}
+            accessibilityRole="radio"
+            accessibilityLabel={opt.desc ? `${opt.label}: ${opt.desc}` : opt.label}
+            accessibilityState={{ selected: active }}
           >
-            <View style={[styles.radio, { borderColor: active ? colors.gradB : colors.border }]}>
-              {active && <View style={[styles.radioDot, { backgroundColor: colors.gradB }]} />}
+            <View style={[styles.radio, { borderColor: active ? colors.accentText : colors.border }]}>
+              {active && <View style={[styles.radioDot, { backgroundColor: colors.accentText }]} />}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.sectionName}>

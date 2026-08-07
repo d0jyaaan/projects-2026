@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -99,7 +99,7 @@ export default function CaptureField({
     value.mode === "camera" && value.photoUris.length > 0 && transcription === null;
   const showTranscription = value.mode === "camera" && transcription !== null;
 
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <>
@@ -112,7 +112,14 @@ export default function CaptureField({
       />
 
       {showProcessButton && (
-        <TouchableOpacity onPress={handleProcess} activeOpacity={0.9} disabled={isProcessing}>
+        <TouchableOpacity
+          onPress={handleProcess}
+          activeOpacity={0.9}
+          disabled={isProcessing}
+          accessibilityRole="button"
+          accessibilityLabel={kind === "essay" ? copy.processEssay : copy.processSoalan}
+          accessibilityState={{ disabled: isProcessing, busy: isProcessing }}
+        >
           <LinearGradient
             colors={[colors.gradA, colors.gradB]}
             start={{ x: 0, y: 0 }}

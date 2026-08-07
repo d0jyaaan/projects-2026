@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
@@ -17,10 +17,15 @@ interface StrukturItemProps {
 export default function StrukturItem({ item }: StrukturItemProps) {
   const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <PressScale style={styles.row} onPress={() => setExpanded((e) => !e)}>
+    <PressScale
+      style={styles.row}
+      onPress={() => setExpanded((e) => !e)}
+      accessibilityLabel={`${formatJenis(item.jenis)}, ${item.lokasi}`}
+      accessibilityState={{ expanded }}
+    >
       <View style={styles.summaryRow}>
         <Text style={[styles.jenis, { color: colors.text }]} numberOfLines={1}>
           {formatJenis(item.jenis)}

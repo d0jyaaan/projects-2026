@@ -1,11 +1,13 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, View, TouchableOpacity, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useTheme } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
+import useReducedMotion from "../hooks/useReducedMotion";
 
 const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   Home: "home",
@@ -18,6 +20,8 @@ const GAP = 14;
 
 export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
   const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
 
   // One shared indicator that slides to whichever tab is active, rather
   // than each bubble owning its own independent background fill. Every
@@ -26,16 +30,21 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
   const indicatorX = useRef(new Animated.Value(state.index * (BUBBLE_SIZE + GAP))).current;
 
   useEffect(() => {
+    const toValue = state.index * (BUBBLE_SIZE + GAP);
+    if (reduceMotion) {
+      indicatorX.setValue(toValue);
+      return;
+    }
     Animated.spring(indicatorX, {
-      toValue: state.index * (BUBBLE_SIZE + GAP),
+      toValue,
       useNativeDriver: true,
       friction: 8,
       tension: 60,
     }).start();
-  }, [state.index, indicatorX]);
+  }, [state.index, indicatorX, reduceMotion]);
 
   return (
-    <View style={styles.wrapper} pointerEvents="box-none">
+    <View style={[styles.wrapper, { bottom: insets.bottom + 22 }]} pointerEvents="box-none">
       <View style={[styles.barContainer, { borderColor: colors.tabBarBorder }]}>
         <BlurView
           intensity={40}
@@ -79,6 +88,9 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
                 onPress={handlePress}
                 activeOpacity={0.7}
                 style={styles.bubble}
+                accessibilityRole="tab"
+                accessibilityLabel={route.name}
+                accessibilityState={{ selected: isFocused }}
               >
                 <Feather
                   name={iconName}
@@ -98,7 +110,6 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
 const styles = StyleSheet.create(withFontFamily({
   wrapper: {
     position: "absolute",
-    bottom: 22,
     left: 0,
     right: 0,
     alignItems: "center",

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
@@ -32,7 +32,7 @@ const BAND_ORDER: (keyof BandCounts)[] = ["Cemerlang", "Sederhana", "Lemah"];
  * looks identical for a 3-segment breakdown. */
 export default function BandPieChart({ counts, subject = "bm" }: BandPieChartProps) {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const total = counts.Cemerlang + counts.Sederhana + counts.Lemah;
 
   const bandColors: Record<keyof BandCounts, string> = {
