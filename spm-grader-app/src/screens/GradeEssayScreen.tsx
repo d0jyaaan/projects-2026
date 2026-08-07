@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  View,
   Alert,
   ActivityIndicator,
 } from "react-native";
@@ -13,6 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import CaptureField from "../components/CaptureField";
+import SubjectSectionPicker, { Subject, sectionsFor } from "../components/SubjectSectionPicker";
 import { useTheme } from "../context/ThemeContext";
 import { gradeSubmission } from "../../services/gradingApi";
 import { addHistoryItem } from "../../services/historyStorage";
@@ -22,12 +24,19 @@ import { withFontFamily } from "../theme/typography";
 export default function GradeEssayScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [subject, setSubject] = useState<Subject>("bm");
+  const [section, setSection] = useState("A");
   const [questionText, setQuestionText] = useState("");
   const [essayText, setEssayText] = useState("");
   const [isGrading, setIsGrading] = useState(false);
   // Bumped after each successful grade to remount CaptureField, clearing
   // both fields for the next submission.
   const [formKey, setFormKey] = useState(0);
+
+  const handleSubjectChange = (next: Subject) => {
+    setSubject(next);
+    setSection(sectionsFor(next)[0].value);
+  };
 
   const isQuestionFilled = questionText.trim().length > 0;
   const isEssayFilled = essayText.trim().length > 0;
@@ -74,9 +83,17 @@ export default function GradeEssayScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.eyebrow}>Bahasa Melayu · Karangan</Text>
         <Text style={styles.title}>New submission</Text>
         <Text style={styles.subtitle}>Write it. Scan it. Grade it.</Text>
+
+        <SubjectSectionPicker
+          subject={subject}
+          onSubjectChange={handleSubjectChange}
+          section={section}
+          onSectionChange={setSection}
+        />
+
+        <View style={styles.divider} />
 
         <CaptureField
           key={`question-${formKey}`}
@@ -94,25 +111,34 @@ export default function GradeEssayScreen() {
           onTextResolved={setEssayText}
         />
 
-        <TouchableOpacity onPress={handleSubmit} activeOpacity={0.9} disabled={isGrading}>
-          <LinearGradient
-            colors={[colors.gradA, colors.gradB]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[
-              styles.submitButton,
-              { shadowColor: colors.gradB, opacity: isGrading ? 0.7 : 1 },
-            ]}
-          >
-            {isGrading ? (
-              <ActivityIndicator color={colors.onGrad} />
-            ) : (
-              <Text style={[styles.submitButtonText, { color: colors.onGrad }]}>
-                Grade this essay
-              </Text>
-            )}
-          </LinearGradient>
-        </TouchableOpacity>
+        {subject === "english" ? (
+          <View style={[styles.submitButton, styles.submitButtonDisabled, { backgroundColor: colors.border }]}>
+            <Text style={[styles.submitButtonText, { color: colors.subtleText }]}>Coming soon</Text>
+          </View>
+        ) : (
+          <TouchableOpacity onPress={handleSubmit} activeOpacity={0.9} disabled={isGrading}>
+            <LinearGradient
+              colors={[colors.gradA, colors.gradB]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[
+                styles.submitButton,
+                { shadowColor: colors.gradB, opacity: isGrading ? 0.7 : 1 },
+              ]}
+            >
+              {isGrading ? (
+                <ActivityIndicator color={colors.onGrad} />
+              ) : (
+                <Text style={[styles.submitButtonText, { color: colors.onGrad }]}>
+                  Grade this essay
+                </Text>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
+        )}
+        {subject === "english" && (
+          <Text style={styles.submitHint}>English grading is still being calibrated — coming soon.</Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -128,14 +154,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       padding: 20,
       paddingBottom: 120,
     },
-    eyebrow: {
-      fontSize: 12,
-      fontWeight: "600",
-      letterSpacing: 0.6,
-      textTransform: "uppercase",
-      color: colors.accentText,
-      marginBottom: 6,
-    },
     title: {
       fontSize: 28,
       fontWeight: "800",
@@ -147,6 +165,21 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       fontSize: 14,
       color: colors.subtleText,
       marginBottom: 22,
+    },
+    divider: {
+      height: 1.5,
+      backgroundColor: colors.border,
+      marginVertical: 20,
+    },
+    submitButtonDisabled: {
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    submitHint: {
+      fontSize: 12,
+      color: colors.subtleText,
+      textAlign: "center",
+      marginTop: 10,
     },
     submitButton: {
       paddingVertical: 16,
