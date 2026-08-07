@@ -12,7 +12,7 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { InputMode, SubmissionContent } from "../types";
+import { InputMode, SubmissionContent, Subject } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
 
@@ -21,6 +21,7 @@ interface InputSectionProps {
   placeholder: string;
   value: SubmissionContent;
   onChange: (value: SubmissionContent) => void;
+  language: Subject;
 }
 
 const countWords = (text: string): number => {
@@ -29,13 +30,44 @@ const countWords = (text: string): number => {
   return trimmed.split(/\s+/).length;
 };
 
+const INPUT_COPY = {
+  bm: {
+    write: "Tulis",
+    scan: "Imbas",
+    wordCount: (n: number) => `${n.toLocaleString()} perkataan`,
+    takePhoto: "Ambil gambar",
+    chooseGallery: "Pilih dari galeri",
+    chooseFile: "Pilih fail",
+    hintText: "Anda boleh tambah lebih daripada satu muka surat jika esei panjang.",
+    cameraPermTitle: "Akses kamera diperlukan",
+    cameraPermBody: "Hidupkan akses kamera dalam tetapan peranti anda untuk mengambil gambar.",
+    galleryPermTitle: "Akses galeri foto diperlukan",
+    galleryPermBody: "Hidupkan akses galeri foto dalam tetapan peranti anda untuk memilih gambar.",
+  },
+  english: {
+    write: "Write",
+    scan: "Scan",
+    wordCount: (n: number) => `${n.toLocaleString()} ${n === 1 ? "word" : "words"}`,
+    takePhoto: "Take photo",
+    chooseGallery: "Choose from gallery",
+    chooseFile: "Choose file",
+    hintText: "You can add more than one page if the essay runs long.",
+    cameraPermTitle: "Camera access needed",
+    cameraPermBody: "Turn on camera access in your device settings to take a photo.",
+    galleryPermTitle: "Photo library access needed",
+    galleryPermBody: "Turn on photo library access in your device settings to choose a photo.",
+  },
+} as const;
+
 export default function InputSection({
   title,
   placeholder,
   value,
   onChange,
+  language,
 }: InputSectionProps) {
   const { colors } = useTheme();
+  const copy = INPUT_COPY[language];
 
   const setMode = (mode: InputMode) => {
     onChange({ ...value, mode });
@@ -55,10 +87,7 @@ export default function InputSection({
   const handleTakePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(
-        "Camera access needed",
-        "Turn on camera access in your device settings to take a photo."
-      );
+      Alert.alert(copy.cameraPermTitle, copy.cameraPermBody);
       return;
     }
 
@@ -76,10 +105,7 @@ export default function InputSection({
   const handlePickFromGallery = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(
-        "Photo library access needed",
-        "Turn on photo library access in your device settings to choose a photo."
-      );
+      Alert.alert(copy.galleryPermTitle, copy.galleryPermBody);
       return;
     }
 
@@ -133,11 +159,11 @@ export default function InputSection({
               end={{ x: 1, y: 1 }}
               style={styles.toggleButtonActive}
             >
-              <Text style={[styles.toggleText, { color: colors.onGrad }]}>Write</Text>
+              <Text style={[styles.toggleText, { color: colors.onGrad }]}>{copy.write}</Text>
             </LinearGradient>
           ) : (
             <View style={styles.toggleButton}>
-              <Text style={[styles.toggleText, { color: colors.subtleText }]}>Write</Text>
+              <Text style={[styles.toggleText, { color: colors.subtleText }]}>{copy.write}</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -154,11 +180,11 @@ export default function InputSection({
               end={{ x: 1, y: 1 }}
               style={styles.toggleButtonActive}
             >
-              <Text style={[styles.toggleText, { color: colors.onGrad }]}>Scan</Text>
+              <Text style={[styles.toggleText, { color: colors.onGrad }]}>{copy.scan}</Text>
             </LinearGradient>
           ) : (
             <View style={styles.toggleButton}>
-              <Text style={[styles.toggleText, { color: colors.subtleText }]}>Scan</Text>
+              <Text style={[styles.toggleText, { color: colors.subtleText }]}>{copy.scan}</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -176,9 +202,7 @@ export default function InputSection({
             value={value.text}
             onChangeText={handleTextChange}
           />
-          <Text style={styles.wordCount}>
-            {wordCount.toLocaleString()} {wordCount === 1 ? "word" : "words"}
-          </Text>
+          <Text style={styles.wordCount}>{copy.wordCount(wordCount)}</Text>
         </View>
       )}
 
@@ -193,7 +217,7 @@ export default function InputSection({
               style={styles.scanButton}
             >
               <Text style={[styles.scanButtonText, { color: colors.onGrad }]}>
-                Take photo
+                {copy.takePhoto}
               </Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -205,7 +229,7 @@ export default function InputSection({
               activeOpacity={0.85}
             >
               <Text style={[styles.secondaryButtonText, { color: colors.text }]}>
-                Choose from gallery
+                {copy.chooseGallery}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -214,7 +238,7 @@ export default function InputSection({
               activeOpacity={0.85}
             >
               <Text style={[styles.secondaryButtonText, { color: colors.text }]}>
-                Choose file
+                {copy.chooseFile}
               </Text>
             </TouchableOpacity>
           </View>
@@ -241,9 +265,7 @@ export default function InputSection({
           )}
 
           {value.photoUris.length === 0 && (
-            <Text style={styles.hintText}>
-              You can add more than one page if the essay runs long.
-            </Text>
+            <Text style={styles.hintText}>{copy.hintText}</Text>
           )}
         </View>
       )}
@@ -297,6 +319,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       padding: 12,
       fontSize: 13.5,
       color: colors.text,
+      textAlign: "justify",
     },
     wordCount: {
       textAlign: "right",

@@ -222,7 +222,7 @@ export default function HomeScreen() {
                 cx={RING_SIZE / 2}
                 cy={RING_SIZE / 2}
                 r={RING_RADIUS}
-                stroke={colors.gradB}
+                stroke={colors.accentText}
                 strokeWidth={RING_STROKE}
                 fill="none"
                 strokeLinecap="round"
@@ -277,7 +277,7 @@ export default function HomeScreen() {
             onPress={() => navigation.navigate("Senarai")}
           >
             <View style={styles.senaraiIcon}>
-              <Feather name="list" size={16} color={colors.gradB} />
+              <Feather name="list" size={16} color={colors.accentText} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.senaraiLinkText}>{homeCopy.senaraiLinkText}</Text>

@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import InputSection from "./InputSection";
-import { SubmissionContent, emptySubmissionContent } from "../types";
+import { SubmissionContent, emptySubmissionContent, Subject } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { ocrEssay, ocrSoalan } from "../../services/gradingApi";
 import { withFontFamily } from "../theme/typography";
@@ -22,15 +22,37 @@ interface CaptureFieldProps {
   /** Called with the current gradeable text: live as the user types in
    * Write mode, or the transcription once Scan mode has been processed. */
   onTextResolved: (text: string) => void;
+  language: Subject;
 }
+
+const CAPTURE_COPY = {
+  bm: {
+    processEssay: "Proses gambar",
+    processSoalan: "Ekstrak soalan",
+    transcriptionLabelEssay: "Teks transkripsi — semak ia sepadan dengan gambar anda:",
+    transcriptionLabelSoalan: "Soalan diekstrak — semak ia sepadan dengan gambar anda:",
+    failedTitle: "Pemprosesan gagal",
+    failedFallback: "Sesuatu tidak kena. Sila cuba lagi.",
+  },
+  english: {
+    processEssay: "Process photos",
+    processSoalan: "Extract question",
+    transcriptionLabelEssay: "Transcribed text — check it matches your photos:",
+    transcriptionLabelSoalan: "Extracted question — check it matches your photo:",
+    failedTitle: "Processing failed",
+    failedFallback: "Something went wrong. Please try again.",
+  },
+} as const;
 
 export default function CaptureField({
   title,
   placeholder,
   kind,
   onTextResolved,
+  language,
 }: CaptureFieldProps) {
   const { colors } = useTheme();
+  const copy = CAPTURE_COPY[language];
   const [value, setValue] = useState<SubmissionContent>(emptySubmissionContent());
 
   // Holds the transcribed (and optionally user-edited) text once photos
@@ -60,10 +82,8 @@ export default function CaptureField({
     } catch (error) {
       console.error(error);
       Alert.alert(
-        "Processing failed",
-        error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again."
+        copy.failedTitle,
+        error instanceof Error ? error.message : copy.failedFallback
       );
     } finally {
       setIsProcessing(false);
@@ -88,6 +108,7 @@ export default function CaptureField({
         placeholder={placeholder}
         value={value}
         onChange={handleChange}
+        language={language}
       />
 
       {showProcessButton && (
@@ -102,7 +123,7 @@ export default function CaptureField({
               <ActivityIndicator color={colors.onGrad} />
             ) : (
               <Text style={[styles.processButtonText, { color: colors.onGrad }]}>
-                {kind === "essay" ? "Process photos" : "Extract question"}
+                {kind === "essay" ? copy.processEssay : copy.processSoalan}
               </Text>
             )}
           </LinearGradient>
@@ -112,9 +133,7 @@ export default function CaptureField({
       {showTranscription && (
         <View style={styles.transcriptionBox}>
           <Text style={styles.transcriptionLabel}>
-            {kind === "essay"
-              ? "Transcribed text — check it matches your photos:"
-              : "Extracted question — check it matches your photo:"}
+            {kind === "essay" ? copy.transcriptionLabelEssay : copy.transcriptionLabelSoalan}
           </Text>
           <TextInput
             style={styles.transcriptionInput}
@@ -168,5 +187,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       padding: 12,
       fontSize: 13.5,
       color: colors.text,
+      textAlign: "justify",
     },
   }));

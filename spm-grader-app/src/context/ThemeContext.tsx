@@ -30,6 +30,16 @@ export interface ThemeColors {
   // Floating bottom tab bar (frosted glass effect)
   tabBarOverlay: string;
   tabBarBorder: string;
+
+  // Two-stop gradients for the Results score hero card, keyed by
+  // band_prestasi -- green/blue/red so the card itself communicates the
+  // verdict at a glance, not just the small band badge on top of it.
+  // sederhana reuses gradA/gradB (the app's default brand blue).
+  bandGradients: {
+    cemerlang: [string, string];
+    sederhana: [string, string];
+    lemah: [string, string];
+  };
 }
 
 const lightColors: ThemeColors = {
@@ -53,6 +63,12 @@ const lightColors: ThemeColors = {
 
   tabBarOverlay: "rgba(255,255,255,0.55)",
   tabBarBorder: "rgba(199,220,245,0.6)",
+
+  bandGradients: {
+    cemerlang: ["#7bd7a4", "#2f9e5c"],
+    sederhana: ["#6f9bd6", "#2f5fa8"],
+    lemah: ["#f0898d", "#e5484d"],
+  },
 };
 
 const darkColors: ThemeColors = {
@@ -76,6 +92,12 @@ const darkColors: ThemeColors = {
 
   tabBarOverlay: "rgba(255,255,255,0.07)",
   tabBarBorder: "rgba(255,255,255,0.1)",
+
+  bandGradients: {
+    cemerlang: ["#5bcf8f", "#3ebd76"],
+    sederhana: ["#4a72a8", "#1f3a63"],
+    lemah: ["#e97478", "#e5484d"],
+  },
 };
 
 interface ThemeContextValue {

@@ -84,8 +84,8 @@ export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChar
         <Svg width={width} height={HEIGHT}>
           <Defs>
             <LinearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={colors.gradB} stopOpacity={0.22} />
-              <Stop offset="1" stopColor={colors.gradB} stopOpacity={0} />
+              <Stop offset="0" stopColor={colors.accentText} stopOpacity={0.22} />
+              <Stop offset="1" stopColor={colors.accentText} stopOpacity={0} />
             </LinearGradient>
           </Defs>
 
@@ -107,7 +107,7 @@ export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChar
             <Path
               d={linePath}
               fill="none"
-              stroke={colors.gradB}
+              stroke={colors.accentText}
               strokeWidth={2.5}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -120,8 +120,8 @@ export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChar
               cx={xFor(i)}
               cy={yFor(p.percent)}
               r={i === points.length - 1 ? 5.5 : 4}
-              fill={i === points.length - 1 ? colors.gradB : colors.background}
-              stroke={colors.gradB}
+              fill={i === points.length - 1 ? colors.accentText : colors.background}
+              stroke={colors.accentText}
               strokeWidth={2.5}
               onPress={() => handlePointPress(p)}
             />

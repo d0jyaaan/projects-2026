@@ -124,14 +124,14 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
                 <View
                   style={[
                     styles.dayCircle,
-                    isToday && !isSelected && { borderColor: colors.gradB, borderWidth: 1.5 },
+                    isToday && !isSelected && { borderColor: colors.accentText, borderWidth: 1.5 },
                     isSelected && { backgroundColor: colors.gradB },
                   ]}
                 >
                   <Text
                     style={[
                       styles.dayNumber,
-                      isToday && !isSelected && { color: colors.gradB, fontWeight: "800" },
+                      isToday && !isSelected && { color: colors.accentText, fontWeight: "800" },
                       isSelected && { color: "#ffffff", fontWeight: "800" },
                     ]}
                   >

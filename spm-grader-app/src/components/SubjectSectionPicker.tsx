@@ -12,15 +12,15 @@ export type { Subject };
 const SUBJECT_ORDER: Subject[] = ["english", "bm"];
 
 interface SubjectCardCopy {
+  code: string;
   paperCode: string;
   fullName: string;
   paperType: string;
-  flag: string;
 }
 
 const SUBJECT_CARDS: Record<Subject, SubjectCardCopy> = {
-  bm: { paperCode: "1103/1", fullName: "Bahasa Melayu", paperType: "Karangan", flag: "🇲🇾" },
-  english: { paperCode: "1119/2", fullName: "English", paperType: "Essay Writing", flag: "🇬🇧" },
+  bm: { code: "BM", paperCode: "1103/1", fullName: "Bahasa Melayu", paperType: "Karangan" },
+  english: { code: "EN", paperCode: "1119/2", fullName: "English", paperType: "Essay Writing" },
 };
 
 const PICKER_LABELS: Record<Subject, { subject: string; bahagian: string }> = {
@@ -57,7 +57,7 @@ export function summaryFor(subject: Subject, sectionValue: string) {
   const card = SUBJECT_CARDS[subject];
   const opt = SECTIONS[subject].find((o) => o.value === sectionValue) ?? SECTIONS[subject][0];
   return {
-    flag: card.flag,
+    code: card.code,
     title: `${card.fullName} · ${opt.label}`,
     sub: opt.desc,
   };

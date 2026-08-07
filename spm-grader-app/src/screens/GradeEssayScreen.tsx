@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   SafeAreaView,
   ScrollView,
@@ -8,6 +8,7 @@ import {
   View,
   Alert,
   ActivityIndicator,
+  Animated,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
@@ -34,7 +35,7 @@ const COPY = {
     soalanPlaceholder: "Apakah soalannya?",
     eseiTitle: "Esei",
     eseiPlaceholder: "Tampal atau taip esei di sini.",
-    submitLabel: "Nilai esei ini",
+    submitLabel: "Nilai Esei",
     missingTitle: "Maklumat tidak lengkap",
     missingBody: "Isikan (dan proses, jika diimbas) soalan dan esei terlebih dahulu.",
     failedTitle: "Penilaian gagal",
@@ -73,6 +74,28 @@ export default function GradeEssayScreen() {
   // both fields for the next submission.
   const [formKey, setFormKey] = useState(0);
 
+  // Press-scale bounce + an expanding "splash" flash inside the button,
+  // so tapping Nilai Esei/Grade feels like it registered instead of just
+  // instantly spinning.
+  const submitScale = useRef(new Animated.Value(1)).current;
+  const splashScale = useRef(new Animated.Value(0)).current;
+  const splashOpacity = useRef(new Animated.Value(0)).current;
+
+  const handleSubmitPressIn = () => {
+    Animated.spring(submitScale, { toValue: 0.96, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
+  };
+  const handleSubmitPressOut = () => {
+    Animated.spring(submitScale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }).start();
+  };
+  const playSubmitSplash = () => {
+    splashScale.setValue(0);
+    splashOpacity.setValue(0.4);
+    Animated.parallel([
+      Animated.timing(splashScale, { toValue: 1, duration: 550, useNativeDriver: true }),
+      Animated.timing(splashOpacity, { toValue: 0, duration: 550, useNativeDriver: true }),
+    ]).start();
+  };
+
   const handleSubjectChange = (next: Subject) => {
     setSubject(next);
     setSection(sectionsFor(next)[0].value);
@@ -93,6 +116,7 @@ export default function GradeEssayScreen() {
       return;
     }
 
+    playSubmitSplash();
     setIsGrading(true);
     try {
       const result = await gradeSubmission(questionText.trim(), essayText.trim());
@@ -154,7 +178,9 @@ export default function GradeEssayScreen() {
             activeOpacity={0.85}
             onPress={() => setPickerExpanded(true)}
           >
-            <Text style={styles.summaryFlag}>{summary.flag}</Text>
+            <View style={[styles.summaryBadge, { backgroundColor: `${colors.gradA}22` }]}>
+              <Text style={[styles.summaryBadgeText, { color: colors.accentText }]}>{summary.code}</Text>
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.summaryTitle}>{summary.title}</Text>
               <Text style={styles.summarySub}>
@@ -185,6 +211,7 @@ export default function GradeEssayScreen() {
           placeholder={copy.soalanPlaceholder}
           kind="soalan"
           onTextResolved={setQuestionText}
+          language={subject}
         />
 
         <CaptureField
@@ -193,6 +220,7 @@ export default function GradeEssayScreen() {
           placeholder={copy.eseiPlaceholder}
           kind="essay"
           onTextResolved={setEssayText}
+          language={subject}
         />
 
         {subject === "english" ? (
@@ -200,24 +228,44 @@ export default function GradeEssayScreen() {
             <Text style={[styles.submitButtonText, { color: colors.subtleText }]}>Coming soon</Text>
           </View>
         ) : (
-          <TouchableOpacity onPress={handleSubmit} activeOpacity={0.9} disabled={isGrading}>
-            <LinearGradient
-              colors={[colors.gradA, colors.gradB]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+          <TouchableOpacity
+            onPress={handleSubmit}
+            onPressIn={handleSubmitPressIn}
+            onPressOut={handleSubmitPressOut}
+            activeOpacity={0.9}
+            disabled={isGrading}
+          >
+            <Animated.View
               style={[
-                styles.submitButton,
-                { shadowColor: colors.gradB, opacity: isGrading ? 0.7 : 1 },
+                styles.submitShadowWrap,
+                { shadowColor: colors.gradB, opacity: isGrading ? 0.7 : 1, transform: [{ scale: submitScale }] },
               ]}
             >
-              {isGrading ? (
-                <ActivityIndicator color={colors.onGrad} />
-              ) : (
-                <Text style={[styles.submitButtonText, { color: colors.onGrad }]}>
-                  {copy.submitLabel}
-                </Text>
-              )}
-            </LinearGradient>
+              <LinearGradient
+                colors={[colors.gradA, colors.gradB]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.submitButton}
+              >
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.splashCircle,
+                    {
+                      opacity: splashOpacity,
+                      transform: [{ scale: splashScale.interpolate({ inputRange: [0, 1], outputRange: [0, 3] }) }],
+                    },
+                  ]}
+                />
+                {isGrading ? (
+                  <ActivityIndicator color={colors.onGrad} />
+                ) : (
+                  <Text style={[styles.submitButtonText, { color: colors.onGrad }]}>
+                    {copy.submitLabel}
+                  </Text>
+                )}
+              </LinearGradient>
+            </Animated.View>
           </TouchableOpacity>
         )}
         {subject === "english" && (
@@ -271,8 +319,17 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       borderRadius: 16,
       padding: 14,
     },
-    summaryFlag: {
-      fontSize: 18,
+    summaryBadge: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    summaryBadgeText: {
+      fontSize: 11.5,
+      fontWeight: "800",
+      letterSpacing: 0.2,
     },
     summaryTitle: {
       fontSize: 13.5,
@@ -310,19 +367,36 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       textAlign: "center",
       marginTop: 10,
     },
-    submitButton: {
-      paddingVertical: 16,
+    submitShadowWrap: {
       borderRadius: 16,
-      alignItems: "center",
       marginTop: 6,
       shadowOpacity: 1,
       shadowRadius: 14,
       shadowOffset: { width: 0, height: 8 },
       elevation: 4,
     },
+    submitButton: {
+      paddingVertical: 16,
+      borderRadius: 16,
+      alignItems: "center",
+      marginTop: 6,
+      overflow: "hidden",
+    },
     submitButtonText: {
       fontSize: 16,
       fontWeight: "700",
       letterSpacing: -0.2,
+    },
+    splashCircle: {
+      position: "absolute",
+      width: 140,
+      height: 140,
+      borderRadius: 70,
+      backgroundColor: "#ffffff",
+      alignSelf: "center",
+      top: "50%",
+      left: "50%",
+      marginLeft: -70,
+      marginTop: -70,
     },
   }));

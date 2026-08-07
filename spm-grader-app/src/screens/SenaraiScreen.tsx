@@ -17,6 +17,15 @@ import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory, deleteHistoryItem } from "../../services/historyStorage";
 import { withFontFamily } from "../theme/typography";
 import { essayTitle } from "../utils/text";
+import { itemSubject } from "../utils/historyStats";
+import { sectionsFor } from "../components/SubjectSectionPicker";
+import { Subject } from "../types";
+
+const SUBJECT_TAG: Record<Subject, string> = { bm: "BM", english: "English" };
+
+function sectionLabelFor(subject: Subject, bahagian: string): string {
+  return sectionsFor(subject).find((o) => o.value === bahagian)?.label ?? bahagian;
+}
 
 function bandColor(band: string, colors: ThemeColors): string {
   if (band === "Cemerlang") return colors.success;
@@ -89,7 +98,9 @@ export default function SenaraiScreen() {
             </View>
           ) : null
         }
-        renderItem={({ item }) => (
+        renderItem={({ item }) => {
+          const subj = itemSubject(item);
+          return (
           <View style={styles.row}>
             <TouchableOpacity
               style={styles.rowMain}
@@ -100,7 +111,10 @@ export default function SenaraiScreen() {
                 <Text style={styles.rowTitle} numberOfLines={1}>
                   {essayTitle(item)}
                 </Text>
-                <Text style={styles.rowDate}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+                <Text style={styles.rowDate} numberOfLines={1}>
+                  {SUBJECT_TAG[subj]} · {sectionLabelFor(subj, item.result.soalan.bahagian)} ·{" "}
+                  {new Date(item.createdAt).toLocaleDateString()}
+                </Text>
               </View>
               <View style={styles.scoreGroup}>
                 <Text style={styles.rowScore}>
@@ -123,7 +137,8 @@ export default function SenaraiScreen() {
               <Feather name="trash-2" size={18} color={colors.danger} />
             </TouchableOpacity>
           </View>
-        )}
+          );
+        }}
       />
     </SafeAreaView>
   );

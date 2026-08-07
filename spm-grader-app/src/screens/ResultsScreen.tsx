@@ -23,6 +23,12 @@ function bandColor(band: string, colors: ThemeColors): string {
   return colors.danger;
 }
 
+function bandGradient(band: string, colors: ThemeColors): [string, string] {
+  if (band === "Cemerlang") return colors.bandGradients.cemerlang;
+  if (band === "Sederhana") return colors.bandGradients.sederhana;
+  return colors.bandGradients.lemah;
+}
+
 /** Short encouraging line under the score, tied to the performance band --
  * framed as progress towards Cemerlang rather than a bare verdict. */
 function bandTagline(band: string): string {
@@ -236,7 +242,7 @@ export default function ResultsScreen() {
 
         <Animated.View style={heroAnimatedStyle}>
           <LinearGradient
-            colors={[colors.gradA, colors.gradB]}
+            colors={bandGradient(pemarkahan.band_prestasi, colors)}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.heroCard}
@@ -703,6 +709,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
       lineHeight: 22,
       marginBottom: 4,
+      textAlign: "justify",
     },
     strengthRow: {
       flexDirection: "row",
