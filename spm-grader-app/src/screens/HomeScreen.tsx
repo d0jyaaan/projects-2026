@@ -31,6 +31,15 @@ const TIME_RANGES: TimeRange[] = ["7d", "30d", "90d", "all"];
 const CRITERIA_KEYS: CriteriaKey[] = ["keseluruhan", "isi_kandungan", "bahasa", "gaya_penulisan", "format_struktur"];
 
 const SUBJECT_LABELS: Record<Subject, string> = { bm: "Bahasa Melayu", english: "English" };
+// English first, matching the app-wide English-first ordering.
+const SUBJECT_ORDER: Subject[] = ["english", "bm"];
+
+const RANGE_LABELS_EN: Record<TimeRange, string> = { "7d": "7D", "30d": "30D", "90d": "90D", all: "All" };
+
+const PERF_COPY: Record<Subject, { trendTitle: string; pieTitle: string; latestPrefix: string }> = {
+  bm: { trendTitle: "Trend Markah", pieTitle: "Taburan Prestasi", latestPrefix: "Esei terkini —" },
+  english: { trendTitle: "Score Trend", pieTitle: "Performance Breakdown", latestPrefix: "Latest essay —" },
+};
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const RING_SIZE = 92;
@@ -63,7 +72,7 @@ export default function HomeScreen() {
   // English don't share a scoring scale or criteria set, so those two
   // sections split by subject while the hero, streak, and calendar above
   // stay combined (they're about practice volume/habit, not performance).
-  const [perfSubject, setPerfSubject] = useState<Subject>("bm");
+  const [perfSubject, setPerfSubject] = useState<Subject>("english");
 
   useFocusEffect(
     useCallback(() => {
@@ -226,7 +235,7 @@ export default function HomeScreen() {
         {items.length > 0 && (
           <>
             <View style={styles.perfSubjectRow}>
-              {(["bm", "english"] as Subject[]).map((s) => (
+              {SUBJECT_ORDER.map((s) => (
                 <TouchableOpacity
                   key={s}
                   style={[styles.perfSubjectChip, perfSubject === s && { backgroundColor: colors.gradB }]}
@@ -247,7 +256,7 @@ export default function HomeScreen() {
 
             <View style={styles.card}>
               <View style={styles.cardHeadRow}>
-                <Text style={styles.cardTitle}>Trend Markah</Text>
+                <Text style={styles.cardTitle}>{PERF_COPY[perfSubject].trendTitle}</Text>
                 <View style={styles.rangeRow}>
                   {TIME_RANGES.map((r) => (
                     <TouchableOpacity
@@ -257,7 +266,7 @@ export default function HomeScreen() {
                       activeOpacity={0.85}
                     >
                       <Text style={[styles.rangeChipText, { color: range === r ? "#ffffff" : colors.subtleText }]}>
-                        {TIME_RANGE_LABELS[r]}
+                        {perfSubject === "bm" ? TIME_RANGE_LABELS[r] : RANGE_LABELS_EN[r]}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -292,11 +301,11 @@ export default function HomeScreen() {
                     )}
                   </View>
                   <Text style={styles.trendCaption}>
-                    Esei terkini —{" "}
-                    {chartPoints[chartPoints.length - 1].date.toLocaleDateString("ms-MY", {
-                      day: "numeric",
-                      month: "short",
-                    })}
+                    {PERF_COPY[perfSubject].latestPrefix}{" "}
+                    {chartPoints[chartPoints.length - 1].date.toLocaleDateString(
+                      perfSubject === "bm" ? "ms-MY" : "en-GB",
+                      { day: "numeric", month: "short" }
+                    )}
                   </Text>
                 </>
               )}
@@ -326,7 +335,7 @@ export default function HomeScreen() {
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Taburan Prestasi</Text>
+              <Text style={styles.cardTitle}>{PERF_COPY[perfSubject].pieTitle}</Text>
               <BandPieChart counts={bandCounts} />
             </View>
 

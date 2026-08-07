@@ -57,7 +57,7 @@ const COPY = {
 export default function GradeEssayScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [subject, setSubject] = useState<Subject>("bm");
+  const [subject, setSubject] = useState<Subject>("english");
   const [section, setSection] = useState("A");
   const [questionText, setQuestionText] = useState("");
   const [essayText, setEssayText] = useState("");

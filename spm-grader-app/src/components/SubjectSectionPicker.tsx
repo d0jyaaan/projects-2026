@@ -7,6 +7,28 @@ import { Subject } from "../types";
 
 export type { Subject };
 
+// English first (default/primary), BM second -- matches the app-wide
+// English-first ordering used elsewhere in this picker and on Home.
+const SUBJECT_ORDER: Subject[] = ["english", "bm"];
+
+interface SubjectCardCopy {
+  header: string;
+  paperCode: string;
+  fullName: string;
+  paperType: string;
+  flag: string;
+}
+
+const SUBJECT_CARDS: Record<Subject, SubjectCardCopy> = {
+  bm: { header: "BM", paperCode: "1103/1", fullName: "Bahasa Melayu", paperType: "Karangan", flag: "🇲🇾" },
+  english: { header: "English", paperCode: "1119/2", fullName: "English", paperType: "Essay Writing", flag: "🇬🇧" },
+};
+
+const PICKER_LABELS: Record<Subject, { subject: string; bahagian: string }> = {
+  bm: { subject: "Subjek", bahagian: "Bahagian" },
+  english: { subject: "Subject", bahagian: "Section" },
+};
+
 interface SectionOption {
   value: string;
   label: string;
@@ -16,13 +38,13 @@ interface SectionOption {
 
 const SECTIONS: Record<Subject, SectionOption[]> = {
   bm: [
-    { value: "A", label: "Bahagian A", desc: "Soalan wajib — respons grafik/rangsangan" },
-    { value: "B", label: "Bahagian B", desc: "Pilih satu daripada 4 soalan karangan" },
+    { value: "A", label: "Bahagian A", desc: "Respons Terhad" },
+    { value: "B", label: "Bahagian B", desc: "Respons Terbuka" },
   ],
   english: [
-    { value: "A", label: "Section A", desc: "Directed / guided writing", draft: true },
-    { value: "B", label: "Section B", desc: "Continuous writing (essay)", draft: true },
-    { value: "C", label: "Section C", desc: "Summary / comprehension writing", draft: true },
+    { value: "A", label: "Section A", desc: "Short Communicative Message", draft: true },
+    { value: "B", label: "Section B", desc: "Guided Writing", draft: true },
+    { value: "C", label: "Section C", desc: "Extended Writing", draft: true },
   ],
 };
 
@@ -40,7 +62,9 @@ interface SubjectSectionPickerProps {
 /** Subject (BM/English) + bahagian/section picker for GradeEssayScreen --
  * bahagian used to be left for the AI to infer from the question; asking
  * the user upfront removes that guesswork and, for English, that field's
- * options are still placeholders pending the real rubric. */
+ * options are still placeholders pending the real rubric. The picker's
+ * own labels (Subjek/Bahagian vs Subject/Section) follow whichever
+ * subject is currently selected too. */
 export default function SubjectSectionPicker({
   subject,
   onSubjectChange,
@@ -50,42 +74,39 @@ export default function SubjectSectionPicker({
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const sections = SECTIONS[subject];
+  const labels = PICKER_LABELS[subject];
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Subjek</Text>
+      <Text style={styles.label}>{labels.subject}</Text>
       <View style={styles.subjectRow}>
-        <View style={styles.subjectSlot}>
-          <PressScale
-            style={[
-              styles.subjectCard,
-              { borderColor: subject === "bm" ? colors.gradB : colors.border },
-              subject === "bm" && { backgroundColor: `${colors.gradA}14` },
-            ]}
-            onPress={() => onSubjectChange("bm")}
-          >
-            <Text style={styles.subjectFlag}>🇲🇾</Text>
-            <Text style={styles.subjectName}>Bahasa Melayu</Text>
-            <Text style={styles.subjectSub}>Karangan 1103/1</Text>
-          </PressScale>
-        </View>
-        <View style={styles.subjectSlot}>
-          <PressScale
-            style={[
-              styles.subjectCard,
-              { borderColor: subject === "english" ? colors.gradB : colors.border },
-              subject === "english" && { backgroundColor: `${colors.gradA}14` },
-            ]}
-            onPress={() => onSubjectChange("english")}
-          >
-            <Text style={styles.subjectFlag}>🇬🇧</Text>
-            <Text style={styles.subjectName}>English</Text>
-            <Text style={styles.subjectSub}>Essay writing</Text>
-          </PressScale>
-        </View>
+        {SUBJECT_ORDER.map((s) => {
+          const card = SUBJECT_CARDS[s];
+          const active = subject === s;
+          return (
+            <View key={s} style={styles.subjectSlot}>
+              <PressScale
+                style={[
+                  styles.subjectCard,
+                  { borderColor: active ? colors.gradB : colors.border },
+                  active && { backgroundColor: `${colors.gradA}14` },
+                ]}
+                onPress={() => onSubjectChange(s)}
+              >
+                <View style={styles.subjectHeaderRow}>
+                  <Text style={styles.subjectFlag}>{card.flag}</Text>
+                  <Text style={styles.subjectHeader}>{card.header}</Text>
+                </View>
+                <Text style={styles.subjectPaperCode}>{card.paperCode}</Text>
+                <Text style={styles.subjectName}>{card.fullName}</Text>
+                <Text style={styles.subjectSub}>{card.paperType}</Text>
+              </PressScale>
+            </View>
+          );
+        })}
       </View>
 
-      <Text style={[styles.label, { marginTop: 16 }]}>Bahagian</Text>
+      <Text style={[styles.label, { marginTop: 16 }]}>{labels.bahagian}</Text>
       {sections.map((opt) => {
         const active = section === opt.value;
         return (
@@ -102,8 +123,10 @@ export default function SubjectSectionPicker({
               {active && <View style={[styles.radioDot, { backgroundColor: colors.gradB }]} />}
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.sectionName}>{opt.label}</Text>
-              <Text style={styles.sectionDesc}>{opt.desc}</Text>
+              <Text style={styles.sectionName}>
+                {opt.label}
+                {opt.desc ? ` : ${opt.desc}` : ""}
+              </Text>
             </View>
             {opt.draft && (
               <View style={[styles.draftTag, { backgroundColor: colors.goldTint }]}>
@@ -142,9 +165,25 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 16,
       padding: 14,
     },
-    subjectFlag: {
-      fontSize: 20,
+    subjectHeaderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
       marginBottom: 6,
+    },
+    subjectFlag: {
+      fontSize: 16,
+    },
+    subjectHeader: {
+      fontSize: 13,
+      fontWeight: "800",
+      color: colors.text,
+    },
+    subjectPaperCode: {
+      fontSize: 11,
+      fontWeight: "600",
+      color: colors.subtleText,
+      marginBottom: 4,
     },
     subjectName: {
       fontSize: 14,
@@ -183,11 +222,6 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 13.5,
       fontWeight: "700",
       color: colors.text,
-    },
-    sectionDesc: {
-      fontSize: 11.5,
-      color: colors.subtleText,
-      marginTop: 1,
     },
     draftTag: {
       borderRadius: 4,

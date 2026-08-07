@@ -13,11 +13,6 @@ const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   Settings: "settings",
 };
 
-// This tab always renders as a filled gradient bubble regardless of
-// focus state -- a persistent action slot (like a camera app's shutter
-// button) rather than one more destination that highlights when active.
-const ACTION_TAB = "Nilai Esei";
-
 const BUBBLE_SIZE = 52;
 const GAP = 14;
 
@@ -25,7 +20,9 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
   const { colors, isDark } = useTheme();
 
   // One shared indicator that slides to whichever tab is active, rather
-  // than each bubble owning its own independent background fill.
+  // than each bubble owning its own independent background fill. Every
+  // tab (including Nilai Esei) is treated identically -- no background
+  // unless it's the focused one.
   const indicatorX = useRef(new Animated.Value(state.index * (BUBBLE_SIZE + GAP))).current;
 
   useEffect(() => {
@@ -75,26 +72,6 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
                 navigation.navigate(route.name);
               }
             };
-
-            if (route.name === ACTION_TAB) {
-              return (
-                <TouchableOpacity
-                  key={route.key}
-                  onPress={handlePress}
-                  activeOpacity={0.85}
-                  style={styles.bubble}
-                >
-                  <LinearGradient
-                    colors={[colors.gradA, colors.gradB]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.actionFill, { shadowColor: colors.gradB }]}
-                  >
-                    <Feather name={iconName} size={19} color={colors.onGrad} style={styles.icon} />
-                  </LinearGradient>
-                </TouchableOpacity>
-              );
-            }
 
             return (
               <TouchableOpacity
@@ -165,17 +142,6 @@ const styles = StyleSheet.create(withFontFamily({
     width: "100%",
     height: "100%",
     borderRadius: BUBBLE_SIZE / 2,
-  },
-  actionFill: {
-    width: "100%",
-    height: "100%",
-    borderRadius: BUBBLE_SIZE / 2,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
   },
   icon: {
     includeFontPadding: false,

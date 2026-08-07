@@ -116,11 +116,9 @@ const highlightStyle = (kind: HighlightKind, colors: ThemeColors): TextStyle =>
         backgroundColor: `${colors.danger}33`,
         color: colors.danger,
         fontWeight: "700",
-        textDecorationLine: "underline",
       }
     : {
         backgroundColor: `${colors.gold}33`,
         color: colors.gold,
         fontWeight: "700",
-        textDecorationLine: "underline",
       };
