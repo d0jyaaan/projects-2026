@@ -1,103 +1,98 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 
+/** "Clipboard & Red Pen" palette -- a kraft-clipboard/paper aesthetic with
+ * red/blue teacher's-ink accents, sourced directly from the approved
+ * design mockup's CSS custom properties (see direction-a-full.html). */
 export interface ThemeColors {
-  background: string;
-  surface: string;
+  // Screen + card surfaces.
+  background: string; // mockup --page-bg: the screen background behind cards
+  surface: string; // mockup --paper: card/sheet background. Also doubles as
+  // the readable text/icon color for anything drawn on a solid
+  // ink-colored background (buttons, active tab bubble, stamp badges) --
+  // in both themes `paper` reads clearly against `accentText`/`danger`.
+  chipBg: string; // mockup --chip-bg: a slightly warmer recessed card tone
+  // used for stat/hero blocks (heroTally, cardBlock) to sit a notch above
+  // the page background without being as bright as `surface`.
+  board: string; // mockup --board: clipboard-board top stop (decorative chrome)
+  boardDeep: string; // mockup --board-deep: clipboard-board bottom stop
+  paperLine: string; // mockup --paper-line: faint ruled/graph-paper line color
+
   text: string;
-  subtleText: string;
+  subtleText: string; // mockup --sub
   border: string;
-  danger: string;
-  success: string;
+
+  // Functional colors. This palette has no distinct "success green" --
+  // positive/neutral emphasis reuses the ink-blue accent, red ink stays
+  // reserved for errors/weak-band/destructive actions.
+  danger: string; // mockup --ink-red
+  success: string; // same value as accentText/ink-blue
   successTint: string;
 
-  // Warm encouragement accent -- score progress bars, positive badges.
-  // Deliberately distinct from success/danger (which are functional) and
-  // from gradA/gradB (which are the primary brand color).
   gold: string;
   goldTint: string;
 
-  // Gradient accent (violet), used for primary buttons, active toggle
-  // states, and the active bottom-tab bubble. gradB is tuned dark enough
-  // to sit at the end of a gradient/fill -- too dark to also work as
-  // foreground text on a dark background, so accentText is the
-  // readable-as-text version of the same hue for labels/icons/emphasis.
-  gradA: string;
-  gradB: string;
-  accentText: string;
-  onGrad: string;
-  gradShadow: string;
+  accentText: string; // mockup --ink-blue: the app's primary accent --
+  // readable as text/icon color AND usable as a solid button / active-state
+  // background (replaces the old violet gradient).
+  inkBlueLight: string; // mockup --ink-blue-light: lighter secondary accent
+  // for subtle glows/decorative fills where full ink-blue would be too heavy.
 
-  // Floating bottom tab bar (frosted glass effect)
+  // Floating bottom tab bar (frosted glass effect over the new paper/board
+  // background instead of the old violet-tinted glass).
   tabBarOverlay: string;
   tabBarBorder: string;
-
-  // Two-stop gradients for the Results score hero card, keyed by
-  // band_prestasi -- green/blue/red so the card itself communicates the
-  // verdict at a glance, not just the small band badge on top of it.
-  // sederhana reuses gradA/gradB (the app's default brand blue).
-  bandGradients: {
-    cemerlang: [string, string];
-    sederhana: [string, string];
-    lemah: [string, string];
-  };
 }
 
 const lightColors: ThemeColors = {
-  background: "#ffffff",
-  surface: "#ffffff",
-  text: "#1c1526",
-  subtleText: "#6e6779",
-  border: "#d6e4f7",
-  danger: "#e5484d",
-  success: "#2f9e5c",
-  successTint: "rgba(47,158,92,0.08)",
+  background: "#efe9db",
+  surface: "#faf6ec",
+  chipBg: "#f0e8d4",
+  board: "#cbb896",
+  boardDeep: "#a68f68",
+  paperLine: "rgba(38, 65, 94, 0.13)",
 
-  gold: "#d98c2b",
-  goldTint: "#fbead2",
+  text: "#2a2416",
+  subtleText: "#7a6f56",
+  border: "#cabf9e",
 
-  gradA: "#6f9bd6",
-  gradB: "#2f5fa8",
-  accentText: "#2f5fa8",
-  onGrad: "#ffffff",
-  gradShadow: "rgba(47,95,168,0.16)",
+  danger: "#b3413a",
+  success: "#26415e",
+  successTint: "rgba(38, 65, 94, 0.1)",
 
-  tabBarOverlay: "rgba(255,255,255,0.55)",
-  tabBarBorder: "rgba(199,220,245,0.6)",
+  gold: "#b8862f",
+  goldTint: "#f2e2bb",
 
-  bandGradients: {
-    cemerlang: ["#7bd7a4", "#2f9e5c"],
-    sederhana: ["#6f9bd6", "#2f5fa8"],
-    lemah: ["#f0898d", "#e5484d"],
-  },
+  accentText: "#26415e",
+  inkBlueLight: "#4a72a8",
+
+  tabBarOverlay: "rgba(250, 246, 236, 0.72)",
+  tabBarBorder: "rgba(203, 184, 150, 0.6)",
 };
 
 const darkColors: ThemeColors = {
-  background: "#100e15",
-  surface: "rgba(255,255,255,0.05)",
-  text: "#f3f1f7",
-  subtleText: "#a7a2b3",
-  border: "rgba(160,190,230,0.22)",
-  danger: "#e5484d",
-  success: "#3ebd76",
-  successTint: "rgba(62,189,118,0.1)",
+  background: "#171310",
+  surface: "#2a2419",
+  chipBg: "#322a1a",
+  board: "#221d14",
+  boardDeep: "#171308",
+  paperLine: "rgba(138, 180, 240, 0.16)",
 
-  gold: "#eab05a",
-  goldTint: "rgba(234,176,90,0.14)",
+  text: "#f0ead9",
+  subtleText: "#a89a78",
+  border: "#4a4128",
 
-  gradA: "#4a72a8",
-  gradB: "#1f3a63",
-  accentText: "#8ab4f0",
-  onGrad: "#ffffff",
-  gradShadow: "rgba(31,58,99,0.24)",
+  danger: "#d9635a",
+  success: "#8fb4e0",
+  successTint: "rgba(143, 180, 224, 0.14)",
 
-  tabBarOverlay: "rgba(255,255,255,0.07)",
-  tabBarBorder: "rgba(255,255,255,0.1)",
+  gold: "#d9a94a",
+  goldTint: "#3a3018",
 
-  bandGradients: {
-    cemerlang: ["#5bcf8f", "#3ebd76"],
-    sederhana: ["#4a72a8", "#1f3a63"],
-    lemah: ["#e97478", "#e5484d"],
-  },
+  accentText: "#8fb4e0",
+  inkBlueLight: "#6f9bd6",
+
+  tabBarOverlay: "rgba(42, 36, 25, 0.72)",
+  tabBarBorder: "rgba(74, 65, 40, 0.7)",
 };
 
 interface ThemeContextValue {
