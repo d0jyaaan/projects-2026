@@ -113,12 +113,12 @@ export default function HighlightedEssay({
 const highlightStyle = (kind: HighlightKind, colors: ThemeColors): TextStyle =>
   kind === "ejaan"
     ? {
-        backgroundColor: `${colors.danger}33`,
-        color: colors.danger,
+        backgroundColor: colors.dangerRing,
+        color: "#fff",
         fontWeight: "700",
       }
     : {
-        backgroundColor: `${colors.gold}33`,
-        color: colors.gold,
+        backgroundColor: colors.butterRing,
+        color: colors.butterDeep,
         fontWeight: "700",
       };

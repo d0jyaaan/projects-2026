@@ -20,12 +20,13 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-/** Two-color band identity, matching the ink-pen verdict used on Results/
- * History: ink-blue for a passing band (Cemerlang/Sederhana), ink-red for
- * Lemah -- not the 3-color blue/gold/red breakdown used by BandPieChart. */
+/** Two-color band identity, matching the verdict used on Results/History:
+ * heroRing (primary accent) for a passing band (Cemerlang/Sederhana),
+ * dangerRing for Lemah -- not the 3-color mint/sky/danger breakdown used
+ * by BandPieChart. */
 function bandColor(band: string, colors: ThemeColors): string {
-  if (band === "Lemah") return colors.danger;
-  return colors.accentText;
+  if (band === "Lemah") return colors.dangerRing;
+  return colors.heroRing;
 }
 
 /** Renders a month grid rather than pulling in a calendar library, since
@@ -148,14 +149,14 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
                 <View
                   style={[
                     styles.dayCircle,
-                    isToday && !isSelected && { borderColor: colors.accentText, borderWidth: 1.5 },
-                    isSelected && { backgroundColor: colors.accentText },
+                    isToday && !isSelected && { borderColor: colors.heroRing, borderWidth: 1.5 },
+                    isSelected && { backgroundColor: colors.heroRing },
                   ]}
                 >
                   <Text
                     style={[
                       styles.dayNumber,
-                      isToday && !isSelected && { color: colors.accentText, fontWeight: "800" },
+                      isToday && !isSelected && { color: colors.heroRing, fontWeight: "800" },
                       isSelected && { color: colors.surface, fontWeight: "800" },
                     ]}
                   >
@@ -239,7 +240,7 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 13.5,
       fontWeight: "600",
       color: colors.text,
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     weekdayRow: {
       flexDirection: "row",
@@ -293,7 +294,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     dayStat: {
       flex: 1,
-      backgroundColor: colors.chipBg,
+      backgroundColor: colors.panel,
       borderRadius: 8,
       paddingVertical: 9,
       paddingHorizontal: 10,

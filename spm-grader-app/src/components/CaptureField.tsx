@@ -122,7 +122,7 @@ export default function CaptureField({
           <View
             style={[
               styles.processButton,
-              { backgroundColor: colors.accentText, opacity: isProcessing ? 0.7 : 1 },
+              { backgroundColor: colors.heroRing, opacity: isProcessing ? 0.7 : 1 },
             ]}
           >
             {isProcessing ? (
@@ -158,7 +158,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
   StyleSheet.create(withFontFamily({
     processButton: {
       paddingVertical: 14,
-      borderRadius: 8,
+      borderRadius: 16,
       alignItems: "center",
       marginBottom: 20,
     },
@@ -167,15 +167,15 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       fontWeight: "600",
       letterSpacing: 0.6,
       textTransform: "uppercase",
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     transcriptionBox: {
       marginBottom: 20,
-      backgroundColor: colors.chipBg,
+      backgroundColor: colors.panel,
       borderWidth: 1.5,
       borderColor: colors.border,
       borderStyle: "dashed",
-      borderRadius: 10,
+      borderRadius: 16,
       padding: 16,
     },
     transcriptionLabel: {
@@ -188,7 +188,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       minHeight: 140,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 6,
+      borderRadius: 12,
       padding: 12,
       fontSize: 13.5,
       color: colors.text,

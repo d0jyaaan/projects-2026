@@ -55,8 +55,8 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
           style={[
             styles.indicator,
             {
-              backgroundColor: colors.accentText,
-              shadowColor: colors.accentText,
+              backgroundColor: colors.heroRing,
+              shadowColor: colors.heroRing,
               transform: [{ translateX: indicatorX }],
             },
           ]}

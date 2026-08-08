@@ -1,98 +1,147 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 
-/** "Clipboard & Red Pen" palette -- a kraft-clipboard/paper aesthetic with
- * red/blue teacher's-ink accents, sourced directly from the approved
- * design mockup's CSS custom properties (see direction-a-full.html). */
+/** "Soft Pastel" palette -- rounded cards, a sage-green/mint/sky/pink/
+ * butter/lavender token system, sourced directly from the approved
+ * design mockup's CSS custom properties (see soft-pastel-v2.html). */
 export interface ThemeColors {
   // Screen + card surfaces.
-  background: string; // mockup --page-bg: the screen background behind cards
-  surface: string; // mockup --paper: card/sheet background. Also doubles as
-  // the readable text/icon color for anything drawn on a solid
-  // ink-colored background (buttons, active tab bubble, stamp badges) --
-  // in both themes `paper` reads clearly against `accentText`/`danger`.
-  chipBg: string; // mockup --chip-bg: a slightly warmer recessed card tone
-  // used for stat/hero blocks (heroTally, cardBlock) to sit a notch above
-  // the page background without being as bright as `surface`.
-  board: string; // mockup --board: clipboard-board top stop (decorative chrome)
-  boardDeep: string; // mockup --board-deep: clipboard-board bottom stop
-  paperLine: string; // mockup --paper-line: faint ruled/graph-paper line color
+  background: string; // mockup --bg: the screen background behind cards
+  panel: string; // mockup --panel: a recessed card tone, one notch above
+  // background without being as bright as `surface` -- stat cards sit on
+  // top of colored tints, but neutral recessed blocks (chips, tracks,
+  // calendar cells) use this.
+  surface: string; // mockup --surface: card/sheet background, also the
+  // readable text/icon color for anything drawn on a solid accent
+  // background (primary buttons, active tab bubble, badges).
 
   text: string;
   subtleText: string; // mockup --sub
+  faintText: string; // mockup --faint: very low-emphasis captions
+  // (calendar day-of-week labels, footnotes)
   border: string;
 
-  // Functional colors. This palette has no distinct "success green" --
-  // positive/neutral emphasis reuses the ink-blue accent, red ink stays
-  // reserved for errors/weak-band/destructive actions.
-  danger: string; // mockup --ink-red
-  success: string; // same value as accentText/ink-blue
-  successTint: string;
+  // Hero gradient (Home hero card, Results score hero) + its primary
+  // accent ring/button color.
+  heroA: string; // mockup --hero-a: gradient start
+  heroB: string; // mockup --hero-b: gradient end
+  heroRing: string; // mockup --hero-ring: the app's primary accent --
+  // progress rings, primary buttons, active tab/segment fills, links.
+  heroText: string; // mockup --hero-text: text/icon color drawn on the
+  // hero gradient.
 
-  gold: string;
-  goldTint: string;
+  // Six pastel token families (bg/ring/deep triads), used across stat
+  // cards, badges, tags, criteria bars/tabs, and tinted point cards.
+  mintBg: string;
+  mintRing: string;
+  mintDeep: string;
 
-  accentText: string; // mockup --ink-blue: the app's primary accent --
-  // readable as text/icon color AND usable as a solid button / active-state
-  // background (replaces the old violet gradient).
-  inkBlueLight: string; // mockup --ink-blue-light: lighter secondary accent
-  // for subtle glows/decorative fills where full ink-blue would be too heavy.
+  skyBg: string;
+  skyRing: string;
+  skyDeep: string;
 
-  // Floating bottom tab bar (frosted glass effect over the new paper/board
-  // background instead of the old violet-tinted glass).
+  pinkBg: string;
+  pinkRing: string;
+  pinkDeep: string;
+
+  butterBg: string;
+  butterRing: string;
+  butterDeep: string;
+
+  lavBg: string;
+  lavRing: string;
+  lavDeep: string;
+
+  dangerBg: string;
+  dangerRing: string;
+  dangerDeep: string;
+
+  // Floating bottom tab bar (frosted glass effect).
   tabBarOverlay: string;
   tabBarBorder: string;
 }
 
 const lightColors: ThemeColors = {
-  background: "#efe9db",
-  surface: "#faf6ec",
-  chipBg: "#f0e8d4",
-  board: "#cbb896",
-  boardDeep: "#a68f68",
-  paperLine: "rgba(38, 65, 94, 0.13)",
+  background: "#f2f6f0",
+  panel: "#e9f0e6",
+  surface: "#ffffff",
+  border: "rgba(51, 66, 47, 0.09)",
+  text: "#33422f",
+  subtleText: "#7c8c78",
+  faintText: "#a6b3a2",
 
-  text: "#2a2416",
-  subtleText: "#7a6f56",
-  border: "#cabf9e",
+  heroA: "#daeed7",
+  heroB: "#c3e2bf",
+  heroRing: "#5fa46a",
+  heroText: "#2c3d2a",
 
-  danger: "#b3413a",
-  success: "#26415e",
-  successTint: "rgba(38, 65, 94, 0.1)",
+  mintBg: "#deefe1",
+  mintRing: "#5fa671",
+  mintDeep: "#2f5c3b",
 
-  gold: "#b8862f",
-  goldTint: "#f2e2bb",
+  skyBg: "#dcedfa",
+  skyRing: "#4f97cf",
+  skyDeep: "#24567d",
 
-  accentText: "#26415e",
-  inkBlueLight: "#4a72a8",
+  pinkBg: "#fbe3ea",
+  pinkRing: "#de7c9c",
+  pinkDeep: "#7d3350",
 
-  tabBarOverlay: "rgba(250, 246, 236, 0.72)",
-  tabBarBorder: "rgba(203, 184, 150, 0.6)",
+  butterBg: "#fbefd4",
+  butterRing: "#dda23a",
+  butterDeep: "#6e4c14",
+
+  lavBg: "#ece3fa",
+  lavRing: "#9a76d1",
+  lavDeep: "#4d3577",
+
+  dangerBg: "#fbe4e1",
+  dangerRing: "#d9705c",
+  dangerDeep: "#7a3324",
+
+  tabBarOverlay: "rgba(255, 255, 255, 0.72)",
+  tabBarBorder: "rgba(51, 66, 47, 0.08)",
 };
 
 const darkColors: ThemeColors = {
-  background: "#171310",
-  surface: "#2a2419",
-  chipBg: "#322a1a",
-  board: "#221d14",
-  boardDeep: "#171308",
-  paperLine: "rgba(138, 180, 240, 0.16)",
+  background: "#171c16",
+  panel: "#1e251c",
+  surface: "#232b21",
+  border: "rgba(234, 240, 231, 0.08)",
+  text: "#eaf0e7",
+  subtleText: "#9bab96",
+  faintText: "#5e6c5a",
 
-  text: "#f0ead9",
-  subtleText: "#a89a78",
-  border: "#4a4128",
+  heroA: "#26382a",
+  heroB: "#1c2c20",
+  heroRing: "#7fc48d",
+  heroText: "#eaf3e8",
 
-  danger: "#d9635a",
-  success: "#8fb4e0",
-  successTint: "rgba(143, 180, 224, 0.14)",
+  mintBg: "#22322a",
+  mintRing: "#6fbb84",
+  mintDeep: "#b3e2bf",
 
-  gold: "#d9a94a",
-  goldTint: "#3a3018",
+  skyBg: "#1f2c36",
+  skyRing: "#5fa9de",
+  skyDeep: "#aed4f2",
 
-  accentText: "#8fb4e0",
-  inkBlueLight: "#6f9bd6",
+  pinkBg: "#33222c",
+  pinkRing: "#ec96b4",
+  pinkDeep: "#f3c1d3",
 
-  tabBarOverlay: "rgba(42, 36, 25, 0.72)",
-  tabBarBorder: "rgba(74, 65, 40, 0.7)",
+  butterBg: "#332c1a",
+  butterRing: "#eab84f",
+  butterDeep: "#f3d99a",
+
+  lavBg: "#2a2438",
+  lavRing: "#b191e8",
+  lavDeep: "#dcc9f5",
+
+  dangerBg: "#34231f",
+  dangerRing: "#e8896f",
+  dangerDeep: "#f4c2b2",
+
+  tabBarOverlay: "rgba(35, 43, 33, 0.72)",
+  tabBarBorder: "rgba(234, 240, 231, 0.1)",
 };
 
 interface ThemeContextValue {

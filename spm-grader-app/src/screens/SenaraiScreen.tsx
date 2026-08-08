@@ -27,11 +27,21 @@ function sectionLabelFor(subject: Subject, bahagian: string): string {
   return sectionsFor(subject).find((o) => o.value === bahagian)?.label ?? bahagian;
 }
 
-/** Two-color band identity for the bare score tag: ink-blue for a passing
- * band (Cemerlang/Sederhana), ink-red for Lemah. */
-function bandColor(band: string, colors: ThemeColors): string {
-  if (band === "Lemah") return colors.danger;
-  return colors.accentText;
+/** Score badge tint by performance band: mint for a strong pass
+ * (Cemerlang), sky for a mid pass (Sederhana), danger for Lemah --
+ * matching the mockup's `.hist-badge` variants. */
+function bandBadgeColors(band: string, colors: ThemeColors): { bg: string; fg: string } {
+  if (band === "Cemerlang") return { bg: colors.mintBg, fg: colors.mintDeep };
+  if (band === "Lemah") return { bg: colors.dangerBg, fg: colors.dangerDeep };
+  return { bg: colors.skyBg, fg: colors.skyDeep };
+}
+
+/** Subject tag chip tint, matching the mockup's `.hist-tag`: sky for BM,
+ * pink for English. */
+function subjectTagColors(subject: Subject, colors: ThemeColors): { bg: string; fg: string } {
+  return subject === "english"
+    ? { bg: colors.pinkBg, fg: colors.pinkDeep }
+    : { bg: colors.skyBg, fg: colors.skyDeep };
 }
 
 /** Plain flat list of every graded essay, pushed from Home's "Lihat semua
@@ -107,6 +117,11 @@ export default function SenaraiScreen() {
         }
         renderItem={({ item }) => {
           const subj = itemSubject(item);
+          const percent = Math.round(
+            (item.result.pemarkahan.markah_akhir / item.result.pemarkahan.markah_penuh) * 100
+          );
+          const badge = bandBadgeColors(item.result.pemarkahan.band_prestasi, colors);
+          const tag = subjectTagColors(subj, colors);
           return (
           <View style={styles.row}>
             <TouchableOpacity
@@ -116,20 +131,22 @@ export default function SenaraiScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${essayTitle(item)}, ${item.result.pemarkahan.markah_akhir} out of ${item.result.pemarkahan.markah_penuh}, ${item.result.pemarkahan.band_prestasi}`}
             >
+              <View style={[styles.scoreBadge, { backgroundColor: badge.bg }]}>
+                <Text style={[styles.scoreBadgeText, { color: badge.fg }]}>{percent}%</Text>
+              </View>
               <View style={styles.rowTextGroup}>
-                <Text style={styles.rowTitle} numberOfLines={1}>
-                  {essayTitle(item)}
-                </Text>
+                <View style={styles.rowTitleRow}>
+                  <View style={[styles.subjectTag, { backgroundColor: tag.bg }]}>
+                    <Text style={[styles.subjectTagText, { color: tag.fg }]}>{SUBJECT_TAG[subj]}</Text>
+                  </View>
+                  <Text style={styles.rowTitle} numberOfLines={1}>
+                    {essayTitle(item)}
+                  </Text>
+                </View>
                 <Text style={styles.rowDate} numberOfLines={1}>
-                  {SUBJECT_TAG[subj]} · {sectionLabelFor(subj, item.result.soalan.bahagian)} ·{" "}
-                  {new Date(item.createdAt).toLocaleDateString()}
+                  {sectionLabelFor(subj, item.result.soalan.bahagian)} · {new Date(item.createdAt).toLocaleDateString()}
                 </Text>
               </View>
-              <Text
-                style={[styles.scoreTag, { color: bandColor(item.result.pemarkahan.band_prestasi, colors) }]}
-              >
-                {item.result.pemarkahan.markah_akhir}/{item.result.pemarkahan.markah_penuh}
-              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => handleDelete(item.id)}
@@ -138,7 +155,7 @@ export default function SenaraiScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Delete ${essayTitle(item)}`}
             >
-              <Feather name="trash-2" size={18} color={colors.danger} />
+              <Feather name="trash-2" size={18} color={colors.dangerRing} />
             </TouchableOpacity>
           </View>
           );
@@ -169,50 +186,71 @@ const createStyles = (colors: ThemeColors) =>
     },
     headerTitle: {
       fontSize: 14,
-      fontWeight: "600",
       letterSpacing: 0.4,
-      textTransform: "uppercase",
       color: colors.text,
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.bold,
     },
     list: {
       flexGrow: 1,
       padding: 20,
+      gap: 12,
     },
     row: {
       flexDirection: "row",
       alignItems: "center",
+      gap: 8,
       backgroundColor: colors.surface,
-      borderRadius: 8,
-      padding: 16,
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: colors.border,
-      marginBottom: 12,
+      borderRadius: 20,
+      padding: 14,
     },
     rowMain: {
       flex: 1,
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
+      gap: 12,
+    },
+    scoreBadge: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+    },
+    scoreBadgeText: {
+      fontSize: 12.5,
+      fontFamily: fontFamily.quicksand.bold,
     },
     rowTextGroup: {
       flex: 1,
-      marginRight: 12,
+      minWidth: 0,
+    },
+    rowTitleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    subjectTag: {
+      borderRadius: 999,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      flexShrink: 0,
+    },
+    subjectTagText: {
+      fontSize: 9,
+      fontFamily: fontFamily.quicksand.bold,
     },
     rowTitle: {
-      fontSize: 14.5,
-      fontWeight: "700",
+      flexShrink: 1,
+      fontSize: 13.5,
+      fontFamily: fontFamily.quicksand.bold,
       color: colors.text,
     },
-    scoreTag: {
-      width: 46,
-      marginRight: 8,
-      fontSize: 16,
-      textAlign: "center",
-      fontFamily: fontFamily.kalam.bold,
-    },
     rowDate: {
-      fontSize: 12,
+      fontSize: 10.5,
+      fontWeight: "700",
       color: colors.subtleText,
       marginTop: 2,
     },
@@ -241,7 +279,7 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 16,
       fontWeight: "600",
       color: colors.text,
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     emptySubtext: {
       fontSize: 13.5,

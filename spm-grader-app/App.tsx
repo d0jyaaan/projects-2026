@@ -6,20 +6,16 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
 import {
-  Oswald_300Light,
-  Oswald_400Regular,
-  Oswald_500Medium,
-  Oswald_600SemiBold,
-  Oswald_700Bold,
-} from "@expo-google-fonts/oswald";
+  Quicksand_500Medium,
+  Quicksand_600SemiBold,
+  Quicksand_700Bold,
+} from "@expo-google-fonts/quicksand";
 import {
-  PublicSans_400Regular,
-  PublicSans_500Medium,
-  PublicSans_600SemiBold,
-  PublicSans_700Bold,
-  PublicSans_800ExtraBold,
-} from "@expo-google-fonts/public-sans";
-import { Kalam_300Light, Kalam_400Regular, Kalam_700Bold } from "@expo-google-fonts/kalam";
+  Nunito_400Regular,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+} from "@expo-google-fonts/nunito";
 import { ThemeProvider } from "./src/context/ThemeContext";
 import { fontFamily } from "./src/theme/typography";
 import BubbleTabBar from "./src/components/BubbleTabBar";
@@ -30,17 +26,17 @@ import SettingsScreen from "./src/screens/SettingsScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
 import { RootStackParamList } from "./src/navigation/types";
 
-// Applies Public Sans regular as the app-wide default so every Text/
+// Applies Nunito regular as the app-wide default so every Text/
 // TextInput picks it up without touching each individual style -- screens
-// that need a heavier weight, or Oswald/Kalam for display/handwriting
-// text, set fontFamily explicitly (see src/theme/typography.ts), since
-// each family+weight combination is its own font family.
+// that need a heavier weight, or Quicksand for display text, set
+// fontFamily explicitly (see src/theme/typography.ts), since each
+// family+weight combination is its own font family.
 const TextAny = Text as unknown as { defaultProps?: Record<string, unknown> };
 const TextInputAny = TextInput as unknown as { defaultProps?: Record<string, unknown> };
 TextAny.defaultProps = TextAny.defaultProps || {};
-TextAny.defaultProps.style = [{ fontFamily: fontFamily.publicSans.regular }, TextAny.defaultProps.style];
+TextAny.defaultProps.style = [{ fontFamily: fontFamily.nunito.regular }, TextAny.defaultProps.style];
 TextInputAny.defaultProps = TextInputAny.defaultProps || {};
-TextInputAny.defaultProps.style = [{ fontFamily: fontFamily.publicSans.regular }, TextInputAny.defaultProps.style];
+TextInputAny.defaultProps.style = [{ fontFamily: fontFamily.nunito.regular }, TextInputAny.defaultProps.style];
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -60,19 +56,13 @@ function MainTabs() {
 
 export default function App() {
   const [fontsLoaded] = useFonts({
-    Oswald_300Light,
-    Oswald_400Regular,
-    Oswald_500Medium,
-    Oswald_600SemiBold,
-    Oswald_700Bold,
-    PublicSans_400Regular,
-    PublicSans_500Medium,
-    PublicSans_600SemiBold,
-    PublicSans_700Bold,
-    PublicSans_800ExtraBold,
-    Kalam_300Light,
-    Kalam_400Regular,
-    Kalam_700Bold,
+    Quicksand_500Medium,
+    Quicksand_600SemiBold,
+    Quicksand_700Bold,
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
   });
 
   if (!fontsLoaded) {

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Alert, Animated } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { fontFamily, withFontFamily } from "../theme/typography";
@@ -14,37 +15,26 @@ import ParagraphView from "../components/ParagraphView";
 import PressScale from "../components/PressScale";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { itemSubject } from "../utils/historyStats";
+import { essayTitle } from "../utils/text";
 
 type ResultsRouteProp = RouteProp<RootStackParamList, "Results">;
 
 const SUBJECT_TAG: Record<string, string> = { bm: "BAHASA MELAYU", english: "ENGLISH" };
 
-/** Two-color ink verdict for the stamp/score/checklist marks: ink-blue for
- * a passing band (Cemerlang/Sederhana), ink-red for Lemah -- matching the
- * mockup's red/blue teacher's-pen band identity (not the 3-color
- * blue/gold/red breakdown used by BandPieChart). */
+/** Two-color band identity: heroRing (primary accent) for a passing band
+ * (Cemerlang/Sederhana), dangerRing for Lemah. */
 function bandColor(band: string, colors: ThemeColors): string {
-  if (band === "Lemah") return colors.danger;
-  return colors.accentText;
+  if (band === "Lemah") return colors.dangerRing;
+  return colors.heroRing;
 }
 
-/** Short encouraging line under the checklist, tied to the performance
+/** Short encouraging line under the score hero, tied to the performance
  * band -- framed as progress towards Cemerlang rather than a bare
- * verdict. Rendered as a handwritten margin note. */
+ * verdict. */
 function bandTagline(band: string): string {
   if (band === "Cemerlang") return "Hebat! Anda cemerlang — kekalkan momentum ini.";
   if (band === "Sederhana") return "Bagus! Sikit lagi ke Cemerlang.";
   return "Setiap percubaan membawa anda lebih dekat — teruskan!";
-}
-
-/** Checklist mark for a /10 criterion score: a full check once the score
- * clears "good", a tilde for "needs work", a cross once it's clearly
- * weak -- the cross/tilde both read as the same ink-red verdict, only the
- * mark shape differs, mirroring the mockup's `.checklist` rows. */
-function criterionMark(score: number): "✓" | "~" | "✕" {
-  if (score >= 7) return "✓";
-  if (score >= 5) return "~";
-  return "✕";
 }
 
 /** Splits text into plain/bold segments around the first occurrence of
@@ -60,29 +50,27 @@ function renderWithEmphasis(text: string, term: string | undefined, colors: Them
   return (
     <>
       {text.slice(0, start)}
-      <Text style={{ fontWeight: "800", color: colors.accentText }}>{text.slice(start, end)}</Text>
+      <Text style={{ fontWeight: "800", color: colors.heroRing }}>{text.slice(start, end)}</Text>
       {text.slice(end)}
     </>
   );
 }
 
-/** A single boxed point, used for boleh_ditambah_baik and kesalahan_struktur
- * lists instead of a plain "• text" line. An optional `fokus` category
- * renders as a small tag above the text, with that same term bolded
- * inline wherever it appears in the text. */
+/** A single boxed point, used for boleh_ditambah_baik lists instead of a
+ * plain "• text" line. An optional `fokus` category renders as a small
+ * tag above the text, with that same term bolded inline wherever it
+ * appears in the text. */
 function PointRow({ text, fokus, colors }: { text: string; fokus?: string; colors: ThemeColors }) {
   return (
-    <View style={[pointRowStyles.row, { borderColor: colors.border }]}>
-      <View style={[pointRowStyles.chip, { backgroundColor: `${colors.accentText}33` }]}>
-        <Feather name="arrow-up" size={11} color={colors.accentText} />
-      </View>
+    <View style={[pointRowStyles.row, { backgroundColor: colors.dangerBg }]}>
+      <Text style={pointRowStyles.icon}>⚠️</Text>
       <View style={{ flex: 1 }}>
         {fokus && (
-          <Text style={[pointRowStyles.fokusTag, { color: colors.accentText, backgroundColor: `${colors.accentText}22` }]}>
+          <Text style={[pointRowStyles.fokusTag, { color: colors.dangerDeep }]}>
             {fokus.toUpperCase()}
           </Text>
         )}
-        <Text style={[pointRowStyles.text, { color: colors.text }]}>
+        <Text style={[pointRowStyles.text, { color: colors.dangerDeep }]}>
           {renderWithEmphasis(text, fokus, colors)}
         </Text>
       </View>
@@ -95,33 +83,25 @@ const pointRowStyles = StyleSheet.create(withFontFamily({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 10,
+    borderRadius: 16,
+    padding: 12,
     marginBottom: 8,
   },
-  chip: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
+  icon: {
+    fontSize: 15,
     marginTop: 1,
   },
   text: {
     flex: 1,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 13.5,
+    lineHeight: 20,
   },
   fokusTag: {
     alignSelf: "flex-start",
     fontSize: 10.5,
-    fontWeight: "700",
+    fontWeight: "800",
     letterSpacing: 0.3,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginBottom: 6,
+    marginBottom: 4,
   },
 }));
 
@@ -170,6 +150,13 @@ export default function ResultsScreen() {
     { label: "Format & Struktur", items: pemarkahan.kriteria.format_struktur.boleh_ditambah_baik },
   ].filter((group) => group.items.length > 0);
 
+  const critBars = [
+    { label: "Isi Kandungan", score: pemarkahan.kriteria.isi_kandungan.markah, color: colors.pinkRing },
+    { label: "Bahasa", score: pemarkahan.kriteria.bahasa.markah, color: colors.lavRing },
+    { label: "Gaya Penulisan", score: pemarkahan.kriteria.gaya_penulisan.markah, color: colors.mintRing },
+    { label: "Format & Struktur", score: pemarkahan.kriteria.format_struktur.markah, color: colors.butterRing },
+  ];
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
@@ -184,12 +171,12 @@ export default function ResultsScreen() {
           >
             <Feather name="chevron-left" size={22} color={colors.text} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Analysis</Text>
+          <Text style={styles.headerTitle}>Keputusan</Text>
           <View style={styles.headerSpacer} />
         </View>
 
         <TouchableOpacity
-          style={[styles.feedbackCard, { borderColor: colors.border }]}
+          style={styles.feedbackCard}
           activeOpacity={0.85}
           onPress={() => setShowSoalan((s) => !s)}
           accessibilityRole="button"
@@ -212,7 +199,7 @@ export default function ResultsScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.feedbackCard, { borderColor: colors.border }]}
+          style={styles.feedbackCard}
           activeOpacity={0.85}
           onPress={() => setShowEssay((s) => !s)}
           accessibilityRole="button"
@@ -233,13 +220,13 @@ export default function ResultsScreen() {
                 <View style={styles.legendRow}>
                   {result.kesalahan_ejaan.length > 0 && (
                     <View style={styles.legendItem}>
-                      <View style={[styles.legendDot, { backgroundColor: colors.danger }]} />
+                      <View style={[styles.legendDot, { backgroundColor: colors.dangerRing }]} />
                       <Text style={[styles.legendText, { color: colors.subtleText }]}>Bahasa</Text>
                     </View>
                   )}
                   {result.kesalahan_struktur.length > 0 && (
                     <View style={styles.legendItem}>
-                      <View style={[styles.legendDot, { backgroundColor: colors.gold }]} />
+                      <View style={[styles.legendDot, { backgroundColor: colors.butterRing }]} />
                       <Text style={[styles.legendText, { color: colors.subtleText }]}>Struktur</Text>
                     </View>
                   )}
@@ -258,59 +245,54 @@ export default function ResultsScreen() {
           )}
         </TouchableOpacity>
 
-        <Animated.View style={[styles.heroCard, heroAnimatedStyle]}>
-          <Text style={styles.paperCode}>
-            {SUBJECT_TAG[itemSubject(route.params.item)]} · KARANGAN
-          </Text>
+        <Text style={styles.paperCode}>
+          {SUBJECT_TAG[itemSubject(route.params.item)]} · KARANGAN
+        </Text>
 
-          <View style={styles.stampWrap}>
-            <View style={[styles.stamp, { borderColor: bandColor(pemarkahan.band_prestasi, colors) }]}>
-              <Text style={[styles.stampText, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
-                {pemarkahan.band_prestasi}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.scoreRow}>
-            <Text style={[styles.scoreValue, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
+        <Animated.View style={heroAnimatedStyle}>
+          <LinearGradient
+            colors={[colors.mintBg, colors.skyBg]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.scoreHero}
+          >
+            <Text style={[styles.scoreBand, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
+              {pemarkahan.band_prestasi}
+            </Text>
+            <Text style={styles.scoreValue}>
               {pemarkahan.markah_akhir}
               <Text style={styles.scoreOutOf}>/{pemarkahan.markah_penuh}</Text>
             </Text>
-          </View>
-
-          <View style={styles.checklist}>
-            {[
-              { label: "Isi Kandungan", score: pemarkahan.kriteria.isi_kandungan.markah },
-              { label: "Bahasa", score: pemarkahan.kriteria.bahasa.markah },
-              { label: "Gaya Penulisan", score: pemarkahan.kriteria.gaya_penulisan.markah },
-              { label: "Format & Struktur", score: pemarkahan.kriteria.format_struktur.markah },
-            ].map((c) => {
-              const mark = criterionMark(c.score);
-              const weak = mark !== "✓";
-              const markColor = weak ? colors.danger : colors.accentText;
-              return (
-                <View key={c.label} style={[styles.checkRow, { borderColor: colors.border }]}>
-                  <View style={[styles.checkbox, { borderColor: colors.text }]}>
-                    <Text style={[styles.checkboxMark, { color: markColor }]}>{mark}</Text>
-                  </View>
-                  <Text style={styles.checkLabel}>{c.label}</Text>
-                  <Text style={[styles.checkScore, { color: markColor }]}>{c.score}/10</Text>
-                </View>
-              );
-            })}
-          </View>
-
-          <Text style={[styles.marginNote, { borderLeftColor: bandColor(pemarkahan.band_prestasi, colors), color: bandColor(pemarkahan.band_prestasi, colors) }]}>
-            {bandTagline(pemarkahan.band_prestasi)}
-          </Text>
+            <Text style={styles.scoreTitle} numberOfLines={2}>
+              {essayTitle(route.params.item)}
+            </Text>
+          </LinearGradient>
         </Animated.View>
 
-        <View style={styles.tabRow}>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Pecahan Kriteria</Text>
+          <View style={styles.critBars}>
+            {critBars.map((c) => (
+              <View key={c.label} style={styles.critBarRow}>
+                <View style={styles.critBarHead}>
+                  <Text style={styles.critBarLabel}>{c.label}</Text>
+                  <Text style={styles.critBarLabel}>{c.score * 10}%</Text>
+                </View>
+                <View style={styles.critBarTrack}>
+                  <View style={[styles.critBarFill, { width: `${c.score * 10}%`, backgroundColor: c.color }]} />
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <Text style={[styles.marginNote, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
+          {bandTagline(pemarkahan.band_prestasi)}
+        </Text>
+
+        <View style={styles.pillTabs}>
           <TouchableOpacity
-            style={[
-              styles.tabButton,
-              activeTab === "kekuatan" && { backgroundColor: colors.success },
-            ]}
+            style={[styles.pillTabButton, activeTab === "kekuatan" && styles.pillTabButtonActive]}
             onPress={() => setActiveTab("kekuatan")}
             activeOpacity={0.85}
             accessibilityRole="tab"
@@ -318,18 +300,15 @@ export default function ResultsScreen() {
           >
             <Text
               style={[
-                styles.tabButtonText,
-                { color: activeTab === "kekuatan" ? colors.surface : colors.subtleText },
+                styles.pillTabText,
+                { color: activeTab === "kekuatan" ? colors.text : colors.subtleText },
               ]}
             >
               Kekuatan
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[
-              styles.tabButton,
-              activeTab === "kelemahan" && { backgroundColor: colors.danger },
-            ]}
+            style={[styles.pillTabButton, activeTab === "kelemahan" && styles.pillTabButtonActive]}
             onPress={() => setActiveTab("kelemahan")}
             activeOpacity={0.85}
             accessibilityRole="tab"
@@ -337,18 +316,15 @@ export default function ResultsScreen() {
           >
             <Text
               style={[
-                styles.tabButtonText,
-                { color: activeTab === "kelemahan" ? colors.surface : colors.subtleText },
+                styles.pillTabText,
+                { color: activeTab === "kelemahan" ? colors.text : colors.subtleText },
               ]}
             >
               Kelemahan
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[
-              styles.tabButton,
-              activeTab === "cadangan" && { backgroundColor: colors.accentText },
-            ]}
+            style={[styles.pillTabButton, activeTab === "cadangan" && styles.pillTabButtonActive]}
             onPress={() => setActiveTab("cadangan")}
             activeOpacity={0.85}
             accessibilityRole="tab"
@@ -356,8 +332,8 @@ export default function ResultsScreen() {
           >
             <Text
               style={[
-                styles.tabButtonText,
-                { color: activeTab === "cadangan" ? colors.surface : colors.subtleText },
+                styles.pillTabText,
+                { color: activeTab === "cadangan" ? colors.text : colors.subtleText },
               ]}
             >
               Cadangan
@@ -368,12 +344,12 @@ export default function ResultsScreen() {
         {activeTab === "kekuatan" ? (
           <View>
             {strengths.map((s) => (
-              <View key={s.label} style={[styles.feedbackCard, { borderColor: colors.success }]}>
-                <Text style={[styles.feedbackLabel, { color: colors.success }]}>{s.label}</Text>
+              <View key={s.label} style={styles.groupWrap}>
+                <Text style={styles.groupLabel}>{s.label}</Text>
                 {s.points.map((point, i) => (
-                  <View key={i} style={styles.strengthRow}>
-                    <Feather name="check-circle" size={14} color={colors.success} style={styles.strengthIcon} />
-                    <Text style={styles.strengthText}>{point}</Text>
+                  <View key={i} style={[styles.pointCard, { backgroundColor: colors.mintBg }]}>
+                    <Text style={styles.pointIcon}>🌱</Text>
+                    <Text style={[styles.pointText, { color: colors.mintDeep }]}>{point}</Text>
                   </View>
                 ))}
               </View>
@@ -385,7 +361,7 @@ export default function ResultsScreen() {
               <TouchableOpacity
                 style={[
                   styles.viewToggleButton,
-                  weaknessView === "keseluruhan" && { backgroundColor: colors.danger },
+                  weaknessView === "keseluruhan" && { backgroundColor: colors.dangerRing },
                 ]}
                 onPress={() => setWeaknessView("keseluruhan")}
                 activeOpacity={0.85}
@@ -395,7 +371,7 @@ export default function ResultsScreen() {
                 <Text
                   style={[
                     styles.viewToggleText,
-                    { color: weaknessView === "keseluruhan" ? colors.surface : colors.subtleText },
+                    { color: weaknessView === "keseluruhan" ? "#fff" : colors.subtleText },
                   ]}
                 >
                   Keseluruhan
@@ -404,7 +380,7 @@ export default function ResultsScreen() {
               <TouchableOpacity
                 style={[
                   styles.viewToggleButton,
-                  weaknessView === "perenggan" && { backgroundColor: colors.danger },
+                  weaknessView === "perenggan" && { backgroundColor: colors.dangerRing },
                 ]}
                 onPress={() => setWeaknessView("perenggan")}
                 activeOpacity={0.85}
@@ -414,7 +390,7 @@ export default function ResultsScreen() {
                 <Text
                   style={[
                     styles.viewToggleText,
-                    { color: weaknessView === "perenggan" ? colors.surface : colors.subtleText },
+                    { color: weaknessView === "perenggan" ? "#fff" : colors.subtleText },
                   ]}
                 >
                   Ikut Perenggan
@@ -425,8 +401,8 @@ export default function ResultsScreen() {
             {weaknessView === "keseluruhan" ? (
               <View>
                 {weaknessGroups.map((group) => (
-                  <View key={group.label} style={[styles.feedbackCard, { borderColor: colors.danger }]}>
-                    <Text style={[styles.feedbackLabel, { color: colors.danger }]}>{group.label}</Text>
+                  <View key={group.label} style={styles.groupWrap}>
+                    <Text style={[styles.groupLabel, { color: colors.dangerDeep }]}>{group.label}</Text>
                     {group.items.map((item, i) => (
                       <PointRow key={i} text={item.cadangan} fokus={item.fokus} colors={colors} />
                     ))}
@@ -434,20 +410,24 @@ export default function ResultsScreen() {
                 ))}
 
                 {result.kesalahan_ejaan.length > 0 && (
-                  <View style={[styles.feedbackCard, { borderColor: colors.danger }]}>
-                    <Text style={[styles.feedbackLabel, { color: colors.danger }]}>Kesalahan Bahasa</Text>
-                    {result.kesalahan_ejaan.map((k, i) => (
-                      <KesalahanItem key={i} item={k} />
-                    ))}
+                  <View style={styles.groupWrap}>
+                    <Text style={[styles.groupLabel, { color: colors.dangerDeep }]}>Kesalahan Bahasa</Text>
+                    <View style={styles.detailListCard}>
+                      {result.kesalahan_ejaan.map((k, i) => (
+                        <KesalahanItem key={i} item={k} />
+                      ))}
+                    </View>
                   </View>
                 )}
 
                 {result.kesalahan_struktur.length > 0 && (
-                  <View style={[styles.feedbackCard, { borderColor: colors.danger }]}>
-                    <Text style={[styles.feedbackLabel, { color: colors.danger }]}>Struktur</Text>
-                    {result.kesalahan_struktur.map((k, i) => (
-                      <StrukturItem key={i} item={k} />
-                    ))}
+                  <View style={styles.groupWrap}>
+                    <Text style={[styles.groupLabel, { color: colors.dangerDeep }]}>Struktur</Text>
+                    <View style={styles.detailListCard}>
+                      {result.kesalahan_struktur.map((k, i) => (
+                        <StrukturItem key={i} item={k} />
+                      ))}
+                    </View>
                   </View>
                 )}
               </View>
@@ -468,15 +448,15 @@ export default function ResultsScreen() {
                   {result.kosa_kata_cadangan.map((v, i) => (
                     <TouchableOpacity
                       key={i}
-                      style={[styles.vocabPill, { borderColor: colors.border }]}
+                      style={styles.vocabPill}
                       activeOpacity={0.8}
                       onPress={() =>
                         Alert.alert(`"${v.asal}" → "${v.cadangan}"`, v.konteks)
                       }
                     >
                       <Text style={[styles.vocabOld, { color: colors.subtleText }]}>{v.asal}</Text>
-                      <Feather name="arrow-right" size={12} color={colors.gold} />
-                      <Text style={[styles.vocabNew, { color: colors.gold }]}>{v.cadangan}</Text>
+                      <Feather name="arrow-right" size={12} color={colors.butterDeep} />
+                      <Text style={[styles.vocabNew, { color: colors.butterDeep }]}>{v.cadangan}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -489,10 +469,10 @@ export default function ResultsScreen() {
                 {result.peribahasa_cadangan.map((p, i) => (
                   <PressScale
                     key={i}
-                    style={[styles.ideaCard, { borderWidth: 1.5, borderColor: colors.border }]}
+                    style={[styles.pointCard, { backgroundColor: colors.butterBg }]}
                     onPress={() => Alert.alert(p.cadangan, p.penerangan)}
                   >
-                    <Text style={styles.feedbackText}>{p.cadangan}</Text>
+                    <Text style={[styles.pointText, { color: colors.butterDeep }]}>{p.cadangan}</Text>
                   </PressScale>
                 ))}
               </View>
@@ -512,7 +492,7 @@ export default function ResultsScreen() {
                 <Text style={styles.sectionTitle}>Langkah seterusnya</Text>
                 {result.langkah_seterusnya.map((step, i) => (
                   <View key={i} style={styles.stepRow}>
-                    <View style={[styles.stepBadge, { backgroundColor: colors.accentText }]}>
+                    <View style={[styles.stepBadge, { backgroundColor: colors.heroRing }]}>
                       <Text style={styles.stepBadgeText}>{i + 1}</Text>
                     </View>
                     <Text style={styles.stepText}>{step}</Text>
@@ -536,12 +516,12 @@ const createStyles = (colors: ThemeColors) =>
     scrollContent: {
       padding: 20,
       paddingBottom: 60,
+      gap: 12,
     },
     headerRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: 18,
     },
     backButton: {
       padding: 4,
@@ -551,186 +531,186 @@ const createStyles = (colors: ThemeColors) =>
     },
     headerTitle: {
       fontSize: 14,
-      fontWeight: "600",
+      fontFamily: fontFamily.quicksand.bold,
       letterSpacing: 0.4,
-      textTransform: "uppercase",
       color: colors.text,
-      fontFamily: fontFamily.oswald.semibold,
-    },
-    heroCard: {
-      alignItems: "center",
-      backgroundColor: colors.surface,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderRadius: 10,
-      paddingVertical: 20,
-      paddingHorizontal: 18,
-      marginBottom: 16,
     },
     paperCode: {
       alignSelf: "flex-start",
       fontSize: 10.5,
+      fontWeight: "700",
       letterSpacing: 0.4,
       color: colors.subtleText,
-      marginBottom: 12,
+      marginTop: -4,
     },
-    stampWrap: {
-      marginBottom: 14,
+    scoreHero: {
+      alignItems: "center",
+      borderRadius: 26,
+      paddingVertical: 22,
+      paddingHorizontal: 20,
     },
-    stamp: {
-      borderWidth: 3,
-      borderRadius: 6,
-      paddingHorizontal: 18,
-      paddingVertical: 6,
-      transform: [{ rotate: "-7deg" }],
-      opacity: 0.9,
-    },
-    stampText: {
-      fontSize: 19,
-      fontWeight: "600",
-      letterSpacing: 1.5,
+    scoreBand: {
+      fontSize: 12.5,
+      fontWeight: "800",
       textTransform: "uppercase",
-      fontFamily: fontFamily.oswald.semibold,
-    },
-    scoreRow: {
-      marginBottom: 16,
+      letterSpacing: 1,
     },
     scoreValue: {
-      fontSize: 44,
-      letterSpacing: -1,
-      fontFamily: fontFamily.kalam.bold,
+      fontSize: 42,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.text,
+      marginTop: 4,
     },
     scoreOutOf: {
-      fontSize: 20,
-      fontFamily: fontFamily.kalam.regular,
+      fontSize: 18,
       color: colors.subtleText,
+      fontFamily: fontFamily.quicksand.semibold,
     },
-    checklist: {
-      width: "100%",
-      flexDirection: "column",
-    },
-    checkRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderStyle: "dashed",
-    },
-    checkbox: {
-      width: 20,
-      height: 20,
-      borderRadius: 4,
-      borderWidth: 1.5,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.surface,
-    },
-    checkboxMark: {
+    scoreTitle: {
       fontSize: 13,
-      fontFamily: fontFamily.kalam.bold,
-    },
-    checkLabel: {
-      flex: 1,
-      fontSize: 13.5,
-      fontWeight: "600",
-      color: colors.text,
-    },
-    checkScore: {
-      fontSize: 16,
-      fontFamily: fontFamily.kalam.bold,
+      fontWeight: "700",
+      color: colors.subtleText,
+      marginTop: 4,
+      textAlign: "center",
     },
     marginNote: {
-      alignSelf: "stretch",
-      marginTop: 16,
-      paddingLeft: 12,
-      borderLeftWidth: 2,
-      fontSize: 14,
-      textAlign: "left",
-      fontFamily: fontFamily.kalam.regular,
-      transform: [{ rotate: "-0.5deg" }],
+      fontSize: 13,
+      fontWeight: "700",
+      textAlign: "center",
     },
-    tabRow: {
-      flexDirection: "row",
+    card: {
       backgroundColor: colors.surface,
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 8,
+      borderRadius: 24,
+      padding: 16,
+    },
+    cardTitle: {
+      fontSize: 14.5,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.text,
+      marginBottom: 10,
+    },
+    critBars: {
+      gap: 12,
+    },
+    critBarRow: {
+      gap: 5,
+    },
+    critBarHead: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+    },
+    critBarLabel: {
+      fontSize: 12,
+      fontWeight: "700",
+      color: colors.text,
+    },
+    critBarTrack: {
+      height: 9,
+      borderRadius: 999,
+      backgroundColor: colors.panel,
+      overflow: "hidden",
+    },
+    critBarFill: {
+      height: "100%",
+      borderRadius: 999,
+    },
+    pillTabs: {
+      flexDirection: "row",
+      backgroundColor: colors.panel,
+      borderRadius: 16,
       padding: 4,
-      marginBottom: 16,
       gap: 4,
     },
-    tabButton: {
+    pillTabButton: {
       flex: 1,
       paddingVertical: 10,
-      borderRadius: 6,
+      borderRadius: 12,
       alignItems: "center",
     },
-    tabButtonText: {
-      fontSize: 11.5,
-      fontWeight: "600",
-      letterSpacing: 0.4,
-      textTransform: "uppercase",
-      fontFamily: fontFamily.oswald.semibold,
+    pillTabButtonActive: {
+      backgroundColor: colors.surface,
+      shadowColor: "#000",
+      shadowOpacity: 0.08,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 3 },
+      elevation: 2,
+    },
+    pillTabText: {
+      fontSize: 12.5,
+      fontFamily: fontFamily.quicksand.bold,
     },
     viewToggleRow: {
       flexDirection: "row",
-      backgroundColor: colors.surface,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderRadius: 8,
+      backgroundColor: colors.panel,
+      borderRadius: 14,
       padding: 3,
-      marginBottom: 14,
+      marginBottom: 10,
       gap: 3,
     },
     viewToggleButton: {
       flex: 1,
       paddingVertical: 8,
-      borderRadius: 6,
+      borderRadius: 11,
       alignItems: "center",
     },
     viewToggleText: {
       fontSize: 11,
-      fontWeight: "600",
-      letterSpacing: 0.3,
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
-    feedbackCard: {
-      backgroundColor: colors.surface,
-      borderWidth: 1.5,
-      borderRadius: 10,
-      padding: 16,
-      marginBottom: 12,
+    groupWrap: {
+      marginBottom: 14,
     },
-    feedbackLabel: {
+    groupLabel: {
       fontSize: 11.5,
-      fontWeight: "600",
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.mintDeep,
       textTransform: "uppercase",
       letterSpacing: 0.4,
       marginBottom: 8,
-      fontFamily: fontFamily.oswald.semibold,
     },
-    feedbackText: {
-      fontSize: 15,
-      color: colors.text,
-      lineHeight: 22,
-      marginBottom: 4,
-      textAlign: "justify",
-    },
-    strengthRow: {
+    pointCard: {
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 8,
-      marginBottom: 6,
+      gap: 10,
+      borderRadius: 16,
+      padding: 12,
+      marginBottom: 8,
     },
-    strengthIcon: {
-      marginTop: 3,
-    },
-    strengthText: {
-      flex: 1,
+    pointIcon: {
       fontSize: 15,
+      marginTop: 1,
+    },
+    pointText: {
+      flex: 1,
+      fontSize: 13.5,
+      lineHeight: 20,
+      fontWeight: "600",
+    },
+    detailListCard: {
+      backgroundColor: colors.dangerBg,
+      borderRadius: 16,
+      padding: 12,
+    },
+    feedbackCard: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 20,
+      padding: 16,
+    },
+    feedbackLabel: {
+      fontSize: 12.5,
+      fontFamily: fontFamily.quicksand.bold,
+      textTransform: "uppercase",
+      letterSpacing: 0.4,
+    },
+    feedbackText: {
+      fontSize: 14.5,
       color: colors.text,
       lineHeight: 22,
+      textAlign: "justify",
     },
     essayToggleRow: {
       flexDirection: "row",
@@ -765,31 +745,21 @@ const createStyles = (colors: ThemeColors) =>
       fontStyle: "italic",
     },
     section: {
-      marginTop: 8,
-      marginBottom: 12,
+      gap: 4,
     },
     sectionTitle: {
       fontSize: 13,
-      fontWeight: "600",
+      fontFamily: fontFamily.quicksand.bold,
       color: colors.text,
-      marginBottom: 10,
-      fontFamily: fontFamily.oswald.semibold,
-    },
-    ideaCard: {
-      backgroundColor: colors.surface,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderRadius: 10,
-      padding: 14,
-      marginBottom: 10,
+      marginBottom: 6,
     },
     stepRow: {
       flexDirection: "row",
       alignItems: "flex-start",
       backgroundColor: colors.surface,
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 10,
+      borderRadius: 18,
       padding: 14,
       marginBottom: 10,
       gap: 12,
@@ -805,19 +775,13 @@ const createStyles = (colors: ThemeColors) =>
     stepBadgeText: {
       fontSize: 12,
       fontWeight: "700",
-      color: colors.surface,
+      color: "#fff",
     },
     stepText: {
       flex: 1,
-      fontSize: 15,
+      fontSize: 14.5,
       color: colors.text,
-      lineHeight: 22,
-    },
-    ideaUsage: {
-      fontSize: 12,
-      color: colors.subtleText,
-      marginTop: 4,
-      fontStyle: "italic",
+      lineHeight: 21,
     },
     vocabPillRow: {
       flexDirection: "row",
@@ -829,17 +793,18 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: "center",
       gap: 6,
       backgroundColor: colors.surface,
-      borderWidth: 1.5,
+      borderWidth: 1,
+      borderColor: colors.border,
       borderRadius: 999,
       paddingHorizontal: 13,
       paddingVertical: 9,
     },
     vocabOld: {
-      fontSize: 13.5,
+      fontSize: 13,
       textDecorationLine: "line-through",
     },
     vocabNew: {
-      fontSize: 14.5,
+      fontSize: 14,
       fontWeight: "800",
     },
   }));

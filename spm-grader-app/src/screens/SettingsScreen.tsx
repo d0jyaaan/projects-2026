@@ -3,7 +3,7 @@ import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Alert } from "r
 import { StatusBar } from "expo-status-bar";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { addHistoryItem } from "../../services/historyStorage";
 import { sampleQuestionText, sampleEssayText, sampleResult, buildSampleHistoryItem } from "../sampleData";
@@ -37,6 +37,9 @@ export default function SettingsScreen() {
         <Text style={styles.subtitle}>A couple of things you can tune.</Text>
 
         <View style={styles.row}>
+          <View style={[styles.setIcon, { backgroundColor: colors.lavBg }]}>
+            <Text style={styles.setIconEmoji}>🌙</Text>
+          </View>
           <View style={styles.rowTextGroup}>
             <Text style={styles.rowLabel}>Dark mode</Text>
             <Text style={styles.rowSubtext}>Easier on the eyes at night.</Text>
@@ -50,7 +53,7 @@ export default function SettingsScreen() {
             accessibilityState={{ checked: isDark }}
           >
             {isDark ? (
-              <View style={[styles.switchTrack, { backgroundColor: colors.accentText }]}>
+              <View style={[styles.switchTrack, { backgroundColor: colors.heroRing }]}>
                 <View style={[styles.switchThumb, styles.switchThumbOn]} />
               </View>
             ) : (
@@ -68,21 +71,27 @@ export default function SettingsScreen() {
           </Text>
 
           <TouchableOpacity
-            style={[styles.devButton, { borderColor: colors.border }]}
+            style={styles.devButton}
             onPress={handlePreviewSample}
             activeOpacity={0.85}
           >
-            <Text style={[styles.devButtonText, { color: colors.text }]}>
+            <View style={[styles.setIcon, { backgroundColor: colors.mintBg }]}>
+              <Text style={styles.setIconEmoji}>👁️</Text>
+            </View>
+            <Text style={styles.devButtonText}>
               Preview sample result
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.devButton, { borderColor: colors.border }]}
+            style={styles.devButton}
             onPress={handleAddSampleToHistory}
             activeOpacity={0.85}
           >
-            <Text style={[styles.devButtonText, { color: colors.text }]}>
+            <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
+              <Text style={styles.setIconEmoji}>📦</Text>
+            </View>
+            <Text style={styles.devButtonText}>
               Add sample to History
             </Text>
           </TouchableOpacity>
@@ -92,7 +101,7 @@ export default function SettingsScreen() {
   );
 }
 
-const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
+const createStyles = (colors: ThemeColors) =>
   StyleSheet.create(withFontFamily({
     safeArea: {
       flex: 1,
@@ -103,20 +112,18 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     },
     eyebrow: {
       fontSize: 12,
-      fontWeight: "600",
+      fontWeight: "700",
       letterSpacing: 0.6,
       textTransform: "uppercase",
-      color: colors.accentText,
+      color: colors.heroRing,
       marginBottom: 6,
-      fontFamily: fontFamily.oswald.semibold,
     },
     title: {
-      fontSize: 28,
-      fontWeight: "800",
+      fontSize: 26,
+      fontFamily: fontFamily.quicksand.bold,
       color: colors.text,
       marginBottom: 8,
       letterSpacing: -0.3,
-      fontFamily: fontFamily.oswald.semibold,
     },
     subtitle: {
       fontSize: 14,
@@ -126,59 +133,70 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     row: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
+      gap: 12,
       backgroundColor: colors.surface,
-      borderRadius: 8,
-      padding: 16,
-      borderWidth: 1.5,
+      borderRadius: 18,
+      padding: 14,
+      borderWidth: 1,
       borderColor: colors.border,
+    },
+    setIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+    },
+    setIconEmoji: {
+      fontSize: 15,
     },
     rowTextGroup: {
       flex: 1,
       marginRight: 12,
     },
     rowLabel: {
-      fontSize: 15,
-      fontWeight: "600",
+      fontSize: 14.5,
+      fontFamily: fontFamily.quicksand.bold,
       color: colors.text,
     },
     rowSubtext: {
-      fontSize: 12.5,
+      fontSize: 12,
       color: colors.subtleText,
       marginTop: 2,
     },
     devSection: {
       marginTop: 24,
+      gap: 10,
     },
     devLabel: {
       fontSize: 12,
-      fontWeight: "600",
+      fontWeight: "700",
       letterSpacing: 0.6,
       textTransform: "uppercase",
       color: colors.subtleText,
       marginBottom: 4,
-      fontFamily: fontFamily.oswald.semibold,
     },
     devSubtext: {
       fontSize: 12.5,
       color: colors.subtleText,
-      marginBottom: 12,
+      marginBottom: 2,
     },
     devButton: {
-      backgroundColor: colors.surface,
-      borderRadius: 8,
-      borderWidth: 1.5,
-      borderStyle: "dashed",
-      paddingVertical: 12,
+      flexDirection: "row",
       alignItems: "center",
-      marginBottom: 10,
+      gap: 12,
+      backgroundColor: colors.surface,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
     },
     devButtonText: {
-      fontSize: 12.5,
-      fontWeight: "600",
-      letterSpacing: 0.4,
-      textTransform: "uppercase",
-      fontFamily: fontFamily.oswald.semibold,
+      fontSize: 13,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.text,
     },
     switchTrack: {
       width: 46,

@@ -162,8 +162,8 @@ export default function GradeEssayScreen() {
                 key={i}
                 style={[
                   styles.progressStep,
-                  done && { backgroundColor: colors.accentText },
-                  isCurrent && { backgroundColor: colors.gold },
+                  done && { backgroundColor: colors.heroRing },
+                  isCurrent && { backgroundColor: colors.butterRing },
                 ]}
               />
             );
@@ -185,8 +185,8 @@ export default function GradeEssayScreen() {
             accessibilityRole="button"
             accessibilityLabel={`${summary.title}, ${summary.sub}. ${copy.pickerHint}`}
           >
-            <View style={[styles.summaryBadge, { backgroundColor: `${colors.accentText}22` }]}>
-              <Text style={[styles.summaryBadgeText, { color: colors.accentText }]}>{summary.code}</Text>
+            <View style={[styles.summaryBadge, { backgroundColor: colors.lavBg }]}>
+              <Text style={[styles.summaryBadgeText, { color: colors.lavDeep }]}>{summary.code}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.summaryTitle}>{summary.title}</Text>
@@ -205,8 +205,8 @@ export default function GradeEssayScreen() {
             hitSlop={10}
             accessibilityRole="button"
           >
-            <Feather name="chevron-up" size={14} color={colors.accentText} />
-            <Text style={[styles.collapseLinkText, { color: colors.accentText }]}>
+            <Feather name="chevron-up" size={14} color={colors.heroRing} />
+            <Text style={[styles.collapseLinkText, { color: colors.heroRing }]}>
               {subject === "bm" ? "Kecilkan" : "Collapse"}
             </Text>
           </TouchableOpacity>
@@ -250,10 +250,10 @@ export default function GradeEssayScreen() {
             <Animated.View
               style={[
                 styles.submitShadowWrap,
-                { shadowColor: colors.accentText, opacity: isGrading ? 0.7 : 1, transform: [{ scale: submitScale }] },
+                { shadowColor: colors.heroRing, opacity: isGrading ? 0.7 : 1, transform: [{ scale: submitScale }] },
               ]}
             >
-              <View style={[styles.submitButton, { backgroundColor: colors.accentText }]}>
+              <View style={[styles.submitButton, { backgroundColor: colors.heroRing }]}>
                 <Animated.View
                   pointerEvents="none"
                   style={[
@@ -299,7 +299,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       color: colors.text,
       marginBottom: 8,
       letterSpacing: -0.3,
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     subtitle: {
       fontSize: 14,
@@ -322,15 +322,15 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       alignItems: "center",
       gap: 10,
       backgroundColor: colors.surface,
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 8,
+      borderRadius: 18,
       padding: 14,
     },
     summaryBadge: {
       width: 34,
       height: 34,
-      borderRadius: 8,
+      borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -338,7 +338,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       fontSize: 11,
       fontWeight: "600",
       letterSpacing: 0.2,
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     summaryTitle: {
       fontSize: 13.5,
@@ -377,7 +377,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       marginTop: 10,
     },
     submitShadowWrap: {
-      borderRadius: 8,
+      borderRadius: 18,
       marginTop: 6,
       shadowOpacity: 1,
       shadowRadius: 14,
@@ -386,7 +386,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     },
     submitButton: {
       paddingVertical: 16,
-      borderRadius: 8,
+      borderRadius: 18,
       alignItems: "center",
       marginTop: 6,
       overflow: "hidden",
@@ -396,7 +396,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       fontWeight: "600",
       letterSpacing: 0.8,
       textTransform: "uppercase",
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     splashCircle: {
       position: "absolute",

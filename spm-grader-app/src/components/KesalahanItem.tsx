@@ -65,14 +65,14 @@ const createStyles = (colors: ThemeColors) =>
       flexShrink: 1,
       fontSize: 15,
       fontWeight: "600",
-      color: colors.danger,
+      color: colors.dangerRing,
       textDecorationLine: "line-through",
     },
     correct: {
       flexShrink: 1,
       fontSize: 15,
       fontWeight: "700",
-      color: colors.success,
+      color: colors.mintRing,
     },
     chevron: {
       marginLeft: "auto",

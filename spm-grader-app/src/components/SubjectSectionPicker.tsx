@@ -99,8 +99,8 @@ export default function SubjectSectionPicker({
               <PressScale
                 style={[
                   styles.subjectCard,
-                  { borderColor: active ? colors.accentText : colors.border },
-                  active && { borderWidth: 2, backgroundColor: colors.chipBg },
+                  { borderColor: active ? colors.heroRing : colors.border },
+                  active && { borderWidth: 2, backgroundColor: colors.panel },
                 ]}
                 onPress={() => onSubjectChange(s)}
                 accessibilityRole="radio"
@@ -124,16 +124,16 @@ export default function SubjectSectionPicker({
             key={opt.value}
             style={[
               styles.sectionCard,
-              { borderColor: active ? colors.accentText : colors.border },
-              active && { borderWidth: 2, backgroundColor: colors.chipBg },
+              { borderColor: active ? colors.heroRing : colors.border },
+              active && { borderWidth: 2, backgroundColor: colors.panel },
             ]}
             onPress={() => onSectionChange(opt.value)}
             accessibilityRole="radio"
             accessibilityLabel={opt.desc ? `${opt.label}: ${opt.desc}` : opt.label}
             accessibilityState={{ selected: active }}
           >
-            <View style={[styles.radio, { borderColor: active ? colors.accentText : colors.border }]}>
-              {active && <View style={[styles.radioDot, { backgroundColor: colors.accentText }]} />}
+            <View style={[styles.radio, { borderColor: active ? colors.heroRing : colors.border }]}>
+              {active && <View style={[styles.radioDot, { backgroundColor: colors.heroRing }]} />}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.sectionName}>
@@ -142,8 +142,8 @@ export default function SubjectSectionPicker({
               </Text>
             </View>
             {opt.draft && (
-              <View style={[styles.draftTag, { backgroundColor: colors.goldTint }]}>
-                <Text style={[styles.draftTagText, { color: colors.gold }]}>Draf</Text>
+              <View style={[styles.draftTag, { backgroundColor: colors.butterBg }]}>
+                <Text style={[styles.draftTagText, { color: colors.butterRing }]}>Draf</Text>
               </View>
             )}
           </PressScale>
@@ -165,7 +165,7 @@ const createStyles = (colors: ThemeColors) =>
       textTransform: "uppercase",
       color: colors.subtleText,
       marginBottom: 8,
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     subjectRow: {
       flexDirection: "row",
@@ -178,7 +178,7 @@ const createStyles = (colors: ThemeColors) =>
     subjectCard: {
       width: "100%",
       borderWidth: 1.5,
-      borderRadius: 8,
+      borderRadius: 16,
       padding: 12,
       backgroundColor: colors.surface,
     },

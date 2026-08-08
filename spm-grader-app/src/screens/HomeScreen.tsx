@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Animated } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Animated, Modal } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Svg, { Circle } from "react-native-svg";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory } from "../../services/historyStorage";
@@ -12,29 +14,42 @@ import { withFontFamily, fontFamily } from "../theme/typography";
 import ScoreLineChart from "../components/ScoreLineChart";
 import BandPieChart from "../components/BandPieChart";
 import HistoryCalendar from "../components/HistoryCalendar";
+import { essayTitle } from "../utils/text";
 import {
   TimeRange,
   TIME_RANGE_LABELS,
+  CriteriaKey,
+  CRITERIA_LABELS,
   filterHistory,
   buildChartPoints,
   countByBand,
   groupByDay,
   computeStreak,
   filterBySubject,
+  criteriaPercent,
+  personalBest,
+  weakestCriterion,
 } from "../utils/historyStats";
 import { Subject } from "../types";
 import useReducedMotion from "../hooks/useReducedMotion";
 
 const TIME_RANGES: TimeRange[] = ["7d", "30d", "90d", "all"];
 const RANGE_LABELS_EN: Record<TimeRange, string> = { "7d": "7D", "30d": "30D", "90d": "90D", all: "All" };
+const CRITERIA_ORDER: CriteriaKey[] = ["keseluruhan", "isi_kandungan", "bahasa", "gaya_penulisan", "format_struktur"];
+
+// Persisted "last seen streak" value, following historyStorage.ts's
+// `spm-grader:` key prefix convention -- lets the streak celebration
+// overlay auto-fire only the first time a streak increases, not on
+// every screen focus.
+const LAST_SEEN_STREAK_KEY = "spm-grader:lastSeenStreak";
 
 const SUBJECT_LABELS: Record<Subject, string> = { bm: "Bahasa Melayu", english: "English" };
 // English first, matching the app-wide English-first ordering.
 const SUBJECT_ORDER: Subject[] = ["english", "bm"];
 
-const PERF_COPY: Record<Subject, { trendTitle: string; pieTitle: string; latestPrefix: string }> = {
-  bm: { trendTitle: "Trend Markah", pieTitle: "Taburan Prestasi", latestPrefix: "Markah terkini —" },
-  english: { trendTitle: "Score Trend", pieTitle: "Performance Breakdown", latestPrefix: "Latest score —" },
+const PERF_COPY: Record<Subject, { trendTitle: string; pieTitle: string }> = {
+  bm: { trendTitle: "Trend Markah", pieTitle: "Taburan Prestasi" },
+  english: { trendTitle: "Score Trend", pieTitle: "Performance Breakdown" },
 };
 
 const LOCALE: Record<Subject, string> = { bm: "ms-MY", english: "en-GB" };
@@ -46,29 +61,50 @@ const LOCALE: Record<Subject, string> = { bm: "ms-MY", english: "en-GB" };
 const HOME_COPY: Record<
   Subject,
   {
+    greetSub: string;
+    greetName: string;
     heroLabel: string;
-    goalLabel: (milestone: number) => string;
-    streakUnit: string;
+    heroTitle: (count: number, milestone: number) => string;
+    streakChip: (streak: number) => string;
+    streakHint: string;
+    ringDone: string;
     senaraiLinkText: string;
     senaraiLinkCount: (n: number) => string;
     calendarTitle: string;
+    celebTitle: string;
+    celebBody: (streak: number) => string;
+    celebContinue: string;
   }
 > = {
   bm: {
-    heroLabel: "Esei disemak",
-    goalLabel: (milestone) => `Sasaran seterusnya: ${milestone} esei`,
-    streakUnit: "hari",
+    greetSub: "Selamat kembali",
+    greetName: "Hai, Pelajar",
+    heroLabel: "Sasaran esei",
+    heroTitle: (count, milestone) => `${count} drpd ${milestone} esei`,
+    streakChip: (streak) => `🔥 ${streak} hari berturut-turut`,
+    streakHint: "Ketik untuk lihat pencapaian streak →",
+    ringDone: "selesai",
     senaraiLinkText: "Lihat semua esei",
     senaraiLinkCount: (n) => `${n} rekod`,
     calendarTitle: "Kalendar",
+    celebTitle: "Berturut-turut!",
+    celebBody: (streak) => `Anda telah menilai esei ${streak} hari berturut-turut. Teruskan!`,
+    celebContinue: "Teruskan",
   },
   english: {
-    heroLabel: "Essays graded",
-    goalLabel: (milestone) => `Next goal: ${milestone} essays`,
-    streakUnit: "days",
+    greetSub: "Welcome back",
+    greetName: "Hi there",
+    heroLabel: "Essay goal",
+    heroTitle: (count, milestone) => `${count} of ${milestone} essays`,
+    streakChip: (streak) => `🔥 ${streak} day streak`,
+    streakHint: "Tap to see your streak →",
+    ringDone: "done",
     senaraiLinkText: "View all essays",
     senaraiLinkCount: (n) => `${n} record${n === 1 ? "" : "s"}`,
     calendarTitle: "Calendar",
+    celebTitle: "Day Streak!",
+    celebBody: (streak) => `You've graded an essay ${streak} days in a row. Keep it up!`,
+    celebContinue: "Continue",
   },
 };
 
@@ -79,9 +115,73 @@ const SUBTITLE = {
     count === 0 ? "No essays graded yet." : `${count} essays graded · since ${since}`,
 };
 
+const STAT_COPY: Record<
+  Subject,
+  {
+    avgLabel: string;
+    avgDelta: (d: number) => string;
+    avgFlat: string;
+    avgEmpty: string;
+    bestLabel: string;
+    bestEmpty: string;
+    weakLabel: string;
+    weakSub: (p: number) => string;
+    weakEmpty: string;
+    upLabel: string;
+    upSub: string;
+    upEmpty: string;
+  }
+> = {
+  bm: {
+    avgLabel: "Skor Purata",
+    avgDelta: (d) => `${d >= 0 ? "↑" : "↓"} ${Math.abs(d)}% berbanding sebelumnya`,
+    avgFlat: "Purata keseluruhan",
+    avgEmpty: "Belum ada data",
+    bestLabel: "Skor Tertinggi",
+    bestEmpty: "Belum ada data",
+    weakLabel: "Bidang Terlemah",
+    weakSub: (p) => `purata ${p}% · fokus di sini`,
+    weakEmpty: "Belum ada data",
+    upLabel: "Peningkatan",
+    upSub: "sejak esei pertama",
+    upEmpty: "Belum ada data",
+  },
+  english: {
+    avgLabel: "Average Score",
+    avgDelta: (d) => `${d >= 0 ? "↑" : "↓"} ${Math.abs(d)}% vs earlier essays`,
+    avgFlat: "Overall average",
+    avgEmpty: "No data yet",
+    bestLabel: "Highest Score",
+    bestEmpty: "No data yet",
+    weakLabel: "Weakest Area",
+    weakSub: (p) => `avg ${p}% · focus here`,
+    weakEmpty: "No data yet",
+    upLabel: "Improvement",
+    upSub: "since your first essay",
+    upEmpty: "No data yet",
+  },
+};
+
+/** Per-criterion accent color for the Trend Markah tabs/chart, following
+ * the mapping set out in the design spec. */
+function criteriaColor(key: CriteriaKey, colors: ThemeColors): string {
+  switch (key) {
+    case "keseluruhan":
+      return colors.skyRing;
+    case "isi_kandungan":
+      return colors.pinkRing;
+    case "bahasa":
+      return colors.lavRing;
+    case "gaya_penulisan":
+      return colors.mintRing;
+    case "format_struktur":
+      return colors.butterRing;
+  }
+}
+
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const RING_SIZE = 64;
-const RING_STROKE = 7;
+const RING_SIZE = 76;
+const RING_STROKE = 8;
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
@@ -97,6 +197,7 @@ export default function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [range, setRange] = useState<TimeRange>("30d");
+  const [trendCriteria, setTrendCriteria] = useState<CriteriaKey>("keseluruhan");
 
   // The trend/donut/calendar cards scope to whichever folder tab is
   // active; the hero ring, goal, subtitle, and streak stay combined
@@ -111,13 +212,43 @@ export default function HomeScreen() {
 
   const perfItems = useMemo(() => filterBySubject(items, perfSubject), [items, perfSubject]);
   const rangedItems = useMemo(() => filterHistory(perfItems, range, "Semua"), [perfItems, range]);
-  const chartPoints = useMemo(() => buildChartPoints(rangedItems, "keseluruhan"), [rangedItems]);
+  const chartPoints = useMemo(() => buildChartPoints(rangedItems, trendCriteria), [rangedItems, trendCriteria]);
   const bandCounts = useMemo(() => countByBand(perfItems), [perfItems]);
   const itemsByDay = useMemo(() => groupByDay(perfItems), [perfItems]);
 
   const latestPoint = chartPoints.length > 0 ? chartPoints[chartPoints.length - 1] : null;
   const trendDelta =
     chartPoints.length > 1 ? Math.round(chartPoints[chartPoints.length - 1].percent - chartPoints[0].percent) : null;
+
+  // Chronological (oldest-first) view of every item for this subject --
+  // used by the Peningkatan stat, which is a stable app-wide summary
+  // independent of whatever range/criteria the trend chart is showing.
+  const chronoAll = useMemo(
+    () => [...perfItems].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+    [perfItems]
+  );
+
+  const avgPercent = useMemo(
+    () =>
+      perfItems.length > 0
+        ? Math.round(perfItems.reduce((sum, item) => sum + criteriaPercent(item, "keseluruhan"), 0) / perfItems.length)
+        : null,
+    [perfItems]
+  );
+
+  const avgTrendDelta = useMemo(() => {
+    if (chronoAll.length < 4) return null;
+    const mid = Math.floor(chronoAll.length / 2);
+    const avg = (arr: HistoryItem[]) => arr.reduce((sum, item) => sum + criteriaPercent(item, "keseluruhan"), 0) / arr.length;
+    return Math.round(avg(chronoAll.slice(mid)) - avg(chronoAll.slice(0, mid)));
+  }, [chronoAll]);
+
+  const best = useMemo(() => personalBest(perfItems), [perfItems]);
+  const weakest = useMemo(() => weakestCriterion(perfItems), [perfItems]);
+  const overallDelta =
+    chronoAll.length >= 2
+      ? Math.round(criteriaPercent(chronoAll[chronoAll.length - 1], "keseluruhan") - criteriaPercent(chronoAll[0], "keseluruhan"))
+      : null;
 
   const overallSince = useMemo(() => {
     if (items.length === 0) return null;
@@ -160,26 +291,63 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items.length, reduceMotion]);
 
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  // Streak celebration: auto-shows once the first time `streak` exceeds
+  // whatever was last persisted as "seen" -- the hero card stays tappable
+  // at any time to reopen it on demand, independent of this check.
+  const [celebVisible, setCelebVisible] = useState(false);
+  useEffect(() => {
+    if (items.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      const raw = await AsyncStorage.getItem(LAST_SEEN_STREAK_KEY);
+      const lastSeen = raw ? parseInt(raw, 10) || 0 : 0;
+      if (!cancelled && streak > lastSeen && streak > 0) {
+        setCelebVisible(true);
+        await AsyncStorage.setItem(LAST_SEEN_STREAK_KEY, String(streak));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [streak, items.length]);
+
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const homeCopy = HOME_COPY[perfSubject];
+  const statCopy = STAT_COPY[perfSubject];
+  const ringPercent = milestone > 0 ? Math.round((displayCount / milestone) * 100) : 0;
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.folderTabs}>
+        <View style={styles.topbar}>
+          <View style={styles.who}>
+            <LinearGradient colors={[colors.heroA, colors.heroB]} style={styles.avatar}>
+              <Text style={styles.avatarText}>AZ</Text>
+            </LinearGradient>
+            <View>
+              <Text style={styles.greetSub}>{homeCopy.greetSub}</Text>
+              <Text style={styles.greetName}>{homeCopy.greetName}</Text>
+            </View>
+          </View>
+          <View style={styles.bell} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Feather name="bell" size={17} color={colors.subtleText} />
+          </View>
+        </View>
+
+        <View style={styles.subjectPill}>
           {SUBJECT_ORDER.map((s) => {
             const active = perfSubject === s;
             return (
               <TouchableOpacity
                 key={s}
-                style={[styles.folderTab, active && { backgroundColor: colors.goldTint, borderColor: colors.gold }]}
+                style={[styles.subjectPillButton, active && { backgroundColor: colors.heroRing }]}
                 onPress={() => setPerfSubject(s)}
                 activeOpacity={0.85}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
               >
-                <Text style={[styles.folderTabText, { color: active ? colors.gold : colors.subtleText }]}>
+                <Text style={[styles.subjectPillText, { color: active ? colors.surface : colors.subtleText }]}>
                   {SUBJECT_LABELS[s]}
                 </Text>
               </TouchableOpacity>
@@ -187,50 +355,155 @@ export default function HomeScreen() {
           })}
         </View>
 
-        <View style={styles.folderHeader}>
-          <Text style={styles.title}>{SUBJECT_LABELS[perfSubject]}</Text>
-          <Text style={styles.subtitle}>{SUBTITLE[perfSubject](items.length, overallSince)}</Text>
+        <Text style={styles.subtitle}>{SUBTITLE[perfSubject](items.length, overallSince)}</Text>
+
+        <View style={styles.heroWrap}>
+          <TouchableOpacity
+            activeOpacity={0.92}
+            onPress={() => setCelebVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`${homeCopy.streakChip(streak)}. ${homeCopy.streakHint}`}
+          >
+            <LinearGradient colors={[colors.heroA, colors.heroB]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+              <View style={styles.heroCopy}>
+                <Text style={styles.heroLabel}>{homeCopy.heroLabel}</Text>
+                <Text style={styles.heroTitle}>{homeCopy.heroTitle(displayCount, milestone)}</Text>
+                <View style={styles.streakChip}>
+                  <Text style={styles.streakChipText}>{homeCopy.streakChip(streak)}</Text>
+                </View>
+                <Text style={styles.streakHint}>{homeCopy.streakHint}</Text>
+              </View>
+
+              <View style={styles.ringWrap}>
+                <Svg width={RING_SIZE} height={RING_SIZE}>
+                  <Circle
+                    cx={RING_SIZE / 2}
+                    cy={RING_SIZE / 2}
+                    r={RING_RADIUS}
+                    stroke={isDark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.5)"}
+                    strokeWidth={RING_STROKE}
+                    fill="none"
+                  />
+                  <AnimatedCircle
+                    cx={RING_SIZE / 2}
+                    cy={RING_SIZE / 2}
+                    r={RING_RADIUS}
+                    stroke={colors.heroRing}
+                    strokeWidth={RING_STROKE}
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeDasharray={RING_CIRCUMFERENCE}
+                    strokeDashoffset={ringAnim}
+                    rotation={-90}
+                    origin={`${RING_SIZE / 2}, ${RING_SIZE / 2}`}
+                  />
+                </Svg>
+                <View style={styles.ringCenter}>
+                  <Text style={styles.ringNum}>{ringPercent}%</Text>
+                  <Text style={styles.ringSub}>{homeCopy.ringDone}</Text>
+                </View>
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          {celebVisible && (
+            <StreakCelebrationOverlay
+              streak={streak}
+              copy={homeCopy}
+              reduceMotion={reduceMotion}
+              onClose={() => setCelebVisible(false)}
+            />
+          )}
         </View>
 
-        <View style={styles.hero}>
-          <View style={styles.heroRing}>
-            <Svg width={RING_SIZE} height={RING_SIZE}>
-              <Circle
-                cx={RING_SIZE / 2}
-                cy={RING_SIZE / 2}
-                r={RING_RADIUS}
-                stroke={colors.border}
-                strokeWidth={RING_STROKE}
-                fill="none"
-              />
-              <AnimatedCircle
-                cx={RING_SIZE / 2}
-                cy={RING_SIZE / 2}
-                r={RING_RADIUS}
-                stroke={colors.accentText}
-                strokeWidth={RING_STROKE}
-                fill="none"
-                strokeLinecap="round"
-                strokeDasharray={RING_CIRCUMFERENCE}
-                strokeDashoffset={ringAnim}
-                rotation={-90}
-                origin={`${RING_SIZE / 2}, ${RING_SIZE / 2}`}
-              />
-            </Svg>
-            <View style={styles.heroRingCenter}>
-              <Text style={styles.heroCount}>{displayCount}</Text>
+        <View style={styles.statGrid}>
+          <View style={[styles.statCard, { backgroundColor: colors.mintBg }]}>
+            <View style={styles.statHead}>
+              <Text style={[styles.statName, { color: colors.mintDeep }]}>{statCopy.avgLabel}</Text>
+              <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
+                <Feather name="trending-up" size={13} color={colors.mintDeep} />
+              </View>
             </View>
+            {avgPercent !== null ? (
+              <>
+                <Text style={styles.statValue}>
+                  {avgPercent}
+                  <Text style={styles.statUnit}>%</Text>
+                </Text>
+                <Text
+                  style={[
+                    styles.statDelta,
+                    { color: avgTrendDelta !== null ? (avgTrendDelta >= 0 ? colors.mintDeep : colors.dangerDeep) : colors.subtleText },
+                  ]}
+                >
+                  {avgTrendDelta !== null ? statCopy.avgDelta(avgTrendDelta) : statCopy.avgFlat}
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.statEmpty}>{statCopy.avgEmpty}</Text>
+            )}
           </View>
 
-          <View style={styles.heroBody}>
-            <Text style={styles.heroLabel}>{homeCopy.heroLabel}</Text>
-            <Text style={styles.heroGoal}>{homeCopy.goalLabel(milestone)}</Text>
+          <View style={[styles.statCard, { backgroundColor: colors.butterBg }]}>
+            <View style={styles.statHead}>
+              <Text style={[styles.statName, { color: colors.butterDeep }]}>{statCopy.bestLabel}</Text>
+              <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
+                <Feather name="award" size={13} color={colors.butterDeep} />
+              </View>
+            </View>
+            {best ? (
+              <>
+                <Text style={styles.statValue}>
+                  {Math.round(best.percent)}
+                  <Text style={styles.statUnit}>%</Text>
+                </Text>
+                <Text style={styles.statSub} numberOfLines={1}>
+                  {essayTitle(best.item)}
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.statEmpty}>{statCopy.bestEmpty}</Text>
+            )}
           </View>
 
-          <View style={styles.streakStat}>
-            <Ionicons name="flame-outline" size={22} color={colors.gold} />
-            <Text style={styles.streakCount}>{streak}</Text>
-            <Text style={styles.streakUnit}>{homeCopy.streakUnit}</Text>
+          <View style={[styles.statCard, { backgroundColor: colors.dangerBg }]}>
+            <View style={styles.statHead}>
+              <Text style={[styles.statName, { color: colors.dangerDeep }]}>{statCopy.weakLabel}</Text>
+              <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
+                <Feather name="alert-circle" size={13} color={colors.dangerDeep} />
+              </View>
+            </View>
+            {weakest ? (
+              <>
+                <Text style={styles.statValue} numberOfLines={1}>
+                  {CRITERIA_LABELS[weakest.criteria]}
+                </Text>
+                <Text style={styles.statSub}>{statCopy.weakSub(Math.round(weakest.avgPercent))}</Text>
+              </>
+            ) : (
+              <Text style={styles.statEmpty}>{statCopy.weakEmpty}</Text>
+            )}
+          </View>
+
+          <View style={[styles.statCard, { backgroundColor: colors.lavBg }]}>
+            <View style={styles.statHead}>
+              <Text style={[styles.statName, { color: colors.lavDeep }]}>{statCopy.upLabel}</Text>
+              <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
+                <Feather name="bar-chart-2" size={13} color={colors.lavDeep} />
+              </View>
+            </View>
+            {overallDelta !== null ? (
+              <>
+                <Text style={styles.statValue}>
+                  {overallDelta >= 0 ? "+" : ""}
+                  {overallDelta}
+                  <Text style={styles.statUnit}>%</Text>
+                </Text>
+                <Text style={styles.statSub}>{statCopy.upSub}</Text>
+              </>
+            ) : (
+              <Text style={styles.statEmpty}>{statCopy.upEmpty}</Text>
+            )}
           </View>
         </View>
 
@@ -241,7 +514,7 @@ export default function HomeScreen() {
               {TIME_RANGES.map((r) => (
                 <TouchableOpacity
                   key={r}
-                  style={[styles.rangeChip, range === r && { backgroundColor: colors.accentText }]}
+                  style={[styles.rangeChip, range === r && { backgroundColor: colors.skyRing }]}
                   onPress={() => setRange(r)}
                   activeOpacity={0.85}
                   accessibilityRole="tab"
@@ -255,34 +528,52 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          <ScoreLineChart points={chartPoints} subject={perfSubject} />
+          <View style={styles.critTabsRow}>
+            {CRITERIA_ORDER.map((key) => {
+              const active = trendCriteria === key;
+              const color = criteriaColor(key, colors);
+              return (
+                <TouchableOpacity
+                  key={key}
+                  style={[styles.critTab, active && { backgroundColor: color }]}
+                  onPress={() => setTrendCriteria(key)}
+                  activeOpacity={0.85}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                >
+                  <View style={[styles.critTabDot, { backgroundColor: active ? colors.surface : color }]} />
+                  <Text style={[styles.critTabText, { color: active ? colors.surface : colors.subtleText }]}>
+                    {CRITERIA_LABELS[key]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <ScoreLineChart points={chartPoints} subject={perfSubject} lineColor={criteriaColor(trendCriteria, colors)} />
 
           {latestPoint && (
             <View style={styles.trendLatestRow}>
               <Text style={styles.trendLatest}>
-                {PERF_COPY[perfSubject].latestPrefix}{" "}
-                <Text style={styles.trendLatestValue}>
-                  {latestPoint.item.result.pemarkahan.markah_akhir}/{latestPoint.item.result.pemarkahan.markah_penuh}
-                </Text>{" "}
-                ·{" "}
+                {Math.round(latestPoint.percent)}% {perfSubject === "bm" ? "terkini" : "latest"} ·{" "}
                 {latestPoint.date.toLocaleDateString(LOCALE[perfSubject], { day: "numeric", month: "short" })}
               </Text>
               {trendDelta !== null && (
                 <View
                   style={[
                     styles.trendDeltaBadge,
-                    { backgroundColor: trendDelta >= 0 ? `${colors.accentText}22` : `${colors.danger}1a` },
+                    { backgroundColor: trendDelta >= 0 ? colors.mintBg : colors.dangerBg },
                   ]}
                 >
                   <Feather
                     name={trendDelta >= 0 ? "arrow-up" : "arrow-down"}
                     size={10}
-                    color={trendDelta >= 0 ? colors.accentText : colors.danger}
+                    color={trendDelta >= 0 ? colors.mintDeep : colors.dangerDeep}
                   />
                   <Text
                     style={[
                       styles.trendDeltaText,
-                      { color: trendDelta >= 0 ? colors.accentText : colors.danger },
+                      { color: trendDelta >= 0 ? colors.mintDeep : colors.dangerDeep },
                     ]}
                   >
                     {Math.abs(trendDelta)}%
@@ -314,7 +605,7 @@ export default function HomeScreen() {
           accessibilityLabel={`${homeCopy.senaraiLinkText}, ${homeCopy.senaraiLinkCount(items.length)}`}
         >
           <View style={styles.senaraiIcon}>
-            <Feather name="list" size={16} color={colors.accentText} />
+            <Feather name="list" size={16} color={colors.heroRing} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.senaraiLinkText}>{homeCopy.senaraiLinkText}</Text>
@@ -327,7 +618,178 @@ export default function HomeScreen() {
   );
 }
 
-const createStyles = (colors: ThemeColors) =>
+/** Duolingo-style streak celebration: pops in over the hero card with a
+ * spring scale + rotate on the flame, a handful of falling confetti
+ * emoji, and a dismiss button. Animation is skipped entirely under
+ * Reduce Motion -- the card just appears/disappears. */
+function StreakCelebrationOverlay({
+  streak,
+  copy,
+  reduceMotion,
+  onClose,
+}: {
+  streak: number;
+  copy: (typeof HOME_COPY)[Subject];
+  reduceMotion: boolean;
+  onClose: () => void;
+}) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createOverlayStyles(colors), [colors]);
+
+  const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0.3)).current;
+  const rotate = useRef(new Animated.Value(reduceMotion ? 0 : -8)).current;
+  const CONFETTI_COUNT = 8;
+  const CONFETTI_EMOJI = ["🎉", "⭐", "🎊", "✨"];
+  const confetti = useRef(
+    Array.from({ length: CONFETTI_COUNT }, () => ({
+      translateY: new Animated.Value(0),
+      opacity: new Animated.Value(reduceMotion ? 0 : 1),
+    }))
+  ).current;
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    Animated.parallel([
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, friction: 5, tension: 60 }),
+      Animated.timing(rotate, { toValue: 0, duration: 500, useNativeDriver: true }),
+    ]).start();
+
+    confetti.forEach((c, i) => {
+      const duration = 1300 + (i % 4) * 100;
+      const delay = i * 60;
+      Animated.timing(c.translateY, {
+        toValue: 130 + (i % 3) * 20,
+        duration,
+        delay,
+        useNativeDriver: true,
+      }).start();
+      Animated.timing(c.opacity, {
+        toValue: 0,
+        duration,
+        delay,
+        useNativeDriver: true,
+      }).start();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduceMotion]);
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <View style={styles.celebCard}>
+          {!reduceMotion &&
+            confetti.map((c, i) => (
+              <Animated.Text
+                key={i}
+                style={[
+                  styles.confetti,
+                  {
+                    left: 16 + ((i * 41) % 220),
+                    opacity: c.opacity,
+                    transform: [{ translateY: c.translateY }],
+                  },
+                ]}
+              >
+                {CONFETTI_EMOJI[i % CONFETTI_EMOJI.length]}
+              </Animated.Text>
+            ))}
+
+          <Animated.Text
+            style={[
+              styles.celebFlame,
+              {
+                transform: [
+                  { scale },
+                  { rotate: rotate.interpolate({ inputRange: [-8, 0], outputRange: ["-8deg", "0deg"] }) },
+                ],
+              },
+            ]}
+          >
+            🔥
+          </Animated.Text>
+          <Text style={styles.celebCount}>{streak}</Text>
+          <Text style={styles.celebTitle}>{copy.celebTitle}</Text>
+          <Text style={styles.celebBody}>{copy.celebBody(streak)}</Text>
+          <TouchableOpacity style={styles.celebBtn} onPress={onClose} activeOpacity={0.85} accessibilityRole="button">
+            <Text style={styles.celebBtnText}>{copy.celebContinue}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const createOverlayStyles = (colors: ThemeColors) =>
+  StyleSheet.create(withFontFamily({
+    overlay: {
+      // Rendered inside a <Modal>, which paints in its own layer above the
+      // whole screen (native: a separate UIWindow/window; web: a portal) --
+      // sidesteps the sibling-paint-order clipping that a plain absolutely
+      // positioned View scoped to the hero card ran into, where later
+      // siblings in the ScrollView (the stat grid) painted over the lower
+      // half of the celebration card.
+      flex: 1,
+      backgroundColor: "rgba(20, 26, 18, 0.55)",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 40,
+      paddingHorizontal: 20,
+    },
+    celebCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 24,
+      paddingVertical: 24,
+      paddingHorizontal: 20,
+      alignItems: "center",
+      maxWidth: 260,
+      width: "100%",
+      overflow: "hidden",
+      position: "relative",
+    },
+    confetti: {
+      position: "absolute",
+      top: -6,
+      fontSize: 16,
+    },
+    celebFlame: {
+      fontSize: 48,
+      lineHeight: 54,
+    },
+    celebCount: {
+      fontSize: 30,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.butterDeep,
+      marginTop: 4,
+    },
+    celebTitle: {
+      fontSize: 16,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.text,
+      marginTop: 2,
+      marginBottom: 6,
+    },
+    celebBody: {
+      fontSize: 12.5,
+      color: colors.subtleText,
+      textAlign: "center",
+      lineHeight: 18,
+      marginBottom: 16,
+    },
+    celebBtn: {
+      backgroundColor: colors.heroRing,
+      borderRadius: 14,
+      paddingVertical: 12,
+      alignItems: "center",
+      width: "100%",
+    },
+    celebBtnText: {
+      fontSize: 13.5,
+      fontFamily: fontFamily.quicksand.bold,
+      color: "#fff",
+    },
+  }));
+
+const createStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create(withFontFamily({
     safeArea: {
       flex: 1,
@@ -335,146 +797,258 @@ const createStyles = (colors: ThemeColors) =>
     },
     scrollContent: {
       padding: 20,
-      paddingTop: 20,
+      paddingTop: 16,
       paddingBottom: 110,
+      gap: 14,
     },
-    folderTabs: {
+    topbar: {
       flexDirection: "row",
-      gap: 4,
-      marginBottom: -1,
+      alignItems: "center",
+      justifyContent: "space-between",
     },
-    folderTab: {
-      backgroundColor: colors.background,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderBottomWidth: 0,
-      borderTopLeftRadius: 8,
-      borderTopRightRadius: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 6,
-      opacity: 0.7,
+    who: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
     },
-    folderTabText: {
-      fontSize: 10,
+    avatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarText: {
+      fontSize: 15,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.heroText,
+    },
+    greetSub: {
+      fontSize: 11.5,
       fontWeight: "600",
-      letterSpacing: 0.6,
-      textTransform: "uppercase",
-      fontFamily: fontFamily.oswald.semibold,
+      color: colors.subtleText,
     },
-    folderHeader: {
-      borderBottomWidth: 1.5,
-      borderBottomColor: colors.gold,
-      paddingBottom: 12,
-      marginBottom: 16,
-    },
-    title: {
-      fontSize: 22,
-      fontWeight: "600",
+    greetName: {
+      fontSize: 15.5,
+      fontFamily: fontFamily.quicksand.bold,
       color: colors.text,
-      marginBottom: 4,
-      letterSpacing: -0.2,
-      fontFamily: fontFamily.oswald.semibold,
+    },
+    bell: {
+      width: 38,
+      height: 38,
+      borderRadius: 13,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    subjectPill: {
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+      padding: 4,
+      gap: 2,
+    },
+    subjectPillButton: {
+      flex: 1,
+      paddingVertical: 9,
+      paddingHorizontal: 6,
+      borderRadius: 12,
+      alignItems: "center",
+    },
+    subjectPillText: {
+      fontSize: 12.5,
+      fontFamily: fontFamily.quicksand.bold,
     },
     subtitle: {
-      fontSize: 12.5,
+      fontSize: 11.5,
       color: colors.subtleText,
+      marginTop: -6,
+    },
+    heroWrap: {
+      position: "relative",
     },
     hero: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 14,
-      backgroundColor: colors.chipBg,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderRadius: 10,
-      padding: 14,
-      marginBottom: 14,
+      gap: 16,
+      borderRadius: 26,
+      padding: 18,
     },
-    heroRing: {
+    heroCopy: {
+      flex: 1,
+    },
+    heroLabel: {
+      fontSize: 11.5,
+      fontWeight: "700",
+      color: colors.heroText,
+      opacity: 0.75,
+      textTransform: "uppercase",
+      letterSpacing: 0.6,
+    },
+    heroTitle: {
+      fontSize: 18,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.heroText,
+      marginTop: 4,
+      marginBottom: 10,
+    },
+    streakChip: {
+      alignSelf: "flex-start",
+      backgroundColor: isDark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.5)",
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+    },
+    streakChipText: {
+      fontSize: 12,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.heroText,
+    },
+    streakHint: {
+      fontSize: 9.5,
+      fontWeight: "700",
+      color: colors.heroText,
+      opacity: 0.55,
+      marginTop: 6,
+    },
+    ringWrap: {
       width: RING_SIZE,
       height: RING_SIZE,
       alignItems: "center",
       justifyContent: "center",
     },
-    heroRingCenter: {
+    ringCenter: {
       position: "absolute",
       alignItems: "center",
       justifyContent: "center",
     },
-    heroCount: {
-      fontSize: 20,
-      fontWeight: "600",
-      color: colors.text,
-      fontFamily: fontFamily.oswald.semibold,
+    ringNum: {
+      fontSize: 18,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.heroText,
     },
-    heroBody: {
-      flex: 1,
+    ringSub: {
+      fontSize: 9,
+      fontWeight: "700",
+      color: colors.heroText,
+      opacity: 0.7,
     },
-    heroLabel: {
-      fontSize: 11,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      color: colors.subtleText,
+    statGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 12,
     },
-    heroGoal: {
-      fontSize: 10,
-      color: colors.subtleText,
-      marginTop: 3,
+    statCard: {
+      flexBasis: "47%",
+      flexGrow: 1,
+      borderRadius: 22,
+      padding: 15,
+      minHeight: 100,
+      gap: 8,
     },
-    streakStat: {
+    statHead: {
+      flexDirection: "row",
       alignItems: "center",
-      gap: 1,
+      justifyContent: "space-between",
     },
-    streakCount: {
-      fontSize: 17,
-      color: colors.gold,
-      fontFamily: fontFamily.kalam.bold,
-      marginTop: -1,
+    statName: {
+      fontSize: 11,
+      fontFamily: fontFamily.quicksand.bold,
+      flexShrink: 1,
     },
-    streakUnit: {
-      fontSize: 8,
-      letterSpacing: 0.5,
-      textTransform: "uppercase",
-      color: colors.gold,
-      fontFamily: fontFamily.oswald.semibold,
+    statIcon: {
+      width: 26,
+      height: 26,
+      borderRadius: 9,
+      alignItems: "center",
+      justifyContent: "center",
+      marginLeft: 6,
+    },
+    statValue: {
+      fontSize: 20,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.text,
+    },
+    statUnit: {
+      fontSize: 11,
+      fontWeight: "600",
+      color: colors.subtleText,
+    },
+    statDelta: {
+      fontSize: 10.5,
+      fontWeight: "700",
+    },
+    statSub: {
+      fontSize: 10.5,
+      fontWeight: "700",
+      color: colors.subtleText,
+    },
+    statEmpty: {
+      fontSize: 12,
+      color: colors.subtleText,
+      fontStyle: "italic",
     },
     card: {
-      backgroundColor: colors.chipBg,
-      borderWidth: 1.5,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 10,
-      padding: 14,
-      marginBottom: 12,
+      borderRadius: 24,
+      padding: 16,
     },
     cardHeadRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: 8,
       marginBottom: 10,
     },
     cardTitle: {
-      fontSize: 13,
-      fontWeight: "600",
+      fontSize: 14.5,
+      fontFamily: fontFamily.quicksand.bold,
       color: colors.text,
-      fontFamily: fontFamily.oswald.semibold,
     },
     rangeRow: {
       flexDirection: "row",
-      backgroundColor: `${colors.accentText}1a`,
-      borderRadius: 9,
-      padding: 2,
-      gap: 2,
+      gap: 6,
     },
     rangeChip: {
-      paddingHorizontal: 8,
+      paddingHorizontal: 10,
       paddingVertical: 5,
-      borderRadius: 7,
+      borderRadius: 999,
+      backgroundColor: colors.panel,
     },
     rangeChipText: {
       fontSize: 10.5,
-      fontWeight: "600",
-      letterSpacing: 0.3,
-      fontFamily: fontFamily.oswald.semibold,
+      fontWeight: "700",
+    },
+    critTabsRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 6,
+      marginBottom: 10,
+    },
+    critTab: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      backgroundColor: colors.panel,
+      borderRadius: 999,
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+    },
+    critTabDot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+    },
+    critTabText: {
+      fontSize: 10.5,
+      fontFamily: fontFamily.quicksand.bold,
     },
     trendLatestRow: {
       flexDirection: "row",
@@ -483,25 +1057,22 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 8,
     },
     trendLatest: {
-      fontSize: 11,
-      color: colors.subtleText,
+      fontSize: 12.5,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.text,
       flex: 1,
-    },
-    trendLatestValue: {
-      fontFamily: fontFamily.oswald.semibold,
-      color: colors.accentText,
     },
     trendDeltaBadge: {
       flexDirection: "row",
       alignItems: "center",
       gap: 3,
       borderRadius: 999,
-      paddingHorizontal: 7,
+      paddingHorizontal: 9,
       paddingVertical: 3,
       marginLeft: 8,
     },
     trendDeltaText: {
-      fontSize: 10.5,
+      fontSize: 11,
       fontWeight: "700",
     },
     senaraiLink: {
@@ -509,11 +1080,9 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: "center",
       gap: 12,
       backgroundColor: colors.surface,
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: colors.border,
-      borderLeftWidth: 5,
-      borderLeftColor: colors.gold,
-      borderRadius: 8,
+      borderRadius: 20,
       padding: 14,
     },
     senaraiIcon: {
@@ -522,11 +1091,11 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: `${colors.accentText}22`,
+      backgroundColor: colors.panel,
     },
     senaraiLinkText: {
       fontSize: 14,
-      fontWeight: "700",
+      fontFamily: fontFamily.quicksand.bold,
       color: colors.text,
     },
     senaraiLinkCount: {

@@ -54,8 +54,8 @@ export default function ParagraphView({ essayText, kesalahanList, strukturList }
   return (
     <View>
       {groups.map((g) => (
-        <View key={g.index} style={[styles.card, { borderColor: colors.danger }]}>
-          <Text style={[styles.paragraphLabel, { color: colors.danger }]}>Perenggan {g.index + 1}</Text>
+        <View key={g.index} style={[styles.card, { backgroundColor: colors.dangerBg }]}>
+          <Text style={[styles.paragraphLabel, { color: colors.dangerDeep }]}>Perenggan {g.index + 1}</Text>
           {g.ejaan.map((k, i) => (
             <KesalahanItem key={`e-${i}`} item={k} />
           ))}

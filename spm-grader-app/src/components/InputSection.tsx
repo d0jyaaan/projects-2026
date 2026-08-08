@@ -148,7 +148,7 @@ export default function InputSection({
       {/* Mode toggle */}
       <View style={styles.toggleRow}>
         <TouchableOpacity
-          style={[styles.toggleButton, value.mode === "text" && { backgroundColor: colors.accentText }]}
+          style={[styles.toggleButton, value.mode === "text" && { backgroundColor: colors.heroRing }]}
           onPress={() => setMode("text")}
           activeOpacity={0.85}
           accessibilityRole="tab"
@@ -160,7 +160,7 @@ export default function InputSection({
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.toggleButton, value.mode === "camera" && { backgroundColor: colors.accentText }]}
+          style={[styles.toggleButton, value.mode === "camera" && { backgroundColor: colors.heroRing }]}
           onPress={() => setMode("camera")}
           activeOpacity={0.85}
           accessibilityRole="tab"
@@ -192,7 +192,7 @@ export default function InputSection({
       {value.mode === "camera" && (
         <View>
           <TouchableOpacity onPress={handleTakePhoto} activeOpacity={0.85}>
-            <View style={[styles.scanButton, { backgroundColor: colors.accentText }]}>
+            <View style={[styles.scanButton, { backgroundColor: colors.heroRing }]}>
               <Text style={[styles.scanButtonText, { color: colors.surface }]}>{copy.takePhoto}</Text>
             </View>
           </TouchableOpacity>
@@ -234,7 +234,7 @@ export default function InputSection({
                   />
                   <Text style={styles.photoPageNumber}>{index + 1}</Text>
                   <TouchableOpacity
-                    style={[styles.removeBadge, { backgroundColor: colors.danger }]}
+                    style={[styles.removeBadge, { backgroundColor: colors.dangerRing }]}
                     onPress={() => handleRemovePhoto(uri)}
                     hitSlop={8}
                     accessibilityRole="button"
@@ -260,11 +260,11 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create(withFontFamily({
     container: {
       marginBottom: 20,
-      backgroundColor: colors.chipBg,
+      backgroundColor: colors.panel,
       borderWidth: 1.5,
       borderColor: colors.border,
       borderStyle: "dashed",
-      borderRadius: 10,
+      borderRadius: 18,
       padding: 16,
       position: "relative",
     },
@@ -274,7 +274,7 @@ const createStyles = (colors: ThemeColors) =>
       left: 18,
       width: 36,
       height: 16,
-      backgroundColor: `${colors.gold}59`,
+      backgroundColor: `${colors.butterRing}59`,
       borderRadius: 2,
       transform: [{ rotate: "-8deg" }],
     },
@@ -284,7 +284,7 @@ const createStyles = (colors: ThemeColors) =>
       letterSpacing: 0.3,
       marginBottom: 10,
       color: colors.text,
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     toggleRow: {
       flexDirection: "row",
@@ -295,21 +295,21 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
       paddingVertical: 9,
       alignItems: "center",
-      borderRadius: 8,
+      borderRadius: 12,
     },
     toggleText: {
       fontSize: 11.5,
       fontWeight: "600",
       letterSpacing: 0.4,
       textTransform: "uppercase",
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     textArea: {
       minHeight: 92,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 8,
+      borderRadius: 14,
       padding: 12,
       fontSize: 13.5,
       color: colors.text,
@@ -323,7 +323,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     scanButton: {
       paddingVertical: 13,
-      borderRadius: 8,
+      borderRadius: 14,
       alignItems: "center",
       marginBottom: 12,
     },
@@ -332,7 +332,7 @@ const createStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       letterSpacing: 0.5,
       textTransform: "uppercase",
-      fontFamily: fontFamily.oswald.semibold,
+      fontFamily: fontFamily.quicksand.semibold,
     },
     secondaryButtonRow: {
       flexDirection: "row",
@@ -342,7 +342,7 @@ const createStyles = (colors: ThemeColors) =>
     secondaryButton: {
       flex: 1,
       paddingVertical: 11,
-      borderRadius: 8,
+      borderRadius: 12,
       borderWidth: 1,
       alignItems: "center",
     },

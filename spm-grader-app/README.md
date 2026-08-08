@@ -9,12 +9,11 @@ rendering a bottom tab navigator with a custom tab bar.
 1. Paste/import these files into Snack, keeping the folder structure:
    `src/context`, `src/components`, `src/screens`, `src/types`.
 2. Snack should auto-detect the imports (`@react-navigation/native`,
-   `@react-navigation/bottom-tabs`, `expo-blur`,
+   `@react-navigation/bottom-tabs`, `expo-blur`, `expo-linear-gradient`,
    `react-native-safe-area-context`, `react-native-screens`,
-   `@expo/vector-icons`, `@expo-google-fonts/oswald`,
-   `@expo-google-fonts/public-sans`, `@expo-google-fonts/kalam`) and
-   prompt to install them. If it doesn't prompt, add them manually via
-   Snack's dependency panel.
+   `@expo/vector-icons`, `@expo-google-fonts/quicksand`,
+   `@expo-google-fonts/nunito`) and prompt to install them. If it doesn't
+   prompt, add them manually via Snack's dependency panel.
 
 ## Running this locally instead
 
@@ -26,21 +25,32 @@ npx expo start
 
 ## Design system
 
-**"Clipboard & Red Pen"** (`src/context/ThemeContext.tsx`): a kraft-clipboard/
-paper aesthetic with red/blue teacher's-ink accents, replacing the earlier
-violet-gradient theme.
+**"Soft Pastel"** (`src/context/ThemeContext.tsx`): rounded cards, soft
+shadows, and a sage-green/mint/sky/pink/butter/lavender pastel palette,
+replacing the earlier kraft-clipboard/paper theme.
 
-- **Palette**: warm kraft board (`board`/`boardDeep`) and paper
-  (`background`/`surface`/`chipBg`) backgrounds, flat ink-blue
-  (`accentText`) for primary actions and "good" verdicts, ink-red
-  (`danger`) for "weak" verdicts and destructive actions, gold
-  (`gold`/`goldTint`) for mid-tier accents. No gradients anywhere.
-- **Fonts** (`src/theme/typography.ts`): Oswald for stamped/display text
-  (titles, tab labels, buttons, badges), Public Sans for body text and
-  data, Kalam (handwriting) reserved for ink-annotation-feeling elements
-  only — the big score number, margin notes — never for UI chrome.
+- **Palette**: a warm off-white/sage `background`/`panel`/`surface`
+  surface stack, a green `heroRing` as the primary accent (progress
+  rings, primary buttons, active tab/segment fills, links), and six
+  pastel token families (`mint`/`sky`/`pink`/`butter`/`lav`/`danger`,
+  each with a `Bg`/`Ring`/`Deep` triad) used across stat cards, badges,
+  criteria bars/tabs, and tinted point cards. The Home hero card and
+  Results score hero use real gradients (`expo-linear-gradient`); the
+  trend chart's area fill uses `react-native-svg`'s in-SVG gradient.
+- **Fonts** (`src/theme/typography.ts`): Quicksand (rounded/geometric)
+  for display text — titles, tab labels, buttons, badges, stat numbers —
+  Nunito (rounded humanist) for body text and data, the app-wide
+  default.
+- **Streak celebration**: tapping the Home hero card (or crossing a new
+  streak milestone automatically) pops a Duolingo-style overlay with a
+  spring-animated flame, falling confetti, and a dismiss button —
+  skipped under Reduce Motion.
+- **Per-criteria trend**: the Home trend chart has a tab row for all five
+  scoring criteria (Keseluruhan/Isi Kandungan/Bahasa/Gaya
+  Penulisan/Format & Struktur), each with its own accent color that
+  recolors the plotted line and area fill.
 - Both modes source every color from the same token set; dark mode swaps
-  to a near-black kraft board and cream ink tones.
+  to a near-black sage background and brighter pastel accents.
 
 **Navigation**: `App.tsx` renders a `Tab.Navigator` with a fully custom
 `tabBar` (`src/components/BubbleTabBar.tsx`) instead of the default

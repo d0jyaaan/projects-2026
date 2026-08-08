@@ -38,9 +38,9 @@ export default function BandPieChart({ counts, subject = "bm" }: BandPieChartPro
   const total = counts.Cemerlang + counts.Sederhana + counts.Lemah;
 
   const bandColors: Record<keyof BandCounts, string> = {
-    Cemerlang: colors.accentText,
-    Sederhana: colors.gold,
-    Lemah: colors.danger,
+    Cemerlang: colors.mintRing,
+    Sederhana: colors.skyRing,
+    Lemah: colors.dangerRing,
   };
 
   if (total === 0) {

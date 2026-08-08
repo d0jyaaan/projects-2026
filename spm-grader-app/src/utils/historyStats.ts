@@ -120,6 +120,38 @@ export function dateKey(date: Date): string {
   return dayKey(date);
 }
 
+/** The single highest-scoring item by overall percent, or null if empty. */
+export function personalBest(items: HistoryItem[]): { item: HistoryItem; percent: number } | null {
+  if (items.length === 0) return null;
+  let best = items[0];
+  let bestPercent = criteriaPercent(best, "keseluruhan");
+  for (const item of items.slice(1)) {
+    const p = criteriaPercent(item, "keseluruhan");
+    if (p > bestPercent) {
+      best = item;
+      bestPercent = p;
+    }
+  }
+  return { item: best, percent: bestPercent };
+}
+
+/** The criterion (excluding "keseluruhan") with the lowest average percent
+ * across items, or null if empty -- surfaces where a student should focus. */
+export function weakestCriterion(items: HistoryItem[]): { criteria: CriteriaKey; avgPercent: number } | null {
+  if (items.length === 0) return null;
+  const keys: CriteriaKey[] = ["isi_kandungan", "bahasa", "gaya_penulisan", "format_struktur"];
+  let weakest: CriteriaKey = keys[0];
+  let weakestAvg = Infinity;
+  for (const key of keys) {
+    const avg = items.reduce((sum, item) => sum + criteriaPercent(item, key), 0) / items.length;
+    if (avg < weakestAvg) {
+      weakestAvg = avg;
+      weakest = key;
+    }
+  }
+  return { criteria: weakest, avgPercent: weakestAvg };
+}
+
 /** Consecutive-day streak, counting back from today. If nothing was
  * graded today, the streak still counts as "alive" through yesterday
  * (matches the usual habit-tracker convention -- it only breaks once a
