@@ -30,7 +30,7 @@ export default function StrukturItem({ item }: StrukturItemProps) {
         <Text style={[styles.jenis, { color: colors.text }]} numberOfLines={1}>
           {formatJenis(item.jenis)}
         </Text>
-        <View style={[styles.lokasiTag, { backgroundColor: `${colors.gradA}22` }]}>
+        <View style={[styles.lokasiTag, { backgroundColor: `${colors.accentText}22` }]}>
           <Text style={[styles.lokasiText, { color: colors.accentText }]}>{item.lokasi}</Text>
         </View>
         <Feather

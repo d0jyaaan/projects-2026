@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, LayoutChangeEvent, Alert } from "react-native";
-import Svg, { Line, Path, Circle, Defs, LinearGradient, Stop } from "react-native-svg";
+import Svg, { Line, Path, Circle } from "react-native-svg";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
 import { ChartPoint } from "../utils/historyStats";
@@ -40,7 +40,9 @@ function smoothPath(pts: [number, number][]): string {
 /** Custom SVG line chart (no third-party charting lib) -- x-axis is
  * essay index in chronological order rather than a true date scale,
  * since attempts are typically sparse/irregular and evenly-spaced points
- * read more clearly than clustered ones. */
+ * read more clearly than clustered ones. Drawn as a plain ink-blue line
+ * on graph paper -- no area fill/gradient, matching the "Clipboard & Red
+ * Pen" hand-plotted look. */
 export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChartProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -68,8 +70,6 @@ export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChar
 
   const pts: [number, number][] = points.map((p, i) => [xFor(i), yFor(p.percent)]);
   const linePath = smoothPath(pts);
-  const areaPath =
-    pts.length > 1 ? `${linePath} L ${pts[pts.length - 1][0]},${HEIGHT} L ${pts[0][0]},${HEIGHT} Z` : "";
 
   const handlePointPress = (p: ChartPoint) => {
     Alert.alert(
@@ -81,52 +81,48 @@ export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChar
   return (
     <View style={styles.container} onLayout={handleLayout}>
       {width > 0 && (
-        <Svg width={width} height={HEIGHT}>
-          <Defs>
-            <LinearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={colors.accentText} stopOpacity={0.22} />
-              <Stop offset="1" stopColor={colors.accentText} stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
+        <View style={styles.graphPaper}>
+          <Svg width={width} height={HEIGHT}>
+            {GRID_PERCENTS.map((pct) => (
+              <Line
+                key={pct}
+                x1={PADDING_X}
+                x2={width - PADDING_X}
+                y1={yFor(pct)}
+                y2={yFor(pct)}
+                stroke={colors.paperLine}
+                strokeWidth={1}
+              />
+            ))}
 
-          {GRID_PERCENTS.map((pct) => (
-            <Line
-              key={pct}
-              x1={PADDING_X}
-              x2={width - PADDING_X}
-              y1={yFor(pct)}
-              y2={yFor(pct)}
-              stroke={colors.border}
-              strokeWidth={1}
-            />
-          ))}
+            {pts.length > 1 && (
+              <Path
+                d={linePath}
+                fill="none"
+                stroke={colors.accentText}
+                strokeWidth={2.2}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            )}
 
-          {pts.length > 1 && <Path d={areaPath} fill="url(#areaGradient)" />}
-
-          {pts.length > 1 && (
-            <Path
-              d={linePath}
-              fill="none"
-              stroke={colors.accentText}
-              strokeWidth={2.5}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          )}
-
-          {points.map((p, i) => (
-            <Circle
-              key={i}
-              cx={xFor(i)}
-              cy={yFor(p.percent)}
-              r={i === points.length - 1 ? 5.5 : 4}
-              fill={i === points.length - 1 ? colors.accentText : colors.background}
-              stroke={colors.accentText}
-              strokeWidth={2.5}
-              onPress={() => handlePointPress(p)}
-            />
-          ))}
-        </Svg>
+            {points.map((p, i) => {
+              const isLast = i === points.length - 1;
+              return (
+                <Circle
+                  key={i}
+                  cx={xFor(i)}
+                  cy={yFor(p.percent)}
+                  r={isLast ? 4.5 : 3.5}
+                  fill={isLast ? colors.accentText : colors.surface}
+                  stroke={colors.accentText}
+                  strokeWidth={2}
+                  onPress={() => handlePointPress(p)}
+                />
+              );
+            })}
+          </Svg>
+        </View>
       )}
 
       <View style={styles.axisLabels}>
@@ -146,14 +142,18 @@ const createStyles = (colors: ThemeColors) =>
     container: {
       width: "100%",
     },
+    graphPaper: {
+      backgroundColor: colors.chipBg,
+      borderRadius: 6,
+    },
     axisLabels: {
       flexDirection: "row",
       justifyContent: "space-between",
       paddingHorizontal: PADDING_X,
-      marginTop: 2,
+      marginTop: 4,
     },
     axisLabel: {
-      fontSize: 11,
+      fontSize: 10.5,
       color: colors.subtleText,
     },
     emptyBox: {

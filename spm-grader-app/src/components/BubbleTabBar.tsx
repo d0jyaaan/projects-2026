@@ -2,7 +2,6 @@ import React, { useEffect, useRef } from "react";
 import { Animated, View, TouchableOpacity, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
-import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useTheme } from "../context/ThemeContext";
@@ -55,16 +54,13 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
         <Animated.View
           style={[
             styles.indicator,
-            { shadowColor: colors.gradB, transform: [{ translateX: indicatorX }] },
+            {
+              backgroundColor: colors.accentText,
+              shadowColor: colors.accentText,
+              transform: [{ translateX: indicatorX }],
+            },
           ]}
-        >
-          <LinearGradient
-            colors={[colors.gradA, colors.gradB]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.indicatorFill}
-          />
-        </Animated.View>
+        />
 
         <View style={styles.row}>
           {state.routes.map((route, index) => {
@@ -95,7 +91,7 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
                 <Feather
                   name={iconName}
                   size={20}
-                  color={isFocused ? colors.onGrad : colors.subtleText}
+                  color={isFocused ? colors.surface : colors.subtleText}
                   style={styles.icon}
                 />
               </TouchableOpacity>
@@ -148,11 +144,6 @@ const styles = StyleSheet.create(withFontFamily({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
-  },
-  indicatorFill: {
-    width: "100%",
-    height: "100%",
-    borderRadius: BUBBLE_SIZE / 2,
   },
   icon: {
     includeFontPadding: false,

@@ -11,10 +11,9 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { LinearGradient } from "expo-linear-gradient";
 import { InputMode, SubmissionContent, Subject } from "../types";
-import { useTheme } from "../context/ThemeContext";
-import { withFontFamily } from "../theme/typography";
+import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { withFontFamily, fontFamily } from "../theme/typography";
 
 interface InputSectionProps {
   title: string;
@@ -23,6 +22,8 @@ interface InputSectionProps {
   onChange: (value: SubmissionContent) => void;
   language: Subject;
 }
+
+const RULE_LINE_SPACING = 22;
 
 const countWords = (text: string): number => {
   const trimmed = text.trim();
@@ -58,6 +59,30 @@ const INPUT_COPY = {
     galleryPermBody: "Turn on photo library access in your device settings to choose a photo.",
   },
 } as const;
+
+/** A handful of thin horizontal rules behind the essay/question textarea,
+ * echoing the mockup's `.ruledArea` repeating-line background -- purely
+ * decorative, sits behind the real TextInput via absoluteFill. */
+function RuledLines({ color }: { color: string }) {
+  const lines = Math.ceil(200 / RULE_LINE_SPACING);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {Array.from({ length: lines }, (_, i) => (
+        <View
+          key={i}
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: (i + 1) * RULE_LINE_SPACING,
+            height: 1,
+            backgroundColor: color,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
 
 export default function InputSection({
   title,
@@ -143,69 +168,51 @@ export default function InputSection({
 
   return (
     <View style={styles.container}>
+      <View style={styles.tapeCorner} />
       <Text style={styles.title}>{title}</Text>
 
       {/* Mode toggle */}
       <View style={styles.toggleRow}>
         <TouchableOpacity
-          style={styles.toggleButtonWrapper}
+          style={[styles.toggleButton, value.mode === "text" && { backgroundColor: colors.accentText }]}
           onPress={() => setMode("text")}
           activeOpacity={0.85}
           accessibilityRole="tab"
           accessibilityState={{ selected: value.mode === "text" }}
         >
-          {value.mode === "text" ? (
-            <LinearGradient
-              colors={[colors.gradA, colors.gradB]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.toggleButtonActive}
-            >
-              <Text style={[styles.toggleText, { color: colors.onGrad }]}>{copy.write}</Text>
-            </LinearGradient>
-          ) : (
-            <View style={styles.toggleButton}>
-              <Text style={[styles.toggleText, { color: colors.subtleText }]}>{copy.write}</Text>
-            </View>
-          )}
+          <Text style={[styles.toggleText, { color: value.mode === "text" ? colors.surface : colors.subtleText }]}>
+            {copy.write}
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.toggleButtonWrapper}
+          style={[styles.toggleButton, value.mode === "camera" && { backgroundColor: colors.accentText }]}
           onPress={() => setMode("camera")}
           activeOpacity={0.85}
           accessibilityRole="tab"
           accessibilityState={{ selected: value.mode === "camera" }}
         >
-          {value.mode === "camera" ? (
-            <LinearGradient
-              colors={[colors.gradA, colors.gradB]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.toggleButtonActive}
-            >
-              <Text style={[styles.toggleText, { color: colors.onGrad }]}>{copy.scan}</Text>
-            </LinearGradient>
-          ) : (
-            <View style={styles.toggleButton}>
-              <Text style={[styles.toggleText, { color: colors.subtleText }]}>{copy.scan}</Text>
-            </View>
-          )}
+          <Text style={[styles.toggleText, { color: value.mode === "camera" ? colors.surface : colors.subtleText }]}>
+            {copy.scan}
+          </Text>
         </TouchableOpacity>
       </View>
 
       {/* Text mode */}
       {value.mode === "text" && (
         <View>
-          <TextInput
-            style={styles.textArea}
-            placeholder={placeholder}
-            placeholderTextColor={colors.subtleText}
-            multiline
-            textAlignVertical="top"
-            value={value.text}
-            onChangeText={handleTextChange}
-          />
+          <View style={styles.ruledWrap}>
+            <RuledLines color={colors.paperLine} />
+            <TextInput
+              style={styles.textArea}
+              placeholder={placeholder}
+              placeholderTextColor={colors.subtleText}
+              multiline
+              textAlignVertical="top"
+              value={value.text}
+              onChangeText={handleTextChange}
+            />
+          </View>
           <Text style={styles.wordCount}>{copy.wordCount(wordCount)}</Text>
         </View>
       )}
@@ -214,16 +221,9 @@ export default function InputSection({
       {value.mode === "camera" && (
         <View>
           <TouchableOpacity onPress={handleTakePhoto} activeOpacity={0.85}>
-            <LinearGradient
-              colors={[colors.gradA, colors.gradB]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.scanButton}
-            >
-              <Text style={[styles.scanButtonText, { color: colors.onGrad }]}>
-                {copy.takePhoto}
-              </Text>
-            </LinearGradient>
+            <View style={[styles.scanButton, { backgroundColor: colors.accentText }]}>
+              <Text style={[styles.scanButtonText, { color: colors.surface }]}>{copy.takePhoto}</Text>
+            </View>
           </TouchableOpacity>
 
           <View style={styles.secondaryButtonRow}>
@@ -285,50 +285,62 @@ export default function InputSection({
   );
 }
 
-const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
+const createStyles = (colors: ThemeColors) =>
   StyleSheet.create(withFontFamily({
     container: {
       marginBottom: 20,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.chipBg,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 22,
-      padding: 18,
+      borderStyle: "dashed",
+      borderRadius: 10,
+      padding: 16,
+      position: "relative",
+    },
+    tapeCorner: {
+      position: "absolute",
+      top: -8,
+      left: 18,
+      width: 36,
+      height: 16,
+      backgroundColor: `${colors.gold}59`,
+      borderRadius: 2,
+      transform: [{ rotate: "-8deg" }],
     },
     title: {
-      fontSize: 15,
+      fontSize: 12.5,
       fontWeight: "600",
-      marginBottom: 14,
+      letterSpacing: 0.3,
+      marginBottom: 10,
       color: colors.text,
+      fontFamily: fontFamily.oswald.semibold,
     },
     toggleRow: {
       flexDirection: "row",
       marginBottom: 14,
       gap: 3,
     },
-    toggleButtonWrapper: {
-      flex: 1,
-    },
     toggleButton: {
+      flex: 1,
       paddingVertical: 9,
       alignItems: "center",
-      borderRadius: 10,
-    },
-    toggleButtonActive: {
-      paddingVertical: 9,
-      alignItems: "center",
-      borderRadius: 10,
+      borderRadius: 8,
     },
     toggleText: {
-      fontSize: 13.5,
+      fontSize: 11.5,
       fontWeight: "600",
+      letterSpacing: 0.4,
+      textTransform: "uppercase",
+      fontFamily: fontFamily.oswald.semibold,
+    },
+    ruledWrap: {
+      borderRadius: 6,
+      overflow: "hidden",
     },
     textArea: {
       minHeight: 92,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 14,
-      padding: 12,
+      borderRadius: 6,
+      padding: 10,
       fontSize: 13.5,
       color: colors.text,
       textAlign: "justify",
@@ -341,18 +353,16 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     },
     scanButton: {
       paddingVertical: 13,
-      borderRadius: 14,
+      borderRadius: 8,
       alignItems: "center",
       marginBottom: 12,
-      shadowColor: colors.gradB,
-      shadowOpacity: 1,
-      shadowRadius: 10,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 3,
     },
     scanButtonText: {
-      fontSize: 14,
+      fontSize: 12.5,
       fontWeight: "600",
+      letterSpacing: 0.5,
+      textTransform: "uppercase",
+      fontFamily: fontFamily.oswald.semibold,
     },
     secondaryButtonRow: {
       flexDirection: "row",
@@ -362,12 +372,12 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     secondaryButton: {
       flex: 1,
       paddingVertical: 11,
-      borderRadius: 12,
+      borderRadius: 8,
       borderWidth: 1,
       alignItems: "center",
     },
     secondaryButtonText: {
-      fontSize: 12.5,
+      fontSize: 12,
       fontWeight: "600",
     },
     photoRow: {
@@ -380,7 +390,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     photoThumb: {
       width: 52,
       height: 68,
-      borderRadius: 8,
+      borderRadius: 6,
       backgroundColor: colors.border,
     },
     photoPageNumber: {
@@ -389,7 +399,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       left: 6,
       fontSize: 11,
       fontWeight: "700",
-      color: colors.onGrad,
+      color: colors.surface,
     },
     removeBadge: {
       position: "absolute",
@@ -402,7 +412,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       justifyContent: "center",
     },
     removeBadgeText: {
-      color: colors.onGrad,
+      color: colors.surface,
       fontSize: 13,
       fontWeight: "700",
       lineHeight: 14,

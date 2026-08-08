@@ -8,12 +8,11 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import InputSection from "./InputSection";
 import { SubmissionContent, emptySubmissionContent, Subject } from "../types";
 import { useTheme } from "../context/ThemeContext";
 import { ocrEssay, ocrSoalan } from "../../services/gradingApi";
-import { withFontFamily } from "../theme/typography";
+import { withFontFamily, fontFamily } from "../theme/typography";
 
 interface CaptureFieldProps {
   title: string;
@@ -120,20 +119,20 @@ export default function CaptureField({
           accessibilityLabel={kind === "essay" ? copy.processEssay : copy.processSoalan}
           accessibilityState={{ disabled: isProcessing, busy: isProcessing }}
         >
-          <LinearGradient
-            colors={[colors.gradA, colors.gradB]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.processButton, { opacity: isProcessing ? 0.7 : 1 }]}
+          <View
+            style={[
+              styles.processButton,
+              { backgroundColor: colors.accentText, opacity: isProcessing ? 0.7 : 1 },
+            ]}
           >
             {isProcessing ? (
-              <ActivityIndicator color={colors.onGrad} />
+              <ActivityIndicator color={colors.surface} />
             ) : (
-              <Text style={[styles.processButtonText, { color: colors.onGrad }]}>
+              <Text style={[styles.processButtonText, { color: colors.surface }]}>
                 {kind === "essay" ? copy.processEssay : copy.processSoalan}
               </Text>
             )}
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
       )}
 
@@ -159,29 +158,28 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
   StyleSheet.create(withFontFamily({
     processButton: {
       paddingVertical: 14,
-      borderRadius: 16,
+      borderRadius: 8,
       alignItems: "center",
       marginBottom: 20,
-      shadowOpacity: 1,
-      shadowRadius: 10,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 3,
     },
     processButtonText: {
-      fontSize: 14.5,
-      fontWeight: "700",
-      letterSpacing: -0.2,
+      fontSize: 13,
+      fontWeight: "600",
+      letterSpacing: 0.6,
+      textTransform: "uppercase",
+      fontFamily: fontFamily.oswald.semibold,
     },
     transcriptionBox: {
       marginBottom: 20,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.chipBg,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 22,
-      padding: 18,
+      borderStyle: "dashed",
+      borderRadius: 10,
+      padding: 16,
     },
     transcriptionLabel: {
-      fontSize: 13,
+      fontSize: 12,
       fontWeight: "600",
       color: colors.text,
       marginBottom: 10,
@@ -190,10 +188,11 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       minHeight: 140,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 14,
+      borderRadius: 6,
       padding: 12,
       fontSize: 13.5,
       color: colors.text,
       textAlign: "justify",
+      backgroundColor: colors.surface,
     },
   }));

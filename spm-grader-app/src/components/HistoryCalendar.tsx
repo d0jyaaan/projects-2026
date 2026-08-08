@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, LayoutAnimation, Platform, UIManager } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
-import { withFontFamily } from "../theme/typography";
+import { withFontFamily, fontFamily } from "../theme/typography";
 import { HistoryItem } from "../../services/historyStorage";
 import { dateKey } from "../utils/historyStats";
 import { essayTitle } from "../utils/text";
@@ -20,10 +20,12 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
+/** Two-color band identity, matching the ink-pen verdict used on Results/
+ * History: ink-blue for a passing band (Cemerlang/Sederhana), ink-red for
+ * Lemah -- not the 3-color blue/gold/red breakdown used by BandPieChart. */
 function bandColor(band: string, colors: ThemeColors): string {
-  if (band === "Cemerlang") return colors.success;
-  if (band === "Sederhana") return colors.accentText;
-  return colors.danger;
+  if (band === "Lemah") return colors.danger;
+  return colors.accentText;
 }
 
 /** Renders a month grid rather than pulling in a calendar library, since
@@ -147,14 +149,14 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
                   style={[
                     styles.dayCircle,
                     isToday && !isSelected && { borderColor: colors.accentText, borderWidth: 1.5 },
-                    isSelected && { backgroundColor: colors.gradB },
+                    isSelected && { backgroundColor: colors.accentText },
                   ]}
                 >
                   <Text
                     style={[
                       styles.dayNumber,
                       isToday && !isSelected && { color: colors.accentText, fontWeight: "800" },
-                      isSelected && { color: colors.onGrad, fontWeight: "800" },
+                      isSelected && { color: colors.surface, fontWeight: "800" },
                     ]}
                   >
                     {date.getDate()}
@@ -234,9 +236,10 @@ const createStyles = (colors: ThemeColors) =>
       padding: 6,
     },
     monthLabel: {
-      fontSize: 14.5,
-      fontWeight: "700",
+      fontSize: 13.5,
+      fontWeight: "600",
       color: colors.text,
+      fontFamily: fontFamily.oswald.semibold,
     },
     weekdayRow: {
       flexDirection: "row",
@@ -290,8 +293,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     dayStat: {
       flex: 1,
-      backgroundColor: "rgba(111,155,214,0.08)",
-      borderRadius: 12,
+      backgroundColor: colors.chipBg,
+      borderRadius: 8,
       paddingVertical: 9,
       paddingHorizontal: 10,
     },

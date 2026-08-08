@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
-import { withFontFamily } from "../theme/typography";
+import { withFontFamily, fontFamily } from "../theme/typography";
 import PressScale from "./PressScale";
 import { Subject } from "../types";
 
@@ -100,7 +100,7 @@ export default function SubjectSectionPicker({
                 style={[
                   styles.subjectCard,
                   { borderColor: active ? colors.accentText : colors.border },
-                  active && { backgroundColor: `${colors.gradA}14` },
+                  active && { borderWidth: 2, backgroundColor: colors.chipBg },
                 ]}
                 onPress={() => onSubjectChange(s)}
                 accessibilityRole="radio"
@@ -125,7 +125,7 @@ export default function SubjectSectionPicker({
             style={[
               styles.sectionCard,
               { borderColor: active ? colors.accentText : colors.border },
-              active && { backgroundColor: `${colors.gradA}14` },
+              active && { borderWidth: 2, backgroundColor: colors.chipBg },
             ]}
             onPress={() => onSectionChange(opt.value)}
             accessibilityRole="radio"
@@ -159,10 +159,13 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 4,
     },
     label: {
-      fontSize: 13,
-      fontWeight: "700",
-      color: colors.text,
+      fontSize: 11,
+      fontWeight: "600",
+      letterSpacing: 0.6,
+      textTransform: "uppercase",
+      color: colors.subtleText,
       marginBottom: 8,
+      fontFamily: fontFamily.oswald.semibold,
     },
     subjectRow: {
       flexDirection: "row",
@@ -175,18 +178,19 @@ const createStyles = (colors: ThemeColors) =>
     subjectCard: {
       width: "100%",
       borderWidth: 1.5,
-      borderRadius: 16,
-      padding: 14,
+      borderRadius: 8,
+      padding: 12,
+      backgroundColor: colors.surface,
     },
     subjectPaperCode: {
-      fontSize: 11,
-      fontWeight: "600",
+      fontSize: 10.5,
       color: colors.subtleText,
       marginTop: 2,
       marginBottom: 4,
+      letterSpacing: 0.3,
     },
     subjectName: {
-      fontSize: 14,
+      fontSize: 13.5,
       fontWeight: "700",
       color: colors.text,
     },
