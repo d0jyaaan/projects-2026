@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, LayoutChangeEvent, Alert } from "react-native";
-import Svg, { Path, Circle, Defs, LinearGradient, Stop } from "react-native-svg";
+import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from "react-native-svg";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
 import { ChartPoint } from "../utils/historyStats";
@@ -17,6 +17,10 @@ interface ScoreLineChartProps {
 const HEIGHT = 130;
 const PADDING_X = 10;
 const PADDING_Y = 14;
+const Y_LABEL_WIDTH = 30;
+// Only the upper three quarter-lines are drawn/labeled (not 0%/25%) -- a
+// quiet reference grid, not a full graph-paper ruling.
+const GRID_PERCENTS = [50, 75, 100];
 
 const LOCALE: Record<Subject, string> = { bm: "ms-MY", english: "en-GB" };
 const EMPTY_TEXT: Record<Subject, string> = {
@@ -66,7 +70,7 @@ export default function ScoreLineChart({ points, subject = "bm", lineColor }: Sc
     );
   }
 
-  const plotLeft = PADDING_X;
+  const plotLeft = Y_LABEL_WIDTH + PADDING_X;
   const plotRight = Math.max(width - PADDING_X, plotLeft + 1);
   const plotWidth = plotRight - plotLeft;
   const plotHeight = HEIGHT - PADDING_Y * 2;
@@ -100,6 +104,19 @@ export default function ScoreLineChart({ points, subject = "bm", lineColor }: Sc
           </LinearGradient>
         </Defs>
 
+        {GRID_PERCENTS.map((pct) => (
+          <Line
+            key={pct}
+            x1={plotLeft}
+            x2={plotRight}
+            y1={yFor(pct)}
+            y2={yFor(pct)}
+            stroke={colors.border}
+            strokeWidth={1}
+            strokeDasharray="4,4"
+          />
+        ))}
+
         {areaPath.length > 0 && <Path d={areaPath} fill="url(#trendFill)" />}
 
         {pts.length > 1 && (
@@ -130,7 +147,15 @@ export default function ScoreLineChart({ points, subject = "bm", lineColor }: Sc
         })}
       </Svg>
 
-      <View style={styles.axisLabels}>
+      <View style={styles.yLabels} pointerEvents="none">
+        {GRID_PERCENTS.map((pct) => (
+          <Text key={pct} style={[styles.yLabel, { top: yFor(pct) - 6 }]}>
+            {pct}%
+          </Text>
+        ))}
+      </View>
+
+      <View style={[styles.axisLabels, { paddingLeft: plotLeft }]}>
         <Text style={styles.axisLabel}>{points[0].date.toLocaleDateString(locale, { day: "numeric", month: "short" })}</Text>
         {points.length > 1 && (
           <Text style={styles.axisLabel}>
@@ -146,6 +171,22 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create(withFontFamily({
     container: {
       width: "100%",
+      position: "relative",
+    },
+    yLabels: {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      width: Y_LABEL_WIDTH,
+      height: HEIGHT,
+    },
+    yLabel: {
+      position: "absolute",
+      left: 0,
+      width: Y_LABEL_WIDTH - 6,
+      fontSize: 9.5,
+      textAlign: "right",
+      color: colors.faintText,
     },
     axisLabels: {
       flexDirection: "row",

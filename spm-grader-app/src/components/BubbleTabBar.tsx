@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, View, TouchableOpacity, StyleSheet } from "react-native";
+import { Animated, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { Feather } from "@expo/vector-icons";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useTheme } from "../context/ThemeContext";
-import { withFontFamily } from "../theme/typography";
+import { withFontFamily, fontFamily } from "../theme/typography";
 import useReducedMotion from "../hooks/useReducedMotion";
 
 const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
@@ -14,36 +14,75 @@ const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   Settings: "settings",
 };
 
-const BUBBLE_SIZE = 52;
-const GAP = 14;
+const LABELS: Record<string, string> = {
+  Home: "Home",
+  "Nilai Esei": "Nilai Esei",
+  Settings: "Settings",
+};
+
+/** A single tab -- its own small press-in bounce, gated behind Reduce
+ * Motion, rather than one shared sliding indicator across the bar. Tabs
+ * are label+icon pairs of unequal natural width now (unlike the old
+ * icon-only circular bubbles), so a single translating indicator would
+ * need per-tab width measurement to track correctly; a per-tab
+ * background/scale is simpler and just as readable. */
+function TabButton({
+  route,
+  isFocused,
+  onPress,
+}: {
+  route: { key: string; name: string };
+  isFocused: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    Animated.sequence([
+      Animated.timing(scale, { toValue: isFocused ? 1.06 : 1, duration: 160, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, friction: 6, tension: 80 }),
+    ]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFocused]);
+
+  const iconName = ICONS[route.name] ?? "circle";
+  const styles = createStyles(colors);
+
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.8}
+      style={styles.tab}
+      accessibilityRole="tab"
+      accessibilityLabel={route.name}
+      accessibilityState={{ selected: isFocused }}
+    >
+      <Animated.View
+        style={[
+          styles.tabInner,
+          isFocused && { backgroundColor: colors.heroRing },
+          !reduceMotion && { transform: [{ scale }] },
+        ]}
+      >
+        <Feather name={iconName} size={18} color={isFocused ? colors.surface : colors.subtleText} />
+        <Text style={[styles.tabLabel, { color: isFocused ? colors.surface : colors.subtleText }]} numberOfLines={1}>
+          {LABELS[route.name] ?? route.name}
+        </Text>
+      </Animated.View>
+    </TouchableOpacity>
+  );
+}
 
 export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReducedMotion();
-
-  // One shared indicator that slides to whichever tab is active, rather
-  // than each bubble owning its own independent background fill. Every
-  // tab (including Nilai Esei) is treated identically -- no background
-  // unless it's the focused one.
-  const indicatorX = useRef(new Animated.Value(state.index * (BUBBLE_SIZE + GAP))).current;
-
-  useEffect(() => {
-    const toValue = state.index * (BUBBLE_SIZE + GAP);
-    if (reduceMotion) {
-      indicatorX.setValue(toValue);
-      return;
-    }
-    Animated.spring(indicatorX, {
-      toValue,
-      useNativeDriver: true,
-      friction: 8,
-      tension: 60,
-    }).start();
-  }, [state.index, indicatorX, reduceMotion]);
+  const styles = createStyles(colors);
 
   return (
-    <View style={[styles.wrapper, { bottom: insets.bottom + 22 }]} pointerEvents="box-none">
+    <View style={[styles.wrapper, { bottom: insets.bottom + 18 }]} pointerEvents="box-none">
       <View style={[styles.barContainer, { borderColor: colors.tabBarBorder }]}>
         <BlurView
           intensity={40}
@@ -51,21 +90,9 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
           style={[styles.blurLayer, { backgroundColor: colors.tabBarOverlay }]}
         />
 
-        <Animated.View
-          style={[
-            styles.indicator,
-            {
-              backgroundColor: colors.heroRing,
-              shadowColor: colors.heroRing,
-              transform: [{ translateX: indicatorX }],
-            },
-          ]}
-        />
-
         <View style={styles.row}>
           {state.routes.map((route, index) => {
             const isFocused = state.index === index;
-            const iconName = ICONS[route.name] ?? "circle";
 
             const handlePress = () => {
               const event = navigation.emit({
@@ -78,24 +105,7 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
               }
             };
 
-            return (
-              <TouchableOpacity
-                key={route.key}
-                onPress={handlePress}
-                activeOpacity={0.7}
-                style={styles.bubble}
-                accessibilityRole="tab"
-                accessibilityLabel={route.name}
-                accessibilityState={{ selected: isFocused }}
-              >
-                <Feather
-                  name={iconName}
-                  size={20}
-                  color={isFocused ? colors.surface : colors.subtleText}
-                  style={styles.icon}
-                />
-              </TouchableOpacity>
-            );
+            return <TabButton key={route.key} route={route} isFocused={isFocused} onPress={handlePress} />;
           })}
         </View>
       </View>
@@ -103,50 +113,41 @@ export default function BubbleTabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
-const styles = StyleSheet.create(withFontFamily({
-  wrapper: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    alignItems: "center",
-  },
-  barContainer: {
-    borderWidth: 1.5,
-    borderRadius: 40,
-    // No overflow: 'hidden' here — reserved for the blur layer only, so
-    // the indicator's shadow isn't clipped.
-  },
-  blurLayer: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 40,
-    overflow: "hidden",
-  },
-  row: {
-    flexDirection: "row",
-    gap: GAP,
-    padding: 8,
-  },
-  bubble: {
-    width: BUBBLE_SIZE,
-    height: BUBBLE_SIZE,
-    borderRadius: BUBBLE_SIZE / 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  indicator: {
-    position: "absolute",
-    top: 8,
-    left: 8,
-    width: BUBBLE_SIZE,
-    height: BUBBLE_SIZE,
-    borderRadius: BUBBLE_SIZE / 2,
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
-  },
-  icon: {
-    includeFontPadding: false,
-    textAlignVertical: "center",
-  },
-}));
+const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
+  StyleSheet.create(withFontFamily({
+    wrapper: {
+      position: "absolute",
+      left: 20,
+      right: 20,
+      alignItems: "stretch",
+    },
+    barContainer: {
+      borderWidth: 1.5,
+      borderRadius: 28,
+    },
+    blurLayer: {
+      ...StyleSheet.absoluteFillObject,
+      borderRadius: 28,
+      overflow: "hidden",
+    },
+    row: {
+      flexDirection: "row",
+      gap: 6,
+      padding: 6,
+    },
+    tab: {
+      flex: 1,
+    },
+    tabInner: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 11,
+      borderRadius: 20,
+    },
+    tabLabel: {
+      fontSize: 11.5,
+      fontFamily: fontFamily.quicksand.semibold,
+    },
+  }));

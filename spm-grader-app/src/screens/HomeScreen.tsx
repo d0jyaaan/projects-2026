@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Animated, Modal } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -12,6 +12,7 @@ import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory } from "../../services/historyStorage";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import ScoreLineChart from "../components/ScoreLineChart";
+import Sparkline from "../components/Sparkline";
 import BandPieChart from "../components/BandPieChart";
 import HistoryCalendar from "../components/HistoryCalendar";
 import { essayTitle } from "../utils/text";
@@ -78,7 +79,7 @@ const HOME_COPY: Record<
 > = {
   bm: {
     greetSub: "Selamat kembali",
-    greetName: "Hai, Pelajar",
+    greetName: "Hai, Pelajar 🌱",
     heroLabel: "Sasaran esei",
     heroTitle: (count, milestone) => `${count} drpd ${milestone} esei`,
     streakChip: (streak) => `🔥 ${streak} hari berturut-turut`,
@@ -93,7 +94,7 @@ const HOME_COPY: Record<
   },
   english: {
     greetSub: "Welcome back",
-    greetName: "Hi there",
+    greetName: "Hi there 🌱",
     heroLabel: "Essay goal",
     heroTitle: (count, milestone) => `${count} of ${milestone} essays`,
     streakChip: (streak) => `🔥 ${streak} day streak`,
@@ -243,6 +244,14 @@ export default function HomeScreen() {
     return Math.round(avg(chronoAll.slice(mid)) - avg(chronoAll.slice(0, mid)));
   }, [chronoAll]);
 
+  // Last handful of overall scores, oldest-first, purely for the Skor
+  // Purata card's sparkline -- a quiet visual echo, not a substitute for
+  // the full Trend Markah chart below.
+  const sparklineValues = useMemo(
+    () => chronoAll.slice(-8).map((item) => criteriaPercent(item, "keseluruhan")),
+    [chronoAll]
+  );
+
   const best = useMemo(() => personalBest(perfItems), [perfItems]);
   const weakest = useMemo(() => weakestCriterion(perfItems), [perfItems]);
   const overallDelta =
@@ -365,6 +374,7 @@ export default function HomeScreen() {
             accessibilityLabel={`${homeCopy.streakChip(streak)}. ${homeCopy.streakHint}`}
           >
             <LinearGradient colors={[colors.heroA, colors.heroB]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+              <Ionicons name="leaf" size={72} color={colors.heroText} style={styles.heroDecoration} />
               <View style={styles.heroCopy}>
                 <Text style={styles.heroLabel}>{homeCopy.heroLabel}</Text>
                 <Text style={styles.heroTitle}>{homeCopy.heroTitle(displayCount, milestone)}</Text>
@@ -438,6 +448,9 @@ export default function HomeScreen() {
                 >
                   {avgTrendDelta !== null ? statCopy.avgDelta(avgTrendDelta) : statCopy.avgFlat}
                 </Text>
+                {sparklineValues.length >= 2 && (
+                  <Sparkline values={sparklineValues} color={colors.mintRing} />
+                )}
               </>
             ) : (
               <Text style={styles.statEmpty}>{statCopy.avgEmpty}</Text>
@@ -457,6 +470,14 @@ export default function HomeScreen() {
                   {Math.round(best.percent)}
                   <Text style={styles.statUnit}>%</Text>
                 </Text>
+                <View style={styles.statBarTrack}>
+                  <View
+                    style={[
+                      styles.statBarFill,
+                      { width: `${Math.min(100, Math.round(best.percent))}%`, backgroundColor: colors.butterRing },
+                    ]}
+                  />
+                </View>
                 <Text style={styles.statSub} numberOfLines={1}>
                   {essayTitle(best.item)}
                 </Text>
@@ -478,6 +499,14 @@ export default function HomeScreen() {
                 <Text style={styles.statValue} numberOfLines={1}>
                   {CRITERIA_LABELS[weakest.criteria]}
                 </Text>
+                <View style={styles.statBarTrack}>
+                  <View
+                    style={[
+                      styles.statBarFill,
+                      { width: `${Math.min(100, Math.round(weakest.avgPercent))}%`, backgroundColor: colors.dangerRing },
+                    ]}
+                  />
+                </View>
                 <Text style={styles.statSub}>{statCopy.weakSub(Math.round(weakest.avgPercent))}</Text>
               </>
             ) : (
@@ -485,7 +514,13 @@ export default function HomeScreen() {
             )}
           </View>
 
-          <View style={[styles.statCard, { backgroundColor: colors.lavBg }]}>
+          <View style={[styles.statCard, styles.statCardDecorated, { backgroundColor: colors.lavBg }]}>
+            <Ionicons
+              name="leaf"
+              size={58}
+              color={colors.lavRing}
+              style={styles.statDecoration}
+            />
             <View style={styles.statHead}>
               <Text style={[styles.statName, { color: colors.lavDeep }]}>{statCopy.upLabel}</Text>
               <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
@@ -877,6 +912,14 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       gap: 16,
       borderRadius: 26,
       padding: 18,
+      overflow: "hidden",
+      position: "relative",
+    },
+    heroDecoration: {
+      position: "absolute",
+      right: -14,
+      bottom: -16,
+      opacity: 0.14,
     },
     heroCopy: {
       flex: 1,
@@ -949,6 +992,26 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       padding: 15,
       minHeight: 100,
       gap: 8,
+    },
+    statCardDecorated: {
+      overflow: "hidden",
+      position: "relative",
+    },
+    statDecoration: {
+      position: "absolute",
+      right: -10,
+      bottom: -12,
+      opacity: 0.18,
+    },
+    statBarTrack: {
+      height: 6,
+      borderRadius: 999,
+      backgroundColor: isDark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.6)",
+      overflow: "hidden",
+    },
+    statBarFill: {
+      height: "100%",
+      borderRadius: 999,
     },
     statHead: {
       flexDirection: "row",
