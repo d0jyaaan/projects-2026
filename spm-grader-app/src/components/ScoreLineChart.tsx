@@ -12,9 +12,11 @@ interface ScoreLineChartProps {
 }
 
 const HEIGHT = 150;
-const PADDING_X = 14;
-const PADDING_Y = 14;
-const GRID_PERCENTS = [0, 50, 100];
+const Y_LABEL_WIDTH = 26;
+const PADDING_X = 10;
+const PADDING_Y = 12;
+const GRID_PERCENTS = [0, 25, 50, 75, 100];
+const V_LINE_COUNT = 7;
 
 const LOCALE: Record<Subject, string> = { bm: "ms-MY", english: "en-GB" };
 const EMPTY_TEXT: Record<Subject, string> = {
@@ -40,9 +42,10 @@ function smoothPath(pts: [number, number][]): string {
 /** Custom SVG line chart (no third-party charting lib) -- x-axis is
  * essay index in chronological order rather than a true date scale,
  * since attempts are typically sparse/irregular and evenly-spaced points
- * read more clearly than clustered ones. Drawn as a plain ink-blue line
- * on graph paper -- no area fill/gradient, matching the "Clipboard & Red
- * Pen" hand-plotted look. */
+ * read more clearly than clustered ones. Drawn on an actual graph-paper
+ * grid (horizontal + vertical rules, numbered y-axis) with a plain
+ * ink-blue line -- no area fill/gradient -- matching the "Clipboard &
+ * Red Pen" hand-plotted look. */
 export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChartProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -63,13 +66,13 @@ export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChar
     );
   }
 
-  const plotWidth = Math.max(width - PADDING_X * 2, 1);
+  const plotLeft = Y_LABEL_WIDTH + PADDING_X;
+  const plotRight = Math.max(width - PADDING_X, plotLeft + 1);
+  const plotWidth = plotRight - plotLeft;
   const plotHeight = HEIGHT - PADDING_Y * 2;
 
   const xFor = (index: number) =>
-    points.length === 1
-      ? PADDING_X + plotWidth / 2
-      : PADDING_X + (index / (points.length - 1)) * plotWidth;
+    points.length === 1 ? plotLeft + plotWidth / 2 : plotLeft + (index / (points.length - 1)) * plotWidth;
   const yFor = (percent: number) => PADDING_Y + plotHeight - (percent / 100) * plotHeight;
 
   const pts: [number, number][] = points.map((p, i) => [xFor(i), yFor(p.percent)]);
@@ -84,50 +87,72 @@ export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChar
 
   return (
     <View style={styles.container} onLayout={handleLayout}>
-      {width > 0 && (
-        <View style={styles.graphPaper}>
-          <Svg width={width} height={HEIGHT}>
-            {GRID_PERCENTS.map((pct) => (
+      <View style={styles.graphPaper}>
+        <Svg width={width} height={HEIGHT}>
+          {GRID_PERCENTS.map((pct) => (
+            <Line
+              key={`h${pct}`}
+              x1={plotLeft}
+              x2={plotRight}
+              y1={yFor(pct)}
+              y2={yFor(pct)}
+              stroke={colors.paperLine}
+              strokeWidth={1}
+            />
+          ))}
+          {Array.from({ length: V_LINE_COUNT }, (_, i) => {
+            const x = plotLeft + (i / (V_LINE_COUNT - 1)) * plotWidth;
+            return (
               <Line
-                key={pct}
-                x1={PADDING_X}
-                x2={width - PADDING_X}
-                y1={yFor(pct)}
-                y2={yFor(pct)}
+                key={`v${i}`}
+                x1={x}
+                x2={x}
+                y1={PADDING_Y}
+                y2={HEIGHT - PADDING_Y}
                 stroke={colors.paperLine}
                 strokeWidth={1}
               />
-            ))}
+            );
+          })}
 
-            {pts.length > 1 && (
-              <Path
-                d={linePath}
-                fill="none"
+          {pts.length > 1 && (
+            <Path
+              d={linePath}
+              fill="none"
+              stroke={colors.accentText}
+              strokeWidth={2.2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          )}
+
+          {points.map((p, i) => {
+            const isLast = i === points.length - 1;
+            return (
+              <Circle
+                key={i}
+                cx={xFor(i)}
+                cy={yFor(p.percent)}
+                r={isLast ? 4.5 : 3.5}
+                fill={isLast ? colors.accentText : colors.surface}
                 stroke={colors.accentText}
-                strokeWidth={2.2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
+                strokeWidth={2}
+                onPress={() => handlePointPress(p)}
               />
-            )}
+            );
+          })}
+        </Svg>
 
-            {points.map((p, i) => {
-              const isLast = i === points.length - 1;
-              return (
-                <Circle
-                  key={i}
-                  cx={xFor(i)}
-                  cy={yFor(p.percent)}
-                  r={isLast ? 4.5 : 3.5}
-                  fill={isLast ? colors.accentText : colors.surface}
-                  stroke={colors.accentText}
-                  strokeWidth={2}
-                  onPress={() => handlePointPress(p)}
-                />
-              );
-            })}
-          </Svg>
+        <View style={styles.yLabels} pointerEvents="none">
+          {GRID_PERCENTS.slice()
+            .reverse()
+            .map((pct) => (
+              <Text key={pct} style={[styles.yLabel, { top: yFor(pct) - 6 }]}>
+                {pct}
+              </Text>
+            ))}
         </View>
-      )}
+      </View>
 
       <View style={styles.axisLabels}>
         <Text style={styles.axisLabel}>{points[0].date.toLocaleDateString(locale, { day: "numeric", month: "short" })}</Text>
@@ -149,11 +174,27 @@ const createStyles = (colors: ThemeColors) =>
     graphPaper: {
       backgroundColor: colors.chipBg,
       borderRadius: 6,
+      position: "relative",
+    },
+    yLabels: {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      width: Y_LABEL_WIDTH,
+      height: HEIGHT,
+    },
+    yLabel: {
+      position: "absolute",
+      left: 0,
+      width: Y_LABEL_WIDTH - 6,
+      fontSize: 9,
+      textAlign: "right",
+      color: colors.subtleText,
     },
     axisLabels: {
       flexDirection: "row",
       justifyContent: "space-between",
-      paddingHorizontal: PADDING_X,
+      paddingHorizontal: Y_LABEL_WIDTH + PADDING_X,
       marginTop: 4,
     },
     axisLabel: {

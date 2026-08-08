@@ -23,8 +23,6 @@ interface InputSectionProps {
   language: Subject;
 }
 
-const RULE_LINE_SPACING = 22;
-
 const countWords = (text: string): number => {
   const trimmed = text.trim();
   if (trimmed.length === 0) return 0;
@@ -59,30 +57,6 @@ const INPUT_COPY = {
     galleryPermBody: "Turn on photo library access in your device settings to choose a photo.",
   },
 } as const;
-
-/** A handful of thin horizontal rules behind the essay/question textarea,
- * echoing the mockup's `.ruledArea` repeating-line background -- purely
- * decorative, sits behind the real TextInput via absoluteFill. */
-function RuledLines({ color }: { color: string }) {
-  const lines = Math.ceil(200 / RULE_LINE_SPACING);
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {Array.from({ length: lines }, (_, i) => (
-        <View
-          key={i}
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            top: (i + 1) * RULE_LINE_SPACING,
-            height: 1,
-            backgroundColor: color,
-          }}
-        />
-      ))}
-    </View>
-  );
-}
 
 export default function InputSection({
   title,
@@ -201,18 +175,15 @@ export default function InputSection({
       {/* Text mode */}
       {value.mode === "text" && (
         <View>
-          <View style={styles.ruledWrap}>
-            <RuledLines color={colors.paperLine} />
-            <TextInput
-              style={styles.textArea}
-              placeholder={placeholder}
-              placeholderTextColor={colors.subtleText}
-              multiline
-              textAlignVertical="top"
-              value={value.text}
-              onChangeText={handleTextChange}
-            />
-          </View>
+          <TextInput
+            style={styles.textArea}
+            placeholder={placeholder}
+            placeholderTextColor={colors.subtleText}
+            multiline
+            textAlignVertical="top"
+            value={value.text}
+            onChangeText={handleTextChange}
+          />
           <Text style={styles.wordCount}>{copy.wordCount(wordCount)}</Text>
         </View>
       )}
@@ -333,14 +304,13 @@ const createStyles = (colors: ThemeColors) =>
       textTransform: "uppercase",
       fontFamily: fontFamily.oswald.semibold,
     },
-    ruledWrap: {
-      borderRadius: 6,
-      overflow: "hidden",
-    },
     textArea: {
       minHeight: 92,
-      borderRadius: 6,
-      padding: 10,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      padding: 12,
       fontSize: 13.5,
       color: colors.text,
       textAlign: "justify",
