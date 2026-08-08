@@ -9,10 +9,12 @@ rendering a bottom tab navigator with a custom tab bar.
 1. Paste/import these files into Snack, keeping the folder structure:
    `src/context`, `src/components`, `src/screens`, `src/types`.
 2. Snack should auto-detect the imports (`@react-navigation/native`,
-   `@react-navigation/bottom-tabs`, `expo-linear-gradient`, `expo-blur`,
+   `@react-navigation/bottom-tabs`, `expo-blur`,
    `react-native-safe-area-context`, `react-native-screens`,
-   `@expo/vector-icons`) and prompt to install them. If it doesn't
-   prompt, add them manually via Snack's dependency panel.
+   `@expo/vector-icons`, `@expo-google-fonts/oswald`,
+   `@expo-google-fonts/public-sans`, `@expo-google-fonts/kalam`) and
+   prompt to install them. If it doesn't prompt, add them manually via
+   Snack's dependency panel.
 
 ## Running this locally instead
 
@@ -24,25 +26,27 @@ npx expo start
 
 ## Design system
 
-**Theme** (`src/context/ThemeContext.tsx`): a violet gradient accent
-(`gradA` → `gradB`) used consistently for primary buttons, the active
-Write/Scan toggle, and the active bottom-tab bubble — in both light and
-dark mode.
+**"Clipboard & Red Pen"** (`src/context/ThemeContext.tsx`): a kraft-clipboard/
+paper aesthetic with red/blue teacher's-ink accents, replacing the earlier
+violet-gradient theme.
 
-- **Light mode**: pure white background, softer/lower-saturation
-  gradient (`#9f7bc4` → `#63438f`) so it doesn't feel harsh against
-  white, tinted lilac card borders instead of heavy shadows.
-- **Dark mode**: near-black background, deeper/richer gradient
-  (`#6f4f96` → `#3a2856`), white button text, lilac-tinted card borders
-  so input sections read as distinct boxes.
-- Both modes: buttons/toggles/active tab always use pure white
-  (`onGrad: #ffffff`) text on the gradient for contrast.
+- **Palette**: warm kraft board (`board`/`boardDeep`) and paper
+  (`background`/`surface`/`chipBg`) backgrounds, flat ink-blue
+  (`accentText`) for primary actions and "good" verdicts, ink-red
+  (`danger`) for "weak" verdicts and destructive actions, gold
+  (`gold`/`goldTint`) for mid-tier accents. No gradients anywhere.
+- **Fonts** (`src/theme/typography.ts`): Oswald for stamped/display text
+  (titles, tab labels, buttons, badges), Public Sans for body text and
+  data, Kalam (handwriting) reserved for ink-annotation-feeling elements
+  only — the big score number, margin notes — never for UI chrome.
+- Both modes source every color from the same token set; dark mode swaps
+  to a near-black kraft board and cream ink tones.
 
 **Navigation**: `App.tsx` renders a `Tab.Navigator` with a fully custom
 `tabBar` (`src/components/BubbleTabBar.tsx`) instead of the default
 rectangular bar — a floating pill with 3 circular icon bubbles, frosted
 glass background (`expo-blur`), and the active bubble lifts up and fills
-with the gradient.
+with flat ink-blue.
 
 **Copy**: rewritten throughout to avoid instructional/AI-report tone —
 e.g. "Grade this essay" instead of "Submit for Grading", "Write it. Scan
