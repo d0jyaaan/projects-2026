@@ -18,8 +18,8 @@ const GRID_PERCENTS = [0, 50, 100];
 
 const LOCALE: Record<Subject, string> = { bm: "ms-MY", english: "en-GB" };
 const EMPTY_TEXT: Record<Subject, string> = {
-  bm: "Tiada data untuk tempoh ini.",
-  english: "No data for this period.",
+  bm: "Belum ada esei dinilai.",
+  english: "No essays graded yet.",
 };
 
 /** Turns a series of (x, y) pairs into a smooth cubic-bezier path instead
@@ -46,7 +46,11 @@ function smoothPath(pts: [number, number][]): string {
 export default function ScoreLineChart({ points, subject = "bm" }: ScoreLineChartProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [width, setWidth] = useState(0);
+  // Seeded with a reasonable phone-width guess (not 0) so the chart still
+  // draws even in environments where `onLayout` never fires on this
+  // container (observed on react-native-web) -- it's corrected to the
+  // real measured width the moment `onLayout` does fire.
+  const [width, setWidth] = useState(320);
   const locale = LOCALE[subject];
 
   const handleLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);

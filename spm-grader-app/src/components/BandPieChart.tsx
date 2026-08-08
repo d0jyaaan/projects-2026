@@ -12,8 +12,8 @@ interface BandPieChartProps {
 }
 
 const EMPTY_TEXT: Record<Subject, string> = {
-  bm: "Tiada data untuk tempoh ini.",
-  english: "No data for this period.",
+  bm: "Belum ada esei dinilai.",
+  english: "No essays graded yet.",
 };
 
 const UNIT_LABEL: Record<Subject, string> = { bm: "esei", english: "essays" };
