@@ -11,7 +11,6 @@ import {
   Animated,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
@@ -21,7 +20,7 @@ import { useTheme } from "../context/ThemeContext";
 import { gradeSubmission } from "../../services/gradingApi";
 import { addHistoryItem } from "../../services/historyStorage";
 import { RootStackParamList } from "../navigation/types";
-import { withFontFamily } from "../theme/typography";
+import { withFontFamily, fontFamily } from "../theme/typography";
 import useReducedMotion from "../hooks/useReducedMotion";
 
 // Scoped to this screen only -- the grading page's own copy follows the
@@ -163,8 +162,8 @@ export default function GradeEssayScreen() {
                 key={i}
                 style={[
                   styles.progressStep,
-                  done && { backgroundColor: colors.success },
-                  isCurrent && { backgroundColor: colors.gradB },
+                  done && { backgroundColor: colors.accentText },
+                  isCurrent && { backgroundColor: colors.gold },
                 ]}
               />
             );
@@ -186,7 +185,7 @@ export default function GradeEssayScreen() {
             accessibilityRole="button"
             accessibilityLabel={`${summary.title}, ${summary.sub}. ${copy.pickerHint}`}
           >
-            <View style={[styles.summaryBadge, { backgroundColor: `${colors.gradA}22` }]}>
+            <View style={[styles.summaryBadge, { backgroundColor: `${colors.accentText}22` }]}>
               <Text style={[styles.summaryBadgeText, { color: colors.accentText }]}>{summary.code}</Text>
             </View>
             <View style={{ flex: 1 }}>
@@ -251,15 +250,10 @@ export default function GradeEssayScreen() {
             <Animated.View
               style={[
                 styles.submitShadowWrap,
-                { shadowColor: colors.gradB, opacity: isGrading ? 0.7 : 1, transform: [{ scale: submitScale }] },
+                { shadowColor: colors.accentText, opacity: isGrading ? 0.7 : 1, transform: [{ scale: submitScale }] },
               ]}
             >
-              <LinearGradient
-                colors={[colors.gradA, colors.gradB]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.submitButton}
-              >
+              <View style={[styles.submitButton, { backgroundColor: colors.accentText }]}>
                 <Animated.View
                   pointerEvents="none"
                   style={[
@@ -271,13 +265,13 @@ export default function GradeEssayScreen() {
                   ]}
                 />
                 {isGrading ? (
-                  <ActivityIndicator color={colors.onGrad} />
+                  <ActivityIndicator color={colors.surface} />
                 ) : (
-                  <Text style={[styles.submitButtonText, { color: colors.onGrad }]}>
+                  <Text style={[styles.submitButtonText, { color: colors.surface }]}>
                     {copy.submitLabel}
                   </Text>
                 )}
-              </LinearGradient>
+              </View>
             </Animated.View>
           </TouchableOpacity>
         )}
@@ -305,6 +299,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       color: colors.text,
       marginBottom: 8,
       letterSpacing: -0.3,
+      fontFamily: fontFamily.oswald.semibold,
     },
     subtitle: {
       fontSize: 14,
@@ -329,20 +324,21 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       backgroundColor: colors.surface,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 16,
+      borderRadius: 8,
       padding: 14,
     },
     summaryBadge: {
       width: 34,
       height: 34,
-      borderRadius: 10,
+      borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
     },
     summaryBadgeText: {
-      fontSize: 11.5,
-      fontWeight: "800",
+      fontSize: 11,
+      fontWeight: "600",
       letterSpacing: 0.2,
+      fontFamily: fontFamily.oswald.semibold,
     },
     summaryTitle: {
       fontSize: 13.5,
@@ -381,7 +377,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       marginTop: 10,
     },
     submitShadowWrap: {
-      borderRadius: 16,
+      borderRadius: 8,
       marginTop: 6,
       shadowOpacity: 1,
       shadowRadius: 14,
@@ -390,22 +386,24 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     },
     submitButton: {
       paddingVertical: 16,
-      borderRadius: 16,
+      borderRadius: 8,
       alignItems: "center",
       marginTop: 6,
       overflow: "hidden",
     },
     submitButtonText: {
-      fontSize: 16,
-      fontWeight: "700",
-      letterSpacing: -0.2,
+      fontSize: 14.5,
+      fontWeight: "600",
+      letterSpacing: 0.8,
+      textTransform: "uppercase",
+      fontFamily: fontFamily.oswald.semibold,
     },
     splashCircle: {
       position: "absolute",
       width: 140,
       height: 140,
       borderRadius: 70,
-      backgroundColor: colors.onGrad,
+      backgroundColor: colors.surface,
       alignSelf: "center",
       top: "50%",
       left: "50%",

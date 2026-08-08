@@ -1,14 +1,13 @@
 import React, { useMemo } from "react";
 import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Alert } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { addHistoryItem } from "../../services/historyStorage";
 import { sampleQuestionText, sampleEssayText, sampleResult, buildSampleHistoryItem } from "../sampleData";
-import { withFontFamily } from "../theme/typography";
+import { withFontFamily, fontFamily } from "../theme/typography";
 
 export default function SettingsScreen() {
   const { colors, isDark, toggleDarkMode } = useTheme();
@@ -51,14 +50,9 @@ export default function SettingsScreen() {
             accessibilityState={{ checked: isDark }}
           >
             {isDark ? (
-              <LinearGradient
-                colors={[colors.gradA, colors.gradB]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.switchTrack}
-              >
+              <View style={[styles.switchTrack, { backgroundColor: colors.accentText }]}>
                 <View style={[styles.switchThumb, styles.switchThumbOn]} />
-              </LinearGradient>
+              </View>
             ) : (
               <View style={[styles.switchTrack, { backgroundColor: colors.border }]}>
                 <View style={styles.switchThumb} />
@@ -114,6 +108,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       textTransform: "uppercase",
       color: colors.accentText,
       marginBottom: 6,
+      fontFamily: fontFamily.oswald.semibold,
     },
     title: {
       fontSize: 28,
@@ -121,6 +116,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       color: colors.text,
       marginBottom: 8,
       letterSpacing: -0.3,
+      fontFamily: fontFamily.oswald.semibold,
     },
     subtitle: {
       fontSize: 14,
@@ -132,7 +128,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       alignItems: "center",
       justifyContent: "space-between",
       backgroundColor: colors.surface,
-      borderRadius: 18,
+      borderRadius: 8,
       padding: 16,
       borderWidth: 1.5,
       borderColor: colors.border,
@@ -161,6 +157,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       textTransform: "uppercase",
       color: colors.subtleText,
       marginBottom: 4,
+      fontFamily: fontFamily.oswald.semibold,
     },
     devSubtext: {
       fontSize: 12.5,
@@ -169,15 +166,19 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     },
     devButton: {
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1.5,
+      borderStyle: "dashed",
       paddingVertical: 12,
       alignItems: "center",
       marginBottom: 10,
     },
     devButtonText: {
-      fontSize: 13.5,
+      fontSize: 12.5,
       fontWeight: "600",
+      letterSpacing: 0.4,
+      textTransform: "uppercase",
+      fontFamily: fontFamily.oswald.semibold,
     },
     switchTrack: {
       width: 46,
@@ -190,7 +191,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       width: 22,
       height: 22,
       borderRadius: 11,
-      backgroundColor: colors.onGrad,
+      backgroundColor: colors.surface,
       alignSelf: "flex-start",
     },
     switchThumbOn: {

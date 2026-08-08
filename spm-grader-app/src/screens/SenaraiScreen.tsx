@@ -15,7 +15,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory, deleteHistoryItem } from "../../services/historyStorage";
-import { withFontFamily } from "../theme/typography";
+import { withFontFamily, fontFamily } from "../theme/typography";
 import { essayTitle } from "../utils/text";
 import { itemSubject } from "../utils/historyStats";
 import { sectionsFor } from "../components/SubjectSectionPicker";
@@ -27,10 +27,11 @@ function sectionLabelFor(subject: Subject, bahagian: string): string {
   return sectionsFor(subject).find((o) => o.value === bahagian)?.label ?? bahagian;
 }
 
+/** Two-color band identity for the bare score tag: ink-blue for a passing
+ * band (Cemerlang/Sederhana), ink-red for Lemah. */
 function bandColor(band: string, colors: ThemeColors): string {
-  if (band === "Cemerlang") return colors.success;
-  if (band === "Sederhana") return colors.accentText;
-  return colors.danger;
+  if (band === "Lemah") return colors.danger;
+  return colors.accentText;
 }
 
 /** Plain flat list of every graded essay, pushed from Home's "Lihat semua
@@ -124,18 +125,11 @@ export default function SenaraiScreen() {
                   {new Date(item.createdAt).toLocaleDateString()}
                 </Text>
               </View>
-              <View style={styles.scoreGroup}>
-                <Text style={styles.rowScore}>
-                  {item.result.pemarkahan.markah_akhir}
-                  <Text style={styles.rowScoreOutOf}>/{item.result.pemarkahan.markah_penuh}</Text>
-                </Text>
-                <Text
-                  style={[styles.rowBand, { color: bandColor(item.result.pemarkahan.band_prestasi, colors) }]}
-                  numberOfLines={1}
-                >
-                  {item.result.pemarkahan.band_prestasi}
-                </Text>
-              </View>
+              <Text
+                style={[styles.scoreTag, { color: bandColor(item.result.pemarkahan.band_prestasi, colors) }]}
+              >
+                {item.result.pemarkahan.markah_akhir}/{item.result.pemarkahan.markah_penuh}
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => handleDelete(item.id)}
@@ -174,9 +168,12 @@ const createStyles = (colors: ThemeColors) =>
       width: 22,
     },
     headerTitle: {
-      fontSize: 16,
-      fontWeight: "700",
+      fontSize: 14,
+      fontWeight: "600",
+      letterSpacing: 0.4,
+      textTransform: "uppercase",
       color: colors.text,
+      fontFamily: fontFamily.oswald.semibold,
     },
     list: {
       flexGrow: 1,
@@ -186,7 +183,7 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: colors.surface,
-      borderRadius: 18,
+      borderRadius: 8,
       padding: 16,
       borderWidth: 1.5,
       borderColor: colors.border,
@@ -207,24 +204,12 @@ const createStyles = (colors: ThemeColors) =>
       fontWeight: "700",
       color: colors.text,
     },
-    scoreGroup: {
-      alignItems: "flex-end",
+    scoreTag: {
+      width: 46,
       marginRight: 8,
-    },
-    rowScore: {
-      fontSize: 17,
-      fontWeight: "800",
-      color: colors.text,
-    },
-    rowScoreOutOf: {
-      fontSize: 12,
-      fontWeight: "600",
-      color: colors.subtleText,
-    },
-    rowBand: {
-      fontSize: 11,
-      fontWeight: "700",
-      marginTop: 1,
+      fontSize: 16,
+      textAlign: "center",
+      fontFamily: fontFamily.kalam.bold,
     },
     rowDate: {
       fontSize: 12,
@@ -244,7 +229,7 @@ const createStyles = (colors: ThemeColors) =>
     emptyIcon: {
       width: 64,
       height: 64,
-      borderRadius: 20,
+      borderRadius: 12,
       backgroundColor: colors.surface,
       borderWidth: 1.5,
       borderColor: colors.border,
@@ -253,9 +238,10 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 6,
     },
     emptyTitle: {
-      fontSize: 17,
-      fontWeight: "700",
+      fontSize: 16,
+      fontWeight: "600",
       color: colors.text,
+      fontFamily: fontFamily.oswald.semibold,
     },
     emptySubtext: {
       fontSize: 13.5,

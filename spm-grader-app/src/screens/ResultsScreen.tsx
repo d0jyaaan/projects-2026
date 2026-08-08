@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Alert, Animated } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { fontFamily, withFontFamily } from "../theme/typography";
@@ -13,37 +12,40 @@ import StrukturItem from "../components/StrukturItem";
 import IdeaCard from "../components/IdeaCard";
 import ParagraphView from "../components/ParagraphView";
 import PressScale from "../components/PressScale";
-import DotTexture from "../components/DotTexture";
 import useReducedMotion from "../hooks/useReducedMotion";
+import { itemSubject } from "../utils/historyStats";
 
 type ResultsRouteProp = RouteProp<RootStackParamList, "Results">;
 
+const SUBJECT_TAG: Record<string, string> = { bm: "BAHASA MELAYU", english: "ENGLISH" };
+
+/** Two-color ink verdict for the stamp/score/checklist marks: ink-blue for
+ * a passing band (Cemerlang/Sederhana), ink-red for Lemah -- matching the
+ * mockup's red/blue teacher's-pen band identity (not the 3-color
+ * blue/gold/red breakdown used by BandPieChart). */
 function bandColor(band: string, colors: ThemeColors): string {
-  if (band === "Cemerlang") return colors.success;
-  if (band === "Sederhana") return colors.gradB;
-  return colors.danger;
+  if (band === "Lemah") return colors.danger;
+  return colors.accentText;
 }
 
-function bandGradient(band: string, colors: ThemeColors): [string, string] {
-  if (band === "Cemerlang") return colors.bandGradients.cemerlang;
-  if (band === "Sederhana") return colors.bandGradients.sederhana;
-  return colors.bandGradients.lemah;
-}
-
-/** Short encouraging line under the score, tied to the performance band --
- * framed as progress towards Cemerlang rather than a bare verdict. */
+/** Short encouraging line under the checklist, tied to the performance
+ * band -- framed as progress towards Cemerlang rather than a bare
+ * verdict. Rendered as a handwritten margin note. */
 function bandTagline(band: string): string {
   if (band === "Cemerlang") return "Hebat! Anda cemerlang — kekalkan momentum ini.";
   if (band === "Sederhana") return "Bagus! Sikit lagi ke Cemerlang.";
   return "Setiap percubaan membawa anda lebih dekat — teruskan!";
 }
 
-const CRITERION_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
-  "Isi Kandungan": "book-open",
-  Bahasa: "message-circle",
-  "Gaya Penulisan": "edit-3",
-  "Format & Struktur": "grid",
-};
+/** Checklist mark for a /10 criterion score: a full check once the score
+ * clears "good", a tilde for "needs work", a cross once it's clearly
+ * weak -- the cross/tilde both read as the same ink-red verdict, only the
+ * mark shape differs, mirroring the mockup's `.checklist` rows. */
+function criterionMark(score: number): "✓" | "~" | "✕" {
+  if (score >= 7) return "✓";
+  if (score >= 5) return "~";
+  return "✕";
+}
 
 /** Splits text into plain/bold segments around the first occurrence of
  * `term` (case-insensitive, since the model's fokus casing and the
@@ -71,12 +73,12 @@ function renderWithEmphasis(text: string, term: string | undefined, colors: Them
 function PointRow({ text, fokus, colors }: { text: string; fokus?: string; colors: ThemeColors }) {
   return (
     <View style={[pointRowStyles.row, { borderColor: colors.border }]}>
-      <View style={[pointRowStyles.chip, { backgroundColor: `${colors.gradA}33` }]}>
+      <View style={[pointRowStyles.chip, { backgroundColor: `${colors.accentText}33` }]}>
         <Feather name="arrow-up" size={11} color={colors.accentText} />
       </View>
       <View style={{ flex: 1 }}>
         {fokus && (
-          <Text style={[pointRowStyles.fokusTag, { color: colors.accentText, backgroundColor: `${colors.gradA}22` }]}>
+          <Text style={[pointRowStyles.fokusTag, { color: colors.accentText, backgroundColor: `${colors.accentText}22` }]}>
             {fokus.toUpperCase()}
           </Text>
         )}
@@ -256,66 +258,52 @@ export default function ResultsScreen() {
           )}
         </TouchableOpacity>
 
-        <Animated.View style={heroAnimatedStyle}>
-          <LinearGradient
-            colors={bandGradient(pemarkahan.band_prestasi, colors)}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heroCard}
-          >
-            <DotTexture spacing={16} radius={1.3} opacity={0.35} />
-            <View style={styles.heroTaglineBadge}>
-              <Text style={styles.heroTaglineText}>{bandTagline(pemarkahan.band_prestasi)}</Text>
-            </View>
-            <Text style={styles.scoreValue}>
-              {pemarkahan.markah_akhir}
-              <Text style={styles.scoreOutOf}>/{pemarkahan.markah_penuh}</Text>
-            </Text>
-            <View style={styles.heroBarTrack}>
-              <View
-                style={[
-                  styles.heroBarFill,
-                  { width: `${Math.round((pemarkahan.markah_akhir / pemarkahan.markah_penuh) * 100)}%` },
-                ]}
-              />
-            </View>
-            <View style={[styles.bandBadge, { backgroundColor: "rgba(255,255,255,0.94)" }]}>
-              <Text style={[styles.bandBadgeText, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
+        <Animated.View style={[styles.heroCard, heroAnimatedStyle]}>
+          <Text style={styles.paperCode}>
+            {SUBJECT_TAG[itemSubject(route.params.item)]} · KARANGAN
+          </Text>
+
+          <View style={styles.stampWrap}>
+            <View style={[styles.stamp, { borderColor: bandColor(pemarkahan.band_prestasi, colors) }]}>
+              <Text style={[styles.stampText, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
                 {pemarkahan.band_prestasi}
               </Text>
             </View>
-          </LinearGradient>
-        </Animated.View>
+          </View>
 
-        <View style={styles.componentGrid}>
-          {[
-            { label: "Isi Kandungan", score: pemarkahan.kriteria.isi_kandungan.markah },
-            { label: "Bahasa", score: pemarkahan.kriteria.bahasa.markah },
-            { label: "Gaya Penulisan", score: pemarkahan.kriteria.gaya_penulisan.markah },
-            { label: "Format & Struktur", score: pemarkahan.kriteria.format_struktur.markah },
-          ].map((c) => (
-            <View key={c.label} style={styles.componentCard}>
-              <View style={styles.componentHead}>
-                <View style={[styles.componentIcon, { backgroundColor: colors.goldTint }]}>
-                  <Feather name={CRITERION_ICONS[c.label]} size={14} color={colors.gold} />
+          <View style={styles.scoreRow}>
+            <Text style={[styles.scoreValue, { color: bandColor(pemarkahan.band_prestasi, colors) }]}>
+              {pemarkahan.markah_akhir}
+              <Text style={styles.scoreOutOf}>/{pemarkahan.markah_penuh}</Text>
+            </Text>
+          </View>
+
+          <View style={styles.checklist}>
+            {[
+              { label: "Isi Kandungan", score: pemarkahan.kriteria.isi_kandungan.markah },
+              { label: "Bahasa", score: pemarkahan.kriteria.bahasa.markah },
+              { label: "Gaya Penulisan", score: pemarkahan.kriteria.gaya_penulisan.markah },
+              { label: "Format & Struktur", score: pemarkahan.kriteria.format_struktur.markah },
+            ].map((c) => {
+              const mark = criterionMark(c.score);
+              const weak = mark !== "✓";
+              const markColor = weak ? colors.danger : colors.accentText;
+              return (
+                <View key={c.label} style={[styles.checkRow, { borderColor: colors.border }]}>
+                  <View style={[styles.checkbox, { borderColor: colors.text }]}>
+                    <Text style={[styles.checkboxMark, { color: markColor }]}>{mark}</Text>
+                  </View>
+                  <Text style={styles.checkLabel}>{c.label}</Text>
+                  <Text style={[styles.checkScore, { color: markColor }]}>{c.score}/10</Text>
                 </View>
-                <Text style={styles.componentLabel}>{c.label}</Text>
-              </View>
-              <Text style={styles.componentScore}>
-                {c.score}
-                <Text style={styles.componentScoreOutOf}>/10</Text>
-              </Text>
-              <View style={styles.componentBarTrack}>
-                <View
-                  style={[
-                    styles.componentBarFill,
-                    { width: `${c.score * 10}%`, backgroundColor: colors.gradB },
-                  ]}
-                />
-              </View>
-            </View>
-          ))}
-        </View>
+              );
+            })}
+          </View>
+
+          <Text style={[styles.marginNote, { borderLeftColor: bandColor(pemarkahan.band_prestasi, colors), color: bandColor(pemarkahan.band_prestasi, colors) }]}>
+            {bandTagline(pemarkahan.band_prestasi)}
+          </Text>
+        </Animated.View>
 
         <View style={styles.tabRow}>
           <TouchableOpacity
@@ -331,7 +319,7 @@ export default function ResultsScreen() {
             <Text
               style={[
                 styles.tabButtonText,
-                { color: activeTab === "kekuatan" ? colors.onGrad : colors.subtleText },
+                { color: activeTab === "kekuatan" ? colors.surface : colors.subtleText },
               ]}
             >
               Kekuatan
@@ -350,7 +338,7 @@ export default function ResultsScreen() {
             <Text
               style={[
                 styles.tabButtonText,
-                { color: activeTab === "kelemahan" ? colors.onGrad : colors.subtleText },
+                { color: activeTab === "kelemahan" ? colors.surface : colors.subtleText },
               ]}
             >
               Kelemahan
@@ -359,7 +347,7 @@ export default function ResultsScreen() {
           <TouchableOpacity
             style={[
               styles.tabButton,
-              activeTab === "cadangan" && { backgroundColor: colors.gradB },
+              activeTab === "cadangan" && { backgroundColor: colors.accentText },
             ]}
             onPress={() => setActiveTab("cadangan")}
             activeOpacity={0.85}
@@ -369,7 +357,7 @@ export default function ResultsScreen() {
             <Text
               style={[
                 styles.tabButtonText,
-                { color: activeTab === "cadangan" ? colors.onGrad : colors.subtleText },
+                { color: activeTab === "cadangan" ? colors.surface : colors.subtleText },
               ]}
             >
               Cadangan
@@ -407,7 +395,7 @@ export default function ResultsScreen() {
                 <Text
                   style={[
                     styles.viewToggleText,
-                    { color: weaknessView === "keseluruhan" ? colors.onGrad : colors.subtleText },
+                    { color: weaknessView === "keseluruhan" ? colors.surface : colors.subtleText },
                   ]}
                 >
                   Keseluruhan
@@ -426,7 +414,7 @@ export default function ResultsScreen() {
                 <Text
                   style={[
                     styles.viewToggleText,
-                    { color: weaknessView === "perenggan" ? colors.onGrad : colors.subtleText },
+                    { color: weaknessView === "perenggan" ? colors.surface : colors.subtleText },
                   ]}
                 >
                   Ikut Perenggan
@@ -524,7 +512,7 @@ export default function ResultsScreen() {
                 <Text style={styles.sectionTitle}>Langkah seterusnya</Text>
                 {result.langkah_seterusnya.map((step, i) => (
                   <View key={i} style={styles.stepRow}>
-                    <View style={[styles.stepBadge, { backgroundColor: colors.gradB }]}>
+                    <View style={[styles.stepBadge, { backgroundColor: colors.accentText }]}>
                       <Text style={styles.stepBadgeText}>{i + 1}</Text>
                     </View>
                     <Text style={styles.stepText}>{step}</Text>
@@ -562,126 +550,112 @@ const createStyles = (colors: ThemeColors) =>
       width: 22,
     },
     headerTitle: {
-      fontSize: 16,
-      fontWeight: "700",
+      fontSize: 14,
+      fontWeight: "600",
+      letterSpacing: 0.4,
+      textTransform: "uppercase",
       color: colors.text,
+      fontFamily: fontFamily.oswald.semibold,
     },
     heroCard: {
       alignItems: "center",
-      borderRadius: 26,
-      paddingVertical: 24,
-      paddingHorizontal: 20,
-      marginBottom: 16,
-      overflow: "hidden",
-    },
-    heroTaglineBadge: {
-      backgroundColor: "rgba(255,255,255,0.18)",
-      borderRadius: 999,
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-      marginBottom: 16,
-    },
-    heroTaglineText: {
-      fontSize: 13,
-      fontWeight: "700",
-      color: colors.onGrad,
-    },
-    scoreValue: {
-      fontSize: 46,
-      fontWeight: "800",
-      color: colors.onGrad,
-      letterSpacing: -1,
-    },
-    scoreOutOf: {
-      fontSize: 20,
-      fontWeight: "600",
-      color: "rgba(255,255,255,0.85)",
-    },
-    heroBarTrack: {
-      width: "100%",
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: "rgba(255,255,255,0.25)",
-      marginTop: 16,
-      marginBottom: 14,
-      overflow: "hidden",
-    },
-    heroBarFill: {
-      height: "100%",
-      borderRadius: 4,
-      backgroundColor: colors.onGrad,
-    },
-    bandBadge: {
-      paddingHorizontal: 16,
-      paddingVertical: 7,
-      borderRadius: 20,
-    },
-    bandBadgeText: {
-      fontSize: 13.5,
-      fontWeight: "800",
-    },
-    componentGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 10,
-      marginBottom: 20,
-    },
-    componentCard: {
-      flexBasis: "47%",
-      flexGrow: 1,
       backgroundColor: colors.surface,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 16,
-      paddingVertical: 14,
-      paddingHorizontal: 14,
+      borderRadius: 10,
+      paddingVertical: 20,
+      paddingHorizontal: 18,
+      marginBottom: 16,
     },
-    componentHead: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      marginBottom: 9,
+    paperCode: {
+      alignSelf: "flex-start",
+      fontSize: 10.5,
+      letterSpacing: 0.4,
+      color: colors.subtleText,
+      marginBottom: 12,
     },
-    componentIcon: {
-      width: 26,
-      height: 26,
-      borderRadius: 9,
-      alignItems: "center",
-      justifyContent: "center",
+    stampWrap: {
+      marginBottom: 14,
     },
-    componentScore: {
-      fontSize: 22,
-      fontWeight: "800",
-      color: colors.text,
-      marginBottom: 8,
+    stamp: {
+      borderWidth: 3,
+      borderRadius: 6,
+      paddingHorizontal: 18,
+      paddingVertical: 6,
+      transform: [{ rotate: "-7deg" }],
+      opacity: 0.9,
     },
-    componentScoreOutOf: {
-      fontSize: 13,
+    stampText: {
+      fontSize: 19,
       fontWeight: "600",
+      letterSpacing: 1.5,
+      textTransform: "uppercase",
+      fontFamily: fontFamily.oswald.semibold,
+    },
+    scoreRow: {
+      marginBottom: 16,
+    },
+    scoreValue: {
+      fontSize: 44,
+      letterSpacing: -1,
+      fontFamily: fontFamily.kalam.bold,
+    },
+    scoreOutOf: {
+      fontSize: 20,
+      fontFamily: fontFamily.kalam.regular,
       color: colors.subtleText,
     },
-    componentLabel: {
-      fontSize: 12.5,
-      fontWeight: "700",
+    checklist: {
+      width: "100%",
+      flexDirection: "column",
+    },
+    checkRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderStyle: "dashed",
+    },
+    checkbox: {
+      width: 20,
+      height: 20,
+      borderRadius: 4,
+      borderWidth: 1.5,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surface,
+    },
+    checkboxMark: {
+      fontSize: 13,
+      fontFamily: fontFamily.kalam.bold,
+    },
+    checkLabel: {
+      flex: 1,
+      fontSize: 13.5,
+      fontWeight: "600",
       color: colors.text,
-      flexShrink: 1,
     },
-    componentBarTrack: {
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: colors.border,
-      overflow: "hidden",
+    checkScore: {
+      fontSize: 16,
+      fontFamily: fontFamily.kalam.bold,
     },
-    componentBarFill: {
-      height: "100%",
-      borderRadius: 3,
+    marginNote: {
+      alignSelf: "stretch",
+      marginTop: 16,
+      paddingLeft: 12,
+      borderLeftWidth: 2,
+      fontSize: 14,
+      textAlign: "left",
+      fontFamily: fontFamily.kalam.regular,
+      transform: [{ rotate: "-0.5deg" }],
     },
     tabRow: {
       flexDirection: "row",
       backgroundColor: colors.surface,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 14,
+      borderRadius: 8,
       padding: 4,
       marginBottom: 16,
       gap: 4,
@@ -689,19 +663,22 @@ const createStyles = (colors: ThemeColors) =>
     tabButton: {
       flex: 1,
       paddingVertical: 10,
-      borderRadius: 10,
+      borderRadius: 6,
       alignItems: "center",
     },
     tabButtonText: {
-      fontSize: 13.5,
-      fontWeight: "700",
+      fontSize: 11.5,
+      fontWeight: "600",
+      letterSpacing: 0.4,
+      textTransform: "uppercase",
+      fontFamily: fontFamily.oswald.semibold,
     },
     viewToggleRow: {
       flexDirection: "row",
       backgroundColor: colors.surface,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 12,
+      borderRadius: 8,
       padding: 3,
       marginBottom: 14,
       gap: 3,
@@ -709,26 +686,29 @@ const createStyles = (colors: ThemeColors) =>
     viewToggleButton: {
       flex: 1,
       paddingVertical: 8,
-      borderRadius: 9,
+      borderRadius: 6,
       alignItems: "center",
     },
     viewToggleText: {
-      fontSize: 12.5,
-      fontWeight: "700",
+      fontSize: 11,
+      fontWeight: "600",
+      letterSpacing: 0.3,
+      fontFamily: fontFamily.oswald.semibold,
     },
     feedbackCard: {
       backgroundColor: colors.surface,
       borderWidth: 1.5,
-      borderRadius: 18,
+      borderRadius: 10,
       padding: 16,
       marginBottom: 12,
     },
     feedbackLabel: {
-      fontSize: 12.5,
-      fontWeight: "700",
+      fontSize: 11.5,
+      fontWeight: "600",
       textTransform: "uppercase",
       letterSpacing: 0.4,
       marginBottom: 8,
+      fontFamily: fontFamily.oswald.semibold,
     },
     feedbackText: {
       fontSize: 15,
@@ -789,16 +769,17 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 12,
     },
     sectionTitle: {
-      fontSize: 15,
-      fontWeight: "700",
+      fontSize: 13,
+      fontWeight: "600",
       color: colors.text,
       marginBottom: 10,
+      fontFamily: fontFamily.oswald.semibold,
     },
     ideaCard: {
       backgroundColor: colors.surface,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 16,
+      borderRadius: 10,
       padding: 14,
       marginBottom: 10,
     },
@@ -808,7 +789,7 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surface,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 16,
+      borderRadius: 10,
       padding: 14,
       marginBottom: 10,
       gap: 12,
@@ -824,7 +805,7 @@ const createStyles = (colors: ThemeColors) =>
     stepBadgeText: {
       fontSize: 12,
       fontWeight: "700",
-      color: colors.onGrad,
+      color: colors.surface,
     },
     stepText: {
       flex: 1,

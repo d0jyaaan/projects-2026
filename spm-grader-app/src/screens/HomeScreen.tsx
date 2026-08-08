@@ -2,14 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Animated } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Svg, { Circle } from "react-native-svg";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory } from "../../services/historyStorage";
-import { withFontFamily } from "../theme/typography";
+import { withFontFamily, fontFamily } from "../theme/typography";
 import ScoreLineChart from "../components/ScoreLineChart";
 import BandPieChart from "../components/BandPieChart";
 import HistoryCalendar from "../components/HistoryCalendar";
@@ -210,7 +209,7 @@ export default function HomeScreen() {
         <Text style={styles.subtitle}>{homeCopy.subtitle}</Text>
 
         <View style={styles.hero}>
-          <View style={[styles.heroGlow, { backgroundColor: colors.gradA }]} />
+          <View style={[styles.heroGlow, { backgroundColor: colors.inkBlueLight }]} />
           {streak > 0 && (
             <View style={[styles.streakChip, { backgroundColor: colors.goldTint }]}>
               <Ionicons name="flame" size={13} color={colors.gold} />
@@ -301,25 +300,33 @@ export default function HomeScreen() {
         {items.length > 0 && (
           <>
             <View style={styles.perfSubjectRow}>
-              {SUBJECT_ORDER.map((s) => (
-                <TouchableOpacity
-                  key={s}
-                  style={[styles.perfSubjectChip, perfSubject === s && { backgroundColor: colors.gradB }]}
-                  onPress={() => handlePerfSubjectChange(s)}
-                  activeOpacity={0.85}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: perfSubject === s }}
-                >
-                  <Text
+              {SUBJECT_ORDER.map((s) => {
+                const active = perfSubject === s;
+                return (
+                  <TouchableOpacity
+                    key={s}
                     style={[
-                      styles.perfSubjectChipText,
-                      { color: perfSubject === s ? colors.onGrad : colors.subtleText },
+                      styles.perfSubjectChip,
+                      active
+                        ? { backgroundColor: colors.goldTint, borderColor: colors.gold }
+                        : { backgroundColor: colors.background, borderColor: colors.border, opacity: 0.75 },
                     ]}
+                    onPress={() => handlePerfSubjectChange(s)}
+                    activeOpacity={0.85}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
                   >
-                    {SUBJECT_LABELS[s]}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <Text
+                      style={[
+                        styles.perfSubjectChipText,
+                        { color: active ? colors.gold : colors.subtleText },
+                      ]}
+                    >
+                      {SUBJECT_LABELS[s]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <View style={styles.card}>
@@ -329,13 +336,13 @@ export default function HomeScreen() {
                   {TIME_RANGES.map((r) => (
                     <TouchableOpacity
                       key={r}
-                      style={[styles.rangeChip, range === r && { backgroundColor: colors.gradB }]}
+                      style={[styles.rangeChip, range === r && { backgroundColor: colors.accentText }]}
                       onPress={() => setRange(r)}
                       activeOpacity={0.85}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: range === r }}
                     >
-                      <Text style={[styles.rangeChipText, { color: range === r ? colors.onGrad : colors.subtleText }]}>
+                      <Text style={[styles.rangeChipText, { color: range === r ? colors.surface : colors.subtleText }]}>
                         {perfSubject === "bm" ? TIME_RANGE_LABELS[r] : RANGE_LABELS_EN[r]}
                       </Text>
                     </TouchableOpacity>
@@ -385,7 +392,7 @@ export default function HomeScreen() {
                   {CRITERIA_KEYS.map((c) => (
                     <TouchableOpacity
                       key={c}
-                      style={[styles.criteriaChip, criteria === c && { backgroundColor: `${colors.gradA}33` }]}
+                      style={[styles.criteriaChip, criteria === c && { backgroundColor: `${colors.accentText}33` }]}
                       onPress={() => setCriteria(c)}
                       activeOpacity={0.85}
                       accessibilityRole="tab"
@@ -443,6 +450,7 @@ const createStyles = (colors: ThemeColors) =>
       textTransform: "uppercase",
       color: colors.accentText,
       marginBottom: 6,
+      fontFamily: fontFamily.oswald.semibold,
     },
     title: {
       fontSize: 28,
@@ -450,6 +458,7 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
       marginBottom: 8,
       letterSpacing: -0.3,
+      fontFamily: fontFamily.oswald.semibold,
     },
     subtitle: {
       fontSize: 14,
@@ -460,10 +469,10 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 16,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.chipBg,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 24,
+      borderRadius: 10,
       padding: 18,
       marginBottom: 14,
       overflow: "hidden",
@@ -481,15 +490,15 @@ const createStyles = (colors: ThemeColors) =>
       zIndex: 1,
     },
     streakChipText: {
-      fontSize: 12,
-      fontWeight: "800",
+      fontSize: 13,
+      fontFamily: fontFamily.kalam.bold,
     },
     heroGlow: {
       position: "absolute",
       width: 200,
       height: 200,
       borderRadius: 100,
-      opacity: 0.18,
+      opacity: 0.14,
       top: -80,
       right: -60,
     },
@@ -505,9 +514,10 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: "center",
     },
     heroCount: {
-      fontSize: 24,
-      fontWeight: "800",
+      fontSize: 22,
+      fontWeight: "600",
       color: colors.text,
+      fontFamily: fontFamily.oswald.semibold,
     },
     heroBody: {
       flex: 1,
@@ -552,7 +562,9 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surface,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 16,
+      borderLeftWidth: 5,
+      borderLeftColor: colors.gold,
+      borderRadius: 8,
       padding: 14,
       marginBottom: 14,
     },
@@ -562,7 +574,7 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 12,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: `${colors.gradA}22`,
+      backgroundColor: `${colors.accentText}22`,
     },
     senaraiLinkText: {
       fontSize: 14,
@@ -576,29 +588,28 @@ const createStyles = (colors: ThemeColors) =>
     },
     perfSubjectRow: {
       flexDirection: "row",
-      backgroundColor: colors.surface,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderRadius: 12,
-      padding: 3,
       marginBottom: 12,
-      gap: 3,
+      gap: 6,
     },
     perfSubjectChip: {
       flex: 1,
       paddingVertical: 8,
-      borderRadius: 9,
+      borderRadius: 8,
+      borderWidth: 1.5,
       alignItems: "center",
     },
     perfSubjectChipText: {
-      fontSize: 12.5,
-      fontWeight: "700",
+      fontSize: 11,
+      fontWeight: "600",
+      letterSpacing: 0.4,
+      textTransform: "uppercase",
+      fontFamily: fontFamily.oswald.semibold,
     },
     card: {
-      backgroundColor: colors.surface,
+      backgroundColor: colors.chipBg,
       borderWidth: 1.5,
       borderColor: colors.border,
-      borderRadius: 18,
+      borderRadius: 10,
       padding: 16,
       marginBottom: 14,
     },
@@ -609,13 +620,14 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 4,
     },
     cardTitle: {
-      fontSize: 14.5,
-      fontWeight: "700",
+      fontSize: 13,
+      fontWeight: "600",
       color: colors.text,
+      fontFamily: fontFamily.oswald.semibold,
     },
     rangeRow: {
       flexDirection: "row",
-      backgroundColor: `${colors.gradA}1a`,
+      backgroundColor: `${colors.accentText}1a`,
       borderRadius: 9,
       padding: 2,
       gap: 2,
@@ -626,8 +638,10 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 7,
     },
     rangeChipText: {
-      fontSize: 11,
-      fontWeight: "700",
+      fontSize: 10.5,
+      fontWeight: "600",
+      letterSpacing: 0.3,
+      fontFamily: fontFamily.oswald.semibold,
     },
     trendStatRow: {
       flexDirection: "row",
@@ -635,10 +649,11 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
     },
     trendValue: {
-      fontSize: 30,
-      fontWeight: "800",
+      fontSize: 28,
+      fontWeight: "600",
       color: colors.text,
-      letterSpacing: -0.5,
+      letterSpacing: -0.3,
+      fontFamily: fontFamily.oswald.semibold,
     },
     trendDeltaBadge: {
       flexDirection: "row",
@@ -667,7 +682,8 @@ const createStyles = (colors: ThemeColors) =>
       marginRight: 6,
     },
     criteriaChipText: {
-      fontSize: 12,
-      fontWeight: "700",
+      fontSize: 11,
+      fontWeight: "600",
+      fontFamily: fontFamily.oswald.semibold,
     },
   }));
