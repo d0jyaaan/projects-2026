@@ -108,6 +108,8 @@ export default function CaptureField({
         value={value}
         onChange={handleChange}
         language={language}
+        icon={kind === "soalan" ? "feather" : "file-text"}
+        decoration={kind === "soalan" ? "leaf" : "bulb"}
       />
 
       {showProcessButton && (

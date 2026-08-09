@@ -63,10 +63,10 @@ export default function GradeEssayScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [subject, setSubject] = useState<Subject>("english");
   const [section, setSection] = useState("A");
-  // Collapsed by default -- a sensible subject+bahagian is already
-  // selected, so showing the full picker up front just pushes down the
-  // fields people actually fill in every time (Question/Essay).
-  const [pickerExpanded, setPickerExpanded] = useState(false);
+  // Expanded by default -- the approved design shows Subjek/Bahagian as an
+  // always-visible card picker, with "Kecilkan" still available to
+  // collapse it down to the compact summary pill once a choice is made.
+  const [pickerExpanded, setPickerExpanded] = useState(true);
   const [questionText, setQuestionText] = useState("");
   const [essayText, setEssayText] = useState("");
   const [isGrading, setIsGrading] = useState(false);

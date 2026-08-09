@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import PressScale from "./PressScale";
@@ -99,14 +100,19 @@ export default function SubjectSectionPicker({
               <PressScale
                 style={[
                   styles.subjectCard,
-                  { borderColor: active ? colors.heroRing : colors.border },
-                  active && { borderWidth: 2, backgroundColor: colors.panel },
+                  { borderColor: active ? colors.mintRing : colors.border },
+                  active && { borderWidth: 2, backgroundColor: colors.mintBg },
                 ]}
                 onPress={() => onSubjectChange(s)}
                 accessibilityRole="radio"
                 accessibilityLabel={`${card.fullName}, ${card.paperCode}, ${card.paperType}`}
                 accessibilityState={{ selected: active }}
               >
+                {active && (
+                  <View style={[styles.subjectCheck, { backgroundColor: colors.mintRing }]}>
+                    <Feather name="check" size={11} color={colors.surface} />
+                  </View>
+                )}
                 <Text style={styles.subjectPaperCode}>{card.paperCode}</Text>
                 <Text style={styles.subjectName}>{card.fullName}</Text>
                 <Text style={styles.subjectSub}>{card.paperType}</Text>
@@ -146,6 +152,7 @@ export default function SubjectSectionPicker({
                 <Text style={[styles.draftTagText, { color: colors.butterRing }]}>Draf</Text>
               </View>
             )}
+            <Ionicons name="document-text-outline" size={16} color={active ? colors.heroRing : colors.subtleText} />
           </PressScale>
         );
       })}
@@ -181,6 +188,17 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 16,
       padding: 12,
       backgroundColor: colors.surface,
+      position: "relative",
+    },
+    subjectCheck: {
+      position: "absolute",
+      top: 10,
+      right: 10,
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      alignItems: "center",
+      justifyContent: "center",
     },
     subjectPaperCode: {
       fontSize: 10.5,

@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { InputMode, SubmissionContent, Subject } from "../types";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
@@ -21,6 +22,13 @@ interface InputSectionProps {
   value: SubmissionContent;
   onChange: (value: SubmissionContent) => void;
   language: Subject;
+  /** Small icon chip next to the title, e.g. "feather" for Soalan,
+   * "file-text" for Esei -- purely decorative, distinguishes the two
+   * cards at a glance. */
+  icon: keyof typeof Feather.glyphMap;
+  /** Larger, low-opacity illustration in the card's top-right corner --
+   * same decorative language as the Home hero's leaf accent. */
+  decoration: keyof typeof Ionicons.glyphMap;
 }
 
 const countWords = (text: string): number => {
@@ -64,6 +72,8 @@ export default function InputSection({
   value,
   onChange,
   language,
+  icon,
+  decoration,
 }: InputSectionProps) {
   const { colors } = useTheme();
   const copy = INPUT_COPY[language];
@@ -142,8 +152,13 @@ export default function InputSection({
 
   return (
     <View style={styles.container}>
-      <View style={styles.tapeCorner} />
-      <Text style={styles.title}>{title}</Text>
+      <Ionicons name={decoration} size={54} color={colors.mintRing} style={styles.decoration} />
+      <View style={styles.titleRow}>
+        <View style={styles.titleIcon}>
+          <Feather name={icon} size={13} color={colors.mintDeep} />
+        </View>
+        <Text style={styles.title}>{title}</Text>
+      </View>
 
       {/* Mode toggle */}
       <View style={styles.toggleRow}>
@@ -261,28 +276,37 @@ const createStyles = (colors: ThemeColors) =>
     container: {
       marginBottom: 20,
       backgroundColor: colors.panel,
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: colors.border,
-      borderStyle: "dashed",
-      borderRadius: 18,
+      borderRadius: 20,
       padding: 16,
       position: "relative",
+      overflow: "hidden",
     },
-    tapeCorner: {
+    decoration: {
       position: "absolute",
       top: -8,
-      left: 18,
-      width: 36,
-      height: 16,
-      backgroundColor: `${colors.butterRing}59`,
-      borderRadius: 2,
-      transform: [{ rotate: "-8deg" }],
+      right: -8,
+      opacity: 0.16,
+    },
+    titleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 12,
+    },
+    titleIcon: {
+      width: 26,
+      height: 26,
+      borderRadius: 9,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.mintBg,
     },
     title: {
-      fontSize: 12.5,
+      fontSize: 13,
       fontWeight: "600",
       letterSpacing: 0.3,
-      marginBottom: 10,
       color: colors.text,
       fontFamily: fontFamily.quicksand.semibold,
     },
