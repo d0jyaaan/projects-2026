@@ -1,8 +1,13 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
 
-/** "Soft Pastel" palette -- rounded cards, a sage-green/mint/sky/pink/
- * butter/lavender token system, sourced directly from the approved
- * design mockup's CSS custom properties (see soft-pastel-v2.html). */
+/** "Soft Pastel" palette, in its "Forest Sage" colourway -- rounded cards,
+ * a sage/forest-green/sky/pink/butter/lavender token system. The
+ * background/panel/surface neutrals and the primary accent (hero,
+ * buttons, active states, "mint" family) follow the approved Forest Sage
+ * ramp (see compare-schemes.html); the other five functional token
+ * families (sky/pink/butter/lavender/danger) are unchanged from the
+ * original Soft Pastel mockup since they encode per-criteria/per-status
+ * meaning, not the app's overall mood. */
 export interface ThemeColors {
   // Screen + card surfaces.
   background: string; // mockup --bg: the screen background behind cards
@@ -61,22 +66,22 @@ export interface ThemeColors {
 }
 
 const lightColors: ThemeColors = {
-  background: "#f2f6f0",
-  panel: "#e9f0e6",
-  surface: "#ffffff",
-  border: "rgba(51, 66, 47, 0.09)",
-  text: "#33422f",
-  subtleText: "#7c8c78",
-  faintText: "#a6b3a2",
+  background: "#e7ece4",
+  panel: "#dce6d8",
+  surface: "#fdfefc",
+  border: "rgba(34, 53, 38, 0.14)",
+  text: "#223526",
+  subtleText: "#62755f",
+  faintText: "#93a68f",
 
-  heroA: "#daeed7",
-  heroB: "#c3e2bf",
-  heroRing: "#5fa46a",
-  heroText: "#2c3d2a",
+  heroA: "#cfdecb",
+  heroB: "#9cc0a0",
+  heroRing: "#6fa075",
+  heroText: "#223526",
 
-  mintBg: "#deefe1",
-  mintRing: "#5fa671",
-  mintDeep: "#2f5c3b",
+  mintBg: "#dce6d8",
+  mintRing: "#6fa075",
+  mintDeep: "#33522f",
 
   skyBg: "#dcedfa",
   skyRing: "#4f97cf",
@@ -98,27 +103,27 @@ const lightColors: ThemeColors = {
   dangerRing: "#d9705c",
   dangerDeep: "#7a3324",
 
-  tabBarOverlay: "rgba(255, 255, 255, 0.72)",
-  tabBarBorder: "rgba(51, 66, 47, 0.08)",
+  tabBarOverlay: "rgba(253, 254, 252, 0.72)",
+  tabBarBorder: "rgba(34, 53, 38, 0.08)",
 };
 
 const darkColors: ThemeColors = {
-  background: "#171c16",
-  panel: "#1e251c",
-  surface: "#232b21",
-  border: "rgba(234, 240, 231, 0.08)",
-  text: "#eaf0e7",
-  subtleText: "#9bab96",
-  faintText: "#5e6c5a",
+  background: "#12170f",
+  panel: "#1a2117",
+  surface: "#212a1d",
+  border: "rgba(231, 236, 228, 0.09)",
+  text: "#e7ece4",
+  subtleText: "#9bab93",
+  faintText: "#5e6c58",
 
-  heroA: "#26382a",
-  heroB: "#1c2c20",
-  heroRing: "#7fc48d",
-  heroText: "#eaf3e8",
+  heroA: "#223526",
+  heroB: "#17221a",
+  heroRing: "#9cc0a0",
+  heroText: "#eaf3e6",
 
   mintBg: "#22322a",
-  mintRing: "#6fbb84",
-  mintDeep: "#b3e2bf",
+  mintRing: "#9cc0a0",
+  mintDeep: "#cfdecb",
 
   skyBg: "#1f2c36",
   skyRing: "#5fa9de",
@@ -140,8 +145,8 @@ const darkColors: ThemeColors = {
   dangerRing: "#e8896f",
   dangerDeep: "#f4c2b2",
 
-  tabBarOverlay: "rgba(35, 43, 33, 0.72)",
-  tabBarBorder: "rgba(234, 240, 231, 0.1)",
+  tabBarOverlay: "rgba(33, 42, 29, 0.72)",
+  tabBarBorder: "rgba(231, 236, 228, 0.1)",
 };
 
 interface ThemeContextValue {

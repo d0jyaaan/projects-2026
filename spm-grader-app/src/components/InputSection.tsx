@@ -152,6 +152,7 @@ export default function InputSection({
 
   return (
     <View style={styles.container}>
+      <View style={styles.tapeCorner} />
       <Ionicons name={decoration} size={54} color={colors.mintRing} style={styles.decoration} />
       <View style={styles.titleRow}>
         <View style={styles.titleIcon}>
@@ -281,13 +282,23 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 20,
       padding: 16,
       position: "relative",
-      overflow: "hidden",
     },
     decoration: {
       position: "absolute",
       top: -8,
       right: -8,
       opacity: 0.16,
+    },
+    tapeCorner: {
+      position: "absolute",
+      top: -8,
+      right: 22,
+      width: 38,
+      height: 16,
+      backgroundColor: `${colors.butterRing}66`,
+      borderRadius: 2,
+      transform: [{ rotate: "6deg" }],
+      zIndex: 1,
     },
     titleRow: {
       flexDirection: "row",
