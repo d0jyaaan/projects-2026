@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Alert, Animated } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
+type FeatherIconName = keyof typeof Feather.glyphMap;
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
@@ -37,6 +38,84 @@ function bandTagline(band: string): string {
   return "Setiap percubaan membawa anda lebih dekat — teruskan!";
 }
 
+interface GroupTint {
+  bg: string;
+  ring: string;
+  deep: string;
+}
+
+/** Colour family per criteria group, matching the app-wide functional
+ * token families -- content issues read as pink, language as mint,
+ * writing-style as sky, structure as amber. Kekuatan (strengths) always
+ * stays mint regardless of criteria, since "strength" is inherently
+ * positive -- only the icon varies there. */
+function groupTint(label: string, colors: ThemeColors): GroupTint {
+  switch (label) {
+    case "Isi Kandungan":
+      return { bg: colors.pinkBg, ring: colors.pinkRing, deep: colors.pinkDeep };
+    case "Bahasa":
+      return { bg: colors.mintBg, ring: colors.mintRing, deep: colors.mintDeep };
+    case "Gaya Penulisan":
+      return { bg: colors.skyBg, ring: colors.skyRing, deep: colors.skyDeep };
+    case "Format & Struktur":
+      return { bg: colors.butterBg, ring: colors.butterRing, deep: colors.butterDeep };
+    default:
+      return { bg: colors.mintBg, ring: colors.mintRing, deep: colors.mintDeep };
+  }
+}
+
+/** The group's own default icon, refined by a few well-known `fokus`
+ * keywords within Bahasa/Gaya Penulisan for a more specific glyph --
+ * `fokus` is AI-generated free text, not a fixed enum, so this only
+ * covers the recurring terms and falls back to the group default
+ * otherwise. */
+function groupIcon(label: string): FeatherIconName {
+  switch (label) {
+    case "Isi Kandungan":
+      return "alert-triangle";
+    case "Bahasa":
+      return "book-open";
+    case "Gaya Penulisan":
+      return "shuffle";
+    case "Format & Struktur":
+      return "layout";
+    default:
+      return "info";
+  }
+}
+
+function iconForFokus(label: string, fokus: string | undefined): FeatherIconName {
+  const f = (fokus ?? "").toLowerCase();
+  if (label === "Bahasa") {
+    if (f.includes("ejaan")) return "book-open";
+    if (f.includes("pilihan kata")) return "edit-2";
+    if (f.includes("tatabahasa")) return "check-square";
+  }
+  if (label === "Gaya Penulisan") {
+    if (f.includes("kepelbagaian")) return "shuffle";
+    if (f.includes("penanda wacana")) return "link-2";
+  }
+  return groupIcon(label);
+}
+
+/** Fixed, positive icon per criteria for Kekuatan cards -- strengths
+ * don't carry a `fokus` tag (just plain sentences), so the icon is
+ * chosen by criteria alone rather than keyword-matched. */
+function strengthIcon(label: string): FeatherIconName {
+  switch (label) {
+    case "Isi Kandungan":
+      return "check-circle";
+    case "Bahasa":
+      return "book-open";
+    case "Gaya Penulisan":
+      return "feather";
+    case "Format & Struktur":
+      return "layout";
+    default:
+      return "check-circle";
+  }
+}
+
 /** Splits text into plain/bold segments around the first occurrence of
  * `term` (case-insensitive, since the model's fokus casing and the
  * sentence's own casing won't always agree). Falls back to plain text
@@ -57,20 +136,35 @@ function renderWithEmphasis(text: string, term: string | undefined, colors: Them
 }
 
 /** A single boxed point, used for boleh_ditambah_baik lists instead of a
- * plain "• text" line. An optional `fokus` category renders as a small
- * tag above the text, with that same term bolded inline wherever it
- * appears in the text. */
-function PointRow({ text, fokus, colors }: { text: string; fokus?: string; colors: ThemeColors }) {
+ * plain "• text" line. Tinted and iconed per criteria group (and, within
+ * Bahasa/Gaya Penulisan, per specific `fokus` keyword) rather than a
+ * uniform red-warning look -- so a scan of the tab reads content vs.
+ * language vs. style issues at a glance. An optional `fokus` category
+ * renders as a small tag above the text, with that same term bolded
+ * inline wherever it appears in the text. */
+function PointRow({
+  text,
+  fokus,
+  groupLabel,
+  colors,
+}: {
+  text: string;
+  fokus?: string;
+  groupLabel: string;
+  colors: ThemeColors;
+}) {
+  const tint = groupTint(groupLabel, colors);
+  const icon = iconForFokus(groupLabel, fokus);
   return (
-    <View style={[pointRowStyles.row, { backgroundColor: colors.dangerBg }]}>
-      <Text style={pointRowStyles.icon}>⚠️</Text>
+    <View style={[pointRowStyles.row, { backgroundColor: tint.bg, borderLeftColor: tint.ring }]}>
+      <View style={[pointRowStyles.iconWrap, { backgroundColor: `${colors.surface}8c` }]}>
+        <Feather name={icon} size={16} color={tint.deep} />
+      </View>
       <View style={{ flex: 1 }}>
         {fokus && (
-          <Text style={[pointRowStyles.fokusTag, { color: colors.dangerDeep }]}>
-            {fokus.toUpperCase()}
-          </Text>
+          <Text style={[pointRowStyles.fokusTag, { color: tint.deep }]}>{fokus.toUpperCase()}</Text>
         )}
-        <Text style={[pointRowStyles.text, { color: colors.dangerDeep }]}>
+        <Text style={[pointRowStyles.text, { color: tint.deep }]}>
           {renderWithEmphasis(text, fokus, colors)}
         </Text>
       </View>
@@ -82,13 +176,18 @@ const pointRowStyles = StyleSheet.create(withFontFamily({
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 8,
+    gap: 12,
+    borderRadius: 18,
+    borderLeftWidth: 4,
+    padding: 13,
+    marginBottom: 10,
   },
-  icon: {
-    fontSize: 15,
+  iconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
     marginTop: 1,
   },
   text: {
@@ -345,10 +444,17 @@ export default function ResultsScreen() {
           <View>
             {strengths.map((s) => (
               <View key={s.label} style={styles.groupWrap}>
-                <Text style={styles.groupLabel}>{s.label}</Text>
+                <View style={styles.groupHead}>
+                  <View style={[styles.groupIcon, { backgroundColor: colors.mintBg }]}>
+                    <Feather name={strengthIcon(s.label)} size={13} color={colors.mintDeep} />
+                  </View>
+                  <Text style={[styles.groupLabel, { color: colors.mintDeep }]}>{s.label}</Text>
+                </View>
                 {s.points.map((point, i) => (
                   <View key={i} style={[styles.pointCard, { backgroundColor: colors.mintBg }]}>
-                    <Text style={styles.pointIcon}>🌱</Text>
+                    <View style={[pointRowStyles.iconWrap, { backgroundColor: `${colors.surface}8c` }]}>
+                      <Feather name={strengthIcon(s.label)} size={16} color={colors.mintDeep} />
+                    </View>
                     <Text style={[styles.pointText, { color: colors.mintDeep }]}>{point}</Text>
                   </View>
                 ))}
@@ -400,18 +506,31 @@ export default function ResultsScreen() {
 
             {weaknessView === "keseluruhan" ? (
               <View>
-                {weaknessGroups.map((group) => (
-                  <View key={group.label} style={styles.groupWrap}>
-                    <Text style={[styles.groupLabel, { color: colors.dangerDeep }]}>{group.label}</Text>
-                    {group.items.map((item, i) => (
-                      <PointRow key={i} text={item.cadangan} fokus={item.fokus} colors={colors} />
-                    ))}
-                  </View>
-                ))}
+                {weaknessGroups.map((group) => {
+                  const tint = groupTint(group.label, colors);
+                  return (
+                    <View key={group.label} style={styles.groupWrap}>
+                      <View style={styles.groupHead}>
+                        <View style={[styles.groupIcon, { backgroundColor: tint.bg }]}>
+                          <Feather name={groupIcon(group.label)} size={13} color={tint.deep} />
+                        </View>
+                        <Text style={[styles.groupLabel, { color: tint.deep }]}>{group.label}</Text>
+                      </View>
+                      {group.items.map((item, i) => (
+                        <PointRow key={i} text={item.cadangan} fokus={item.fokus} groupLabel={group.label} colors={colors} />
+                      ))}
+                    </View>
+                  );
+                })}
 
                 {result.kesalahan_ejaan.length > 0 && (
                   <View style={styles.groupWrap}>
-                    <Text style={[styles.groupLabel, { color: colors.dangerDeep }]}>Kesalahan Bahasa</Text>
+                    <View style={styles.groupHead}>
+                      <View style={[styles.groupIcon, { backgroundColor: colors.dangerBg }]}>
+                        <Feather name="alert-circle" size={13} color={colors.dangerDeep} />
+                      </View>
+                      <Text style={[styles.groupLabel, { color: colors.dangerDeep }]}>Kesalahan Bahasa</Text>
+                    </View>
                     <View style={styles.detailListCard}>
                       {result.kesalahan_ejaan.map((k, i) => (
                         <KesalahanItem key={i} item={k} />
@@ -422,7 +541,12 @@ export default function ResultsScreen() {
 
                 {result.kesalahan_struktur.length > 0 && (
                   <View style={styles.groupWrap}>
-                    <Text style={[styles.groupLabel, { color: colors.dangerDeep }]}>Struktur</Text>
+                    <View style={styles.groupHead}>
+                      <View style={[styles.groupIcon, { backgroundColor: colors.butterBg }]}>
+                        <Feather name="layout" size={13} color={colors.butterDeep} />
+                      </View>
+                      <Text style={[styles.groupLabel, { color: colors.butterDeep }]}>Struktur</Text>
+                    </View>
                     <View style={styles.detailListCard}>
                       {result.kesalahan_struktur.map((k, i) => (
                         <StrukturItem key={i} item={k} />
@@ -660,33 +784,41 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: fontFamily.quicksand.semibold,
     },
     groupWrap: {
-      marginBottom: 14,
+      marginBottom: 26,
+    },
+    groupHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 10,
+    },
+    groupIcon: {
+      width: 26,
+      height: 26,
+      borderRadius: 9,
+      alignItems: "center",
+      justifyContent: "center",
     },
     groupLabel: {
-      fontSize: 11.5,
+      fontSize: 12,
       fontFamily: fontFamily.quicksand.bold,
-      color: colors.mintDeep,
       textTransform: "uppercase",
       letterSpacing: 0.4,
-      marginBottom: 8,
     },
     pointCard: {
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 10,
-      borderRadius: 16,
-      padding: 12,
-      marginBottom: 8,
-    },
-    pointIcon: {
-      fontSize: 15,
-      marginTop: 1,
+      gap: 12,
+      borderRadius: 18,
+      padding: 13,
+      marginBottom: 10,
     },
     pointText: {
       flex: 1,
       fontSize: 13.5,
       lineHeight: 20,
       fontWeight: "600",
+      marginTop: 6,
     },
     detailListCard: {
       backgroundColor: colors.dangerBg,
