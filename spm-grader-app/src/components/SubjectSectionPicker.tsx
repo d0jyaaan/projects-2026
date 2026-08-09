@@ -42,9 +42,9 @@ const SECTIONS: Record<Subject, SectionOption[]> = {
     { value: "B", label: "Bahagian B", desc: "Respons Terbuka" },
   ],
   english: [
-    { value: "A", label: "Section A", desc: "Short Communicative Message", draft: true },
-    { value: "B", label: "Section B", desc: "Guided Writing", draft: true },
-    { value: "C", label: "Section C", desc: "Extended Writing", draft: true },
+    { value: "A", label: "Section A", desc: "Short Communicative Message" },
+    { value: "B", label: "Section B", desc: "Guided Writing" },
+    { value: "C", label: "Section C", desc: "Extended Writing" },
   ],
 };
 
@@ -73,10 +73,9 @@ interface SubjectSectionPickerProps {
 
 /** Subject (BM/English) + bahagian/section picker for GradeEssayScreen --
  * bahagian used to be left for the AI to infer from the question; asking
- * the user upfront removes that guesswork and, for English, that field's
- * options are still placeholders pending the real rubric. The picker's
- * own labels (Subjek/Bahagian vs Subject/Section) follow whichever
- * subject is currently selected too. */
+ * the user upfront removes that guesswork. The picker's own labels
+ * (Subjek/Bahagian vs Subject/Section) follow whichever subject is
+ * currently selected too. */
 export default function SubjectSectionPicker({
   subject,
   onSubjectChange,

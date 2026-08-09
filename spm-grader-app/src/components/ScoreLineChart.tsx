@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, LayoutChangeEvent, Alert } from "react-native";
 import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from "react-native-svg";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily } from "../theme/typography";
-import { ChartPoint } from "../utils/historyStats";
+import { ChartPoint, summarize } from "../utils/historyStats";
 import { Subject } from "../types";
 
 interface ScoreLineChartProps {
@@ -90,7 +90,7 @@ export default function ScoreLineChart({ points, subject = "bm", lineColor }: Sc
   const handlePointPress = (p: ChartPoint) => {
     Alert.alert(
       p.date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }),
-      `${Math.round(p.percent)}% — ${p.item.result.pemarkahan.band_prestasi}`
+      `${Math.round(p.percent)}% — ${summarize(p.item).band}`
     );
   };
 

@@ -122,6 +122,108 @@ export interface GradingResult {
   langkah_seterusnya: string[];
 }
 
+// --- English grading (1119/2 Paper 2) ---------------------------------------
+// Independent of the BM types above -- no shared field names or shapes.
+// Parts 1-3 share the same criteria/scoring shape (Content/Communicative
+// Achievement/Organisation/Language, 5 marks each); only `question` differs.
+
+export interface AreaForImprovementEnglish {
+  focus: string;
+  suggestion: string;
+}
+
+export interface CriterionScoreEnglish {
+  score: number;
+  max_score: number;
+  strengths: string[];
+  areas_for_improvement: AreaForImprovementEnglish[];
+}
+
+export interface EnglishCriteria {
+  content: CriterionScoreEnglish;
+  communicative_achievement: CriterionScoreEnglish;
+  organisation: CriterionScoreEnglish;
+  language: CriterionScoreEnglish;
+}
+
+export interface EnglishScoring {
+  criteria: EnglishCriteria;
+  total_criteria_score: number;
+  total_criteria_max: number;
+  scaled_score: number;
+  final_score: number;
+  full_marks: number;
+  performance_band: "Excellent" | "Satisfactory" | "Weak";
+}
+
+export interface SpellingError {
+  mistake: string;
+  correction: string;
+  context: string;
+  brief_explanation: string;
+}
+
+export interface StructuralErrorEnglish {
+  type: string;
+  location: string;
+  context: string;
+  explanation: string;
+  suggestion: string;
+}
+
+export interface VocabularySuggestion {
+  original: string;
+  suggestion: string;
+  context: string;
+}
+
+export interface AdditionalIdeaEnglish {
+  type: "additional_argument" | "fact_or_data" | "notable_quote" | "concrete_example";
+  suggestion: string;
+  usage: string;
+}
+
+export interface QuestionEnglishPart1 {
+  section: "Part 1";
+  question_number: 1;
+  short_title: string;
+  task_summary: string;
+  required_points: string[];
+  word_count: number;
+  required_word_range: string;
+}
+
+export interface QuestionEnglishPart2 {
+  section: "Part 2";
+  question_number: 2;
+  short_title: string;
+  task_summary: string;
+  required_points: string[];
+  word_count: number;
+  required_word_range: string;
+}
+
+export interface QuestionEnglishPart3 {
+  section: "Part 3";
+  question_number: 3 | 4 | 5;
+  genre: "story" | "report" | "review";
+  short_title: string;
+  task_summary: string;
+  required_points: string[];
+  word_count: number;
+  required_word_range: string;
+}
+
+export interface GradingResultEnglish {
+  question: QuestionEnglishPart1 | QuestionEnglishPart2 | QuestionEnglishPart3;
+  scoring: EnglishScoring;
+  spelling_errors: SpellingError[];
+  structural_errors: StructuralErrorEnglish[];
+  vocabulary_suggestions: VocabularySuggestion[];
+  additional_ideas: AdditionalIdeaEnglish[];
+  next_steps: string[];
+}
+
 // --- Client ----------------------------------------------------------------
 
 // Different runtimes expose the app config's `extra` block under different
@@ -217,10 +319,19 @@ export async function ocrSoalan(photoUris: string[]): Promise<SoalanOcrResult> {
   return postJson<SoalanOcrResult>("/ocr", { photoUris: base64Photos, kind: "soalan" });
 }
 
-/** Grades plain-text question + essay. Never sends images. */
+/** Grades plain-text question + essay. Never sends images. `section`
+ * ("A"/"B"/"C") is required for English (picks which of the 3 independent
+ * part schemas to grade against) and ignored for BM. */
 export async function gradeSubmission(
   question: string,
-  essay: string
-): Promise<GradingResult> {
-  return postJson<GradingResult>("/grade", { question, essay });
+  essay: string,
+  subject: "bm" | "english" = "bm",
+  section?: string
+): Promise<GradingResult | GradingResultEnglish> {
+  return postJson<GradingResult | GradingResultEnglish>("/grade", {
+    question,
+    essay,
+    subject,
+    section,
+  });
 }

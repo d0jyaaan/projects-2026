@@ -5,20 +5,36 @@ import { KesalahanEjaan, KesalahanStruktur } from "../../services/gradingApi";
 import KesalahanItem from "./KesalahanItem";
 import StrukturItem from "./StrukturItem";
 import { withFontFamily } from "../theme/typography";
+import { Subject } from "../types";
 
 interface ParagraphViewProps {
+  subject?: Subject;
   essayText: string;
   kesalahanList: KesalahanEjaan[];
   strukturList: KesalahanStruktur[];
 }
 
+const COPY: Record<Subject, { paragraph: (n: number) => string; overall: string; empty: string }> = {
+  bm: {
+    paragraph: (n) => `Perenggan ${n}`,
+    overall: "Keseluruhan",
+    empty: "Tiada kelemahan bahasa atau struktur dikesan.",
+  },
+  english: {
+    paragraph: (n) => `Paragraph ${n}`,
+    overall: "Overall",
+    empty: "No language or structural issues detected.",
+  },
+};
+
 /** Groups kesalahan_ejaan + kesalahan_struktur by which paragraph of the
  * essay they actually occur in, instead of the flat overall lists.
  * Criterion-level boleh_ditambah_baik notes aren't included -- those
  * describe a criterion as a whole, not one paragraph. */
-export default function ParagraphView({ essayText, kesalahanList, strukturList }: ParagraphViewProps) {
+export default function ParagraphView({ subject = "bm", essayText, kesalahanList, strukturList }: ParagraphViewProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const copy = COPY[subject];
 
   const paragraphs = essayText
     .split(/\n\n+/)
@@ -45,7 +61,7 @@ export default function ParagraphView({ essayText, kesalahanList, strukturList }
     return (
       <View style={[styles.card, { borderColor: colors.border }]}>
         <Text style={[styles.emptyText, { color: colors.subtleText }]}>
-          Tiada kelemahan bahasa atau struktur dikesan.
+          {copy.empty}
         </Text>
       </View>
     );
@@ -55,7 +71,7 @@ export default function ParagraphView({ essayText, kesalahanList, strukturList }
     <View>
       {groups.map((g) => (
         <View key={g.index} style={[styles.card, { backgroundColor: colors.dangerBg }]}>
-          <Text style={[styles.paragraphLabel, { color: colors.dangerDeep }]}>Perenggan {g.index + 1}</Text>
+          <Text style={[styles.paragraphLabel, { color: colors.dangerDeep }]}>{copy.paragraph(g.index + 1)}</Text>
           {g.ejaan.map((k, i) => (
             <KesalahanItem key={`e-${i}`} item={k} />
           ))}
@@ -67,7 +83,7 @@ export default function ParagraphView({ essayText, kesalahanList, strukturList }
 
       {(unmatchedEjaan.length > 0 || unmatchedStruktur.length > 0) && (
         <View style={[styles.card, { borderColor: colors.border }]}>
-          <Text style={[styles.paragraphLabel, { color: colors.subtleText }]}>Keseluruhan</Text>
+          <Text style={[styles.paragraphLabel, { color: colors.subtleText }]}>{copy.overall}</Text>
           {unmatchedEjaan.map((k, i) => (
             <KesalahanItem key={`e-${i}`} item={k} />
           ))}

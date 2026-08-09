@@ -4,7 +4,7 @@ import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import { HistoryItem } from "../../services/historyStorage";
-import { dateKey } from "../utils/historyStats";
+import { dateKey, summarize } from "../utils/historyStats";
 import { essayTitle } from "../utils/text";
 import useReducedMotion from "../hooks/useReducedMotion";
 
@@ -14,19 +14,17 @@ interface HistoryCalendarProps {
 }
 
 const WEEKDAY_LABELS = ["A", "I", "S", "R", "K", "J", "S"];
-const BAND_RANK: Record<string, number> = { Cemerlang: 2, Sederhana: 1, Lemah: 0 };
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
 /** Two-color band identity, matching the verdict used on Results/History:
- * heroRing (primary accent) for a passing band (Cemerlang/Sederhana),
- * dangerRing for Lemah -- not the 3-color mint/sky/danger breakdown used
- * by BandPieChart. */
-function bandColor(band: string, colors: ThemeColors): string {
-  if (band === "Lemah") return colors.dangerRing;
-  return colors.heroRing;
+ * heroRing (primary accent) for a passing band (tier 1-2), dangerRing for
+ * the bottom band (tier 0) -- not the 3-color mint/sky/danger breakdown
+ * used by BandPieChart. */
+function bandColor(tier: 0 | 1 | 2, colors: ThemeColors): string {
+  return tier === 0 ? colors.dangerRing : colors.heroRing;
 }
 
 /** Renders a month grid rather than pulling in a calendar library, since
@@ -80,16 +78,11 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
   const selectedDate = selectedKey ? new Date(selectedKey) : null;
   const averagePercent =
     selectedItems.length > 0
-      ? Math.round(
-          selectedItems.reduce(
-            (acc, item) => acc + (item.result.pemarkahan.markah_akhir / item.result.pemarkahan.markah_penuh) * 100,
-            0
-          ) / selectedItems.length
-        )
+      ? Math.round(selectedItems.reduce((acc, item) => acc + summarize(item).percent, 0) / selectedItems.length)
       : 0;
-  const bestBand = selectedItems.reduce<string | null>((best, item) => {
-    const band = item.result.pemarkahan.band_prestasi;
-    if (!best || BAND_RANK[band] > BAND_RANK[best]) return band;
+  const bestSummary = selectedItems.reduce<ReturnType<typeof summarize> | null>((best, item) => {
+    const s = summarize(item);
+    if (!best || s.tier > best.tier) return s;
     return best;
   }, null);
 
@@ -167,7 +160,7 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
                   <View
                     style={[
                       styles.dot,
-                      { backgroundColor: bandColor(items[0].result.pemarkahan.band_prestasi, colors) },
+                      { backgroundColor: bandColor(summarize(items[0]).tier, colors) },
                     ]}
                   />
                 )}
@@ -192,33 +185,34 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
               <Text style={styles.dayStatLabel}>Purata</Text>
             </View>
             <View style={styles.dayStat}>
-              <Text style={[styles.dayStatValue, { fontSize: 14, color: bestBand ? bandColor(bestBand, colors) : colors.text }]}>
-                {bestBand}
+              <Text style={[styles.dayStatValue, { fontSize: 14, color: bestSummary ? bandColor(bestSummary.tier, colors) : colors.text }]}>
+                {bestSummary?.band}
               </Text>
               <Text style={styles.dayStatLabel}>Band terbaik</Text>
             </View>
           </View>
 
-          {selectedItems.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              style={[styles.dayEssayRow, { borderColor: colors.border }]}
-              activeOpacity={0.7}
-              onPress={() => onSelectItem(item)}
-              accessibilityRole="button"
-              accessibilityLabel={`${essayTitle(item)}, ${item.result.pemarkahan.markah_akhir} out of ${item.result.pemarkahan.markah_penuh}`}
-            >
-              <Text style={styles.dayEssayTitle} numberOfLines={1}>
-                {essayTitle(item)}
-              </Text>
-              <Text
-                style={[styles.dayEssayScore, { color: bandColor(item.result.pemarkahan.band_prestasi, colors) }]}
+          {selectedItems.map((item) => {
+            const s = summarize(item);
+            return (
+              <TouchableOpacity
+                key={item.id}
+                style={[styles.dayEssayRow, { borderColor: colors.border }]}
+                activeOpacity={0.7}
+                onPress={() => onSelectItem(item)}
+                accessibilityRole="button"
+                accessibilityLabel={`${essayTitle(item)}, ${s.finalScore} out of ${s.fullMarks}`}
               >
-                {item.result.pemarkahan.markah_akhir}/{item.result.pemarkahan.markah_penuh}
-              </Text>
-              <Feather name="chevron-right" size={16} color={colors.subtleText} />
-            </TouchableOpacity>
-          ))}
+                <Text style={styles.dayEssayTitle} numberOfLines={1}>
+                  {essayTitle(item)}
+                </Text>
+                <Text style={[styles.dayEssayScore, { color: bandColor(s.tier, colors) }]}>
+                  {s.finalScore}/{s.fullMarks}
+                </Text>
+                <Feather name="chevron-right" size={16} color={colors.subtleText} />
+              </TouchableOpacity>
+            );
+          })}
         </View>
       )}
     </View>

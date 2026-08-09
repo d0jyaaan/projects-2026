@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { GradingResult } from "./gradingApi";
+import { GradingResult, GradingResultEnglish } from "./gradingApi";
 import { Subject } from "../src/types";
 
 const STORAGE_KEY = "spm-grader:history";
@@ -14,7 +14,7 @@ export interface HistoryItem {
   subject?: Subject;
   questionText: string;
   essayText: string;
-  result: GradingResult;
+  result: GradingResult | GradingResultEnglish;
 }
 
 export async function loadHistory(): Promise<HistoryItem[]> {

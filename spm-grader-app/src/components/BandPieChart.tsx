@@ -24,7 +24,14 @@ const RADIUS = (SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const CENTER = SIZE / 2;
 
-const BAND_ORDER: (keyof BandCounts)[] = ["Cemerlang", "Sederhana", "Lemah"];
+const BAND_ORDER: (keyof BandCounts)[] = ["top", "mid", "low"];
+
+/** Real band names per subject, in top/mid/low order -- BandCounts itself
+ * is subject-agnostic (tier buckets), this is just the display label. */
+const BAND_LABELS: Record<Subject, Record<keyof BandCounts, string>> = {
+  bm: { top: "Cemerlang", mid: "Sederhana", low: "Lemah" },
+  english: { top: "Excellent", mid: "Satisfactory", low: "Weak" },
+};
 
 /** Donut chart built from three stacked, rotated Circle strokes (one per
  * band) rather than drawn pie wedges -- simpler to get pixel-exact with
@@ -35,12 +42,13 @@ const BAND_ORDER: (keyof BandCounts)[] = ["Cemerlang", "Sederhana", "Lemah"];
 export default function BandPieChart({ counts, subject = "bm" }: BandPieChartProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const total = counts.Cemerlang + counts.Sederhana + counts.Lemah;
+  const total = counts.top + counts.mid + counts.low;
+  const labels = BAND_LABELS[subject];
 
   const bandColors: Record<keyof BandCounts, string> = {
-    Cemerlang: colors.mintRing,
-    Sederhana: colors.skyRing,
-    Lemah: colors.dangerRing,
+    top: colors.mintRing,
+    mid: colors.skyRing,
+    low: colors.dangerRing,
   };
 
   if (total === 0) {
@@ -99,7 +107,7 @@ export default function BandPieChart({ counts, subject = "bm" }: BandPieChartPro
         {BAND_ORDER.map((band) => (
           <View key={band} style={styles.legendRow}>
             <View style={[styles.legendDot, { backgroundColor: bandColors[band] }]} />
-            <Text style={styles.legendLabel}>{band}</Text>
+            <Text style={styles.legendLabel}>{labels[band]}</Text>
             <Text style={styles.legendCount}>{counts[band]}</Text>
           </View>
         ))}

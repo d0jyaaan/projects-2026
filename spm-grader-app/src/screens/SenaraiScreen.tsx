@@ -17,22 +17,22 @@ import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory, deleteHistoryItem } from "../../services/historyStorage";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import { essayTitle } from "../utils/text";
-import { itemSubject } from "../utils/historyStats";
+import { itemSubject, summarize } from "../utils/historyStats";
 import { sectionsFor } from "../components/SubjectSectionPicker";
 import { Subject } from "../types";
 
 const SUBJECT_TAG: Record<Subject, string> = { bm: "BM", english: "English" };
 
-function sectionLabelFor(subject: Subject, bahagian: string): string {
-  return sectionsFor(subject).find((o) => o.value === bahagian)?.label ?? bahagian;
+function sectionLabelFor(subject: Subject, sectionCode: string): string {
+  return sectionsFor(subject).find((o) => o.value === sectionCode)?.label ?? sectionCode;
 }
 
-/** Score badge tint by performance band: mint for a strong pass
- * (Cemerlang), sky for a mid pass (Sederhana), danger for Lemah --
+/** Score badge tint by cross-subject tier: mint for a strong pass (tier 2),
+ * sky for a mid pass (tier 1), danger for the bottom band (tier 0) --
  * matching the mockup's `.hist-badge` variants. */
-function bandBadgeColors(band: string, colors: ThemeColors): { bg: string; fg: string } {
-  if (band === "Cemerlang") return { bg: colors.mintBg, fg: colors.mintDeep };
-  if (band === "Lemah") return { bg: colors.dangerBg, fg: colors.dangerDeep };
+function bandBadgeColors(tier: 0 | 1 | 2, colors: ThemeColors): { bg: string; fg: string } {
+  if (tier === 2) return { bg: colors.mintBg, fg: colors.mintDeep };
+  if (tier === 0) return { bg: colors.dangerBg, fg: colors.dangerDeep };
   return { bg: colors.skyBg, fg: colors.skyDeep };
 }
 
@@ -117,10 +117,9 @@ export default function SenaraiScreen() {
         }
         renderItem={({ item }) => {
           const subj = itemSubject(item);
-          const percent = Math.round(
-            (item.result.pemarkahan.markah_akhir / item.result.pemarkahan.markah_penuh) * 100
-          );
-          const badge = bandBadgeColors(item.result.pemarkahan.band_prestasi, colors);
+          const summary = summarize(item);
+          const percent = Math.round(summary.percent);
+          const badge = bandBadgeColors(summary.tier, colors);
           const tag = subjectTagColors(subj, colors);
           return (
           <View style={styles.row}>
@@ -129,7 +128,7 @@ export default function SenaraiScreen() {
               activeOpacity={0.85}
               onPress={() => navigation.navigate("Results", { item })}
               accessibilityRole="button"
-              accessibilityLabel={`${essayTitle(item)}, ${item.result.pemarkahan.markah_akhir} out of ${item.result.pemarkahan.markah_penuh}, ${item.result.pemarkahan.band_prestasi}`}
+              accessibilityLabel={`${essayTitle(item)}, ${summary.finalScore} out of ${summary.fullMarks}, ${summary.band}`}
             >
               <View style={[styles.scoreBadge, { backgroundColor: badge.bg }]}>
                 <Text style={[styles.scoreBadgeText, { color: badge.fg }]}>{percent}%</Text>
@@ -144,7 +143,7 @@ export default function SenaraiScreen() {
                   </Text>
                 </View>
                 <Text style={styles.rowDate} numberOfLines={1}>
-                  {sectionLabelFor(subj, item.result.soalan.bahagian)} · {new Date(item.createdAt).toLocaleDateString()}
+                  {sectionLabelFor(subj, summary.sectionCode)} · {new Date(item.createdAt).toLocaleDateString()}
                 </Text>
               </View>
             </TouchableOpacity>

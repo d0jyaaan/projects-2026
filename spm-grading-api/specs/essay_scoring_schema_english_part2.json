@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/essay-scoring-english-1119-2-part2.json",
+  "title": "Essay scoring output schema - English 1119/2 Paper 2, Part 2 (Guided Writing)",
+  "description": "Grading output schema for SPM 1119/2 Paper 2 Part 2 (Guided Writing), grounded in the official Kupasan Mutu Jawapan SPM 2024. Field names and generated text values are English. Full grading rules live in Essay_Scoring_Output_Format_English_Part2.md, sent alongside this schema -- apply those rules; this schema only constrains output shape. Covers Part 2 only -- Part 1 and Part 3 each have their own separate spec + schema files.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "question", "scoring", "spelling_errors", "structural_errors",
+    "vocabulary_suggestions", "additional_ideas", "next_steps"
+  ],
+  "properties": {
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["section", "question_number", "short_title", "task_summary", "required_points", "word_count", "required_word_range"],
+      "properties": {
+        "section": {
+          "type": "string",
+          "const": "Part 2",
+          "description": "Fixed -- this schema only covers Part 2 (Guided Writing)."
+        },
+        "question_number": {
+          "type": "integer",
+          "const": 2,
+          "description": "Part 2 is always Question 2 on the real paper."
+        },
+        "short_title": {
+          "type": "string",
+          "description": "A short title (3-8 words, title case) naming what the question asks for, e.g. 'The Role of Music in Teenagers' Lives'. Used as the essay's label in list views -- must be short enough to read at a glance, not a full sentence."
+        },
+        "task_summary": {
+          "type": "string",
+          "description": "One-sentence task summary."
+        },
+        "required_points": {
+          "type": "array",
+          "description": "The bullet points given in the question ('In your essay, you should: ...'). Almost always exactly 3 items on the real paper -- never invent or omit points.",
+          "items": { "type": "string" }
+        },
+        "word_count": {
+          "type": "integer",
+          "description": "Essay's actual word count."
+        },
+        "required_word_range": {
+          "type": "string",
+          "const": "125-150"
+        }
+      }
+    },
+    "scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criteria", "total_criteria_score", "total_criteria_max",
+        "scaled_score", "final_score", "full_marks", "performance_band"
+      ],
+      "properties": {
+        "criteria": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["content", "communicative_achievement", "organisation", "language"],
+          "properties": {
+            "content": { "$ref": "#/$defs/criterionScore" },
+            "communicative_achievement": { "$ref": "#/$defs/criterionScore" },
+            "organisation": { "$ref": "#/$defs/criterionScore" },
+            "language": { "$ref": "#/$defs/criterionScore" }
+          }
+        },
+        "total_criteria_score": {
+          "type": "integer",
+          "description": "Sum of the 4 criteria scores (0-20)."
+        },
+        "total_criteria_max": {
+          "type": "integer",
+          "const": 20
+        },
+        "scaled_score": {
+          "type": "integer",
+          "description": "Same value as total_criteria_score -- Part 2's 4x5 criteria already sum to the section's full marks, no scaling formula needed."
+        },
+        "final_score": {
+          "type": "integer",
+          "description": "Same as scaled_score -- no cap/gate mechanic applies to Part 2."
+        },
+        "full_marks": {
+          "type": "integer",
+          "const": 20
+        },
+        "performance_band": {
+          "type": "string",
+          "enum": ["Excellent", "Satisfactory", "Weak"],
+          "description": "Excellent >=16, Satisfactory 10-15, Weak <=9. See Format doc Section 1 -- these thresholds are a reasonable construction, not directly stated in the source document, and can be adjusted."
+        }
+      }
+    },
+    "spelling_errors": {
+      "type": "array",
+      "description": "Every spelling/grammar mistake found. Empty [] if none -- don't omit the field.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mistake", "correction", "context", "brief_explanation"],
+        "properties": {
+          "mistake": { "type": "string", "description": "Wrong word/phrase as written." },
+          "correction": { "type": "string", "description": "Correct form." },
+          "context": { "type": "string", "description": "Short quote from the essay containing the mistake." },
+          "brief_explanation": { "type": "string", "description": "One short sentence on why it's wrong." }
+        }
+      }
+    },
+    "structural_errors": {
+      "type": "array",
+      "description": "Structural/paragraphing/discourse issues (e.g. all content crammed into one paragraph instead of being properly structured). Empty [] if none found.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "location", "context", "explanation", "suggestion"],
+        "properties": {
+          "type": { "type": "string", "description": "Issue category, snake_case, e.g. 'single_paragraph', 'missing_conclusion', 'informal_register'." },
+          "location": { "type": "string", "description": "e.g. 'Paragraph 2'. Use 'Overall' for an issue that applies to the essay as a whole (e.g. a word-count miss, or the whole essay being one paragraph) rather than one sentence." },
+          "context": { "type": "string", "description": "Exact quoted sentence/clause from the essay this issue refers to -- must appear verbatim in the essay text so the app can highlight it. Leave as an empty string when location is 'Overall'." },
+          "explanation": { "type": "string", "description": "One short sentence, constructive tone." },
+          "suggestion": { "type": "string", "description": "One short, actionable fix." }
+        }
+      }
+    },
+    "vocabulary_suggestions": {
+      "type": "array",
+      "description": "Vocabulary upgrade suggestions: ordinary-but-correct words the student used that have a higher-register synonym -- mirrors the source document's everyday-vocabulary-vs-less-common-lexis distinction. 3-6 items (Part 2 essays are short, 125-150 words); empty [] only if vocabulary is already varied throughout.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["original", "suggestion", "context"],
+        "properties": {
+          "original": { "type": "string", "description": "The ordinary word/phrase as written. Must be correct as used -- this is not for errors, see spelling_errors for those." },
+          "suggestion": { "type": "string", "description": "A higher-register synonym that fits the same meaning and context." },
+          "context": { "type": "string", "description": "Short quote from the essay containing original." }
+        }
+      }
+    },
+    "additional_ideas": {
+      "type": "array",
+      "description": "Enrichment ideas for future attempts, specific to the topic. Minimum 3 items.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "suggestion", "usage"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["additional_argument", "fact_or_data", "notable_quote", "concrete_example"]
+          },
+          "suggestion": { "type": "string", "description": "The suggested content, brief." },
+          "usage": { "type": "string", "description": "Short clause on where/how to use it." }
+        }
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "description": "3-5 specific next-practice steps, priority order.",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "criterionScore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score", "max_score", "strengths", "areas_for_improvement"],
+      "properties": {
+        "score": { "type": "integer" },
+        "max_score": { "type": "integer", "const": 5 },
+        "strengths": {
+          "type": "array",
+          "description": "1-3 genuine, specific things the student did well, each one short sentence. At least 1 item required even at low scores.",
+          "items": { "type": "string" }
+        },
+        "areas_for_improvement": {
+          "type": "array",
+          "description": "1-3 concrete improvements, scaled to genuine issue count.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["focus", "suggestion"],
+            "properties": {
+              "focus": { "type": "string", "description": "Short 1-3 word category, e.g. 'Register', 'Subject-Verb Agreement', 'Paragraphing'. Must appear verbatim inside suggestion's text somewhere, so the app can highlight it." },
+              "suggestion": { "type": "string", "description": "The improvement point itself, one short sentence." }
+            }
+          }
+        }
+      }
+    }
+  }
+}

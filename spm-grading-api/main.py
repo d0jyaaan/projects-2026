@@ -83,6 +83,42 @@ OCR_SOALAN_SCHEMA = _sanitize_schema(_read_json("ocr_soalan_schema.json"))
 GRADING_SPEC = _read_text("Format_Output_Pemarkahan.md")
 GRADING_SCHEMA = _sanitize_schema(_read_json("pemarkahan_schema.json"))
 
+# English (1119/2 Paper 2) grading -- 3 parts, each with its own
+# independent spec + schema (no shared content with the BM pipeline
+# above). "A"/"B"/"C" match the section values the app's subject/section
+# picker already sends.
+ENGLISH_PART_SPECS = {
+    "A": _read_text("Essay_Scoring_Output_Format_English_Part1.md"),
+    "B": _read_text("Essay_Scoring_Output_Format_English_Part2.md"),
+    "C": _read_text("Essay_Scoring_Output_Format_English_Part3.md"),
+}
+ENGLISH_PART_SCHEMAS = {
+    "A": _sanitize_schema(_read_json("essay_scoring_schema_english_part1.json")),
+    "B": _sanitize_schema(_read_json("essay_scoring_schema_english_part2.json")),
+    "C": _sanitize_schema(_read_json("essay_scoring_schema_english_part3.json")),
+}
+ENGLISH_PART_ROLES = {
+    "A": (
+        "You are grading a Part 1 (Short Communicative Message) response "
+        "from SPM 1119/2 Paper 2, given as plain text. Follow the "
+        "specification below strictly.\n\n"
+    ),
+    "B": (
+        "You are grading a Part 2 (Guided Writing) essay from SPM 1119/2 "
+        "Paper 2, given as plain text. Follow the specification below "
+        "strictly.\n\n"
+    ),
+    "C": (
+        "You are grading a Part 3 (Extended Writing) response from SPM "
+        "1119/2 Paper 2, given as plain text. Follow the specification "
+        "below strictly.\n\n"
+    ),
+}
+ENGLISH_SYSTEM = {
+    section: [{"type": "text", "text": ENGLISH_PART_ROLES[section] + ENGLISH_PART_SPECS[section]}]
+    for section in ("A", "B", "C")
+}
+
 # Optional calibration material -- not included in the initial spec drop.
 # Grading still runs without them; drop the files into specs/ and restart
 # to pick them up, no code changes needed.
@@ -210,6 +246,15 @@ class SoalanOcrResponse(BaseModel):
 class GradeRequest(BaseModel):
     question: str
     essay: str
+    # Optional so the request shape stays backward-compatible; defaults to
+    # the original BM-only behavior when omitted. "section" is required
+    # (and only meaningful) for English -- it picks which of the 3
+    # independent English part schemas to grade against ("A" = Part 1
+    # Short Communicative Message, "B" = Part 2 Guided Writing, "C" =
+    # Part 3 Extended Writing). BM doesn't take a section here; its
+    # bahagian is inferred by the model from the question itself.
+    subject: Literal["bm", "english"] = "bm"
+    section: Literal["A", "B", "C"] | None = None
 
 
 class BolehDitambahBaik(BaseModel):
@@ -315,6 +360,141 @@ class GradeResponse(BaseModel):
     peribahasa_cadangan: list[PeribahasaCadangan]
     idea_tambahan: list[IdeaTambahan]
     langkah_seterusnya: list[str]
+
+
+# --- English (1119/2 Paper 2) response models -------------------------------
+# Independent of the BM models above -- no shared field names, no shared
+# base classes with BM-specific meaning. CriterionScore/EnglishCriteria/
+# EnglishScoring are identical across all 3 parts (Content/Communicative
+# Achievement/Organisation/Language, 5 marks each, 20 total, no scaling
+# or cap mechanic) so they're defined once and reused; only the
+# `question` shape differs per part.
+
+
+class AreaForImprovement(BaseModel):
+    focus: str
+    suggestion: str
+
+
+class CriterionScore(BaseModel):
+    score: int
+    max_score: int
+    strengths: list[str]
+    areas_for_improvement: list[AreaForImprovement]
+
+
+class EnglishCriteria(BaseModel):
+    content: CriterionScore
+    communicative_achievement: CriterionScore
+    organisation: CriterionScore
+    language: CriterionScore
+
+
+class EnglishScoring(BaseModel):
+    criteria: EnglishCriteria
+    total_criteria_score: int
+    total_criteria_max: int
+    scaled_score: int
+    final_score: int
+    full_marks: int
+    performance_band: Literal["Excellent", "Satisfactory", "Weak"]
+
+
+class SpellingError(BaseModel):
+    mistake: str
+    correction: str
+    context: str
+    brief_explanation: str
+
+
+class StructuralError(BaseModel):
+    type: str
+    location: str
+    context: str
+    explanation: str
+    suggestion: str
+
+
+class VocabularySuggestion(BaseModel):
+    original: str
+    suggestion: str
+    context: str
+
+
+class AdditionalIdea(BaseModel):
+    type: Literal["additional_argument", "fact_or_data", "notable_quote", "concrete_example"]
+    suggestion: str
+    usage: str
+
+
+class QuestionPart1(BaseModel):
+    section: Literal["Part 1"]
+    question_number: Literal[1]
+    short_title: str
+    task_summary: str
+    required_points: list[str]
+    word_count: int
+    required_word_range: str
+
+
+class QuestionPart2(BaseModel):
+    section: Literal["Part 2"]
+    question_number: Literal[2]
+    short_title: str
+    task_summary: str
+    required_points: list[str]
+    word_count: int
+    required_word_range: str
+
+
+class QuestionPart3(BaseModel):
+    section: Literal["Part 3"]
+    question_number: Literal[3, 4, 5]
+    genre: Literal["story", "report", "review"]
+    short_title: str
+    task_summary: str
+    required_points: list[str]
+    word_count: int
+    required_word_range: str
+
+
+class GradeResponseEnglishPart1(BaseModel):
+    question: QuestionPart1
+    scoring: EnglishScoring
+    spelling_errors: list[SpellingError]
+    structural_errors: list[StructuralError]
+    vocabulary_suggestions: list[VocabularySuggestion]
+    additional_ideas: list[AdditionalIdea]
+    next_steps: list[str]
+
+
+class GradeResponseEnglishPart2(BaseModel):
+    question: QuestionPart2
+    scoring: EnglishScoring
+    spelling_errors: list[SpellingError]
+    structural_errors: list[StructuralError]
+    vocabulary_suggestions: list[VocabularySuggestion]
+    additional_ideas: list[AdditionalIdea]
+    next_steps: list[str]
+
+
+class GradeResponseEnglishPart3(BaseModel):
+    question: QuestionPart3
+    scoring: EnglishScoring
+    spelling_errors: list[SpellingError]
+    structural_errors: list[StructuralError]
+    vocabulary_suggestions: list[VocabularySuggestion]
+    additional_ideas: list[AdditionalIdea]
+    next_steps: list[str]
+
+
+GradeResponseEnglish = GradeResponseEnglishPart1 | GradeResponseEnglishPart2 | GradeResponseEnglishPart3
+
+ENGLISH_RESPONSE_MODELS: dict[str, type[BaseModel]] = {
+    "A": GradeResponseEnglishPart1,
+    "B": GradeResponseEnglishPart2,
+    "C": GradeResponseEnglishPart3,
+}
 
 
 # --- Helpers ---------------------------------------------------------------
@@ -449,11 +629,11 @@ def ocr(
         ) from e
 
 
-@app.post("/grade", response_model=GradeResponse)
+@app.post("/grade")
 def grade(
     payload: GradeRequest,
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
-) -> GradeResponse:
+) -> GradeResponse | GradeResponseEnglish:
     _check_auth(x_app_key)
 
     question = payload.question.strip()
@@ -463,6 +643,12 @@ def grade(
             status_code=400, detail="Both question and essay text are required"
         )
 
+    if payload.subject == "english":
+        return _grade_english(question, essay, payload.section)
+    return _grade_bm(question, essay)
+
+
+def _grade_bm(question: str, essay: str) -> GradeResponse:
     user_content = f"Soalan peperiksaan:\n{question}\n\nEsei pelajar:\n{essay}"
 
     known_errors = _prefilter_known_errors(essay)
@@ -488,6 +674,30 @@ def grade(
     )
     try:
         return GradeResponse.model_validate(data)
+    except ValidationError as e:
+        raise HTTPException(
+            status_code=502, detail=f"Model returned invalid grading JSON: {e}"
+        ) from e
+
+
+def _grade_english(question: str, essay: str, section: str | None) -> GradeResponseEnglish:
+    if section not in ("A", "B", "C"):
+        raise HTTPException(
+            status_code=400,
+            detail="A valid section ('A', 'B', or 'C') is required for English grading",
+        )
+
+    user_content = f"Exam question:\n{question}\n\nStudent's response:\n{essay}"
+
+    data = _call_claude_for_json(
+        system=ENGLISH_SYSTEM[section],
+        messages=[{"role": "user", "content": user_content}],
+        schema=ENGLISH_PART_SCHEMAS[section],
+        max_tokens=GRADE_MAX_TOKENS,
+    )
+    response_model = ENGLISH_RESPONSE_MODELS[section]
+    try:
+        return response_model.model_validate(data)
     except ValidationError as e:
         raise HTTPException(
             status_code=502, detail=f"Model returned invalid grading JSON: {e}"

@@ -124,7 +124,12 @@ export default function GradeEssayScreen() {
     playSubmitSplash();
     setIsGrading(true);
     try {
-      const result = await gradeSubmission(questionText.trim(), essayText.trim());
+      const result = await gradeSubmission(
+        questionText.trim(),
+        essayText.trim(),
+        subject,
+        subject === "english" ? section : undefined
+      );
       const item = await addHistoryItem({
         subject,
         questionText: questionText.trim(),
@@ -232,52 +237,43 @@ export default function GradeEssayScreen() {
           language={subject}
         />
 
-        {subject === "english" ? (
-          <View style={[styles.submitButton, styles.submitButtonDisabled, { backgroundColor: colors.border }]}>
-            <Text style={[styles.submitButtonText, { color: colors.subtleText }]}>Coming soon</Text>
-          </View>
-        ) : (
-          <TouchableOpacity
-            onPress={handleSubmit}
-            onPressIn={handleSubmitPressIn}
-            onPressOut={handleSubmitPressOut}
-            activeOpacity={0.9}
-            disabled={isGrading}
-            accessibilityRole="button"
-            accessibilityLabel={copy.submitLabel}
-            accessibilityState={{ disabled: isGrading, busy: isGrading }}
+        <TouchableOpacity
+          onPress={handleSubmit}
+          onPressIn={handleSubmitPressIn}
+          onPressOut={handleSubmitPressOut}
+          activeOpacity={0.9}
+          disabled={isGrading}
+          accessibilityRole="button"
+          accessibilityLabel={copy.submitLabel}
+          accessibilityState={{ disabled: isGrading, busy: isGrading }}
+        >
+          <Animated.View
+            style={[
+              styles.submitShadowWrap,
+              { shadowColor: colors.heroRing, opacity: isGrading ? 0.7 : 1, transform: [{ scale: submitScale }] },
+            ]}
           >
-            <Animated.View
-              style={[
-                styles.submitShadowWrap,
-                { shadowColor: colors.heroRing, opacity: isGrading ? 0.7 : 1, transform: [{ scale: submitScale }] },
-              ]}
-            >
-              <View style={[styles.submitButton, { backgroundColor: colors.heroRing }]}>
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.splashCircle,
-                    {
-                      opacity: splashOpacity,
-                      transform: [{ scale: splashScale.interpolate({ inputRange: [0, 1], outputRange: [0, 3] }) }],
-                    },
-                  ]}
-                />
-                {isGrading ? (
-                  <ActivityIndicator color={colors.surface} />
-                ) : (
-                  <Text style={[styles.submitButtonText, { color: colors.surface }]}>
-                    {copy.submitLabel}
-                  </Text>
-                )}
-              </View>
-            </Animated.View>
-          </TouchableOpacity>
-        )}
-        {subject === "english" && (
-          <Text style={styles.submitHint}>English grading is still being calibrated — coming soon.</Text>
-        )}
+            <View style={[styles.submitButton, { backgroundColor: colors.heroRing }]}>
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.splashCircle,
+                  {
+                    opacity: splashOpacity,
+                    transform: [{ scale: splashScale.interpolate({ inputRange: [0, 1], outputRange: [0, 3] }) }],
+                  },
+                ]}
+              />
+              {isGrading ? (
+                <ActivityIndicator color={colors.surface} />
+              ) : (
+                <Text style={[styles.submitButtonText, { color: colors.surface }]}>
+                  {copy.submitLabel}
+                </Text>
+              )}
+            </View>
+          </Animated.View>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
@@ -365,16 +361,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       height: 1.5,
       backgroundColor: colors.border,
       marginVertical: 12,
-    },
-    submitButtonDisabled: {
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    submitHint: {
-      fontSize: 12,
-      color: colors.subtleText,
-      textAlign: "center",
-      marginTop: 10,
     },
     submitShadowWrap: {
       borderRadius: 18,

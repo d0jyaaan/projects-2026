@@ -36,7 +36,7 @@ import useReducedMotion from "../hooks/useReducedMotion";
 
 const TIME_RANGES: TimeRange[] = ["7d", "30d", "90d", "all"];
 const RANGE_LABELS_EN: Record<TimeRange, string> = { "7d": "7D", "30d": "30D", "90d": "90D", all: "All" };
-const CRITERIA_ORDER: CriteriaKey[] = ["keseluruhan", "isi_kandungan", "bahasa", "gaya_penulisan", "format_struktur"];
+const CRITERIA_ORDER: CriteriaKey[] = ["keseluruhan", "criterion1", "criterion2", "criterion3", "criterion4"];
 
 // Persisted "last seen streak" value, following historyStorage.ts's
 // `spm-grader:` key prefix convention -- lets the streak celebration
@@ -169,13 +169,13 @@ function criteriaColor(key: CriteriaKey, colors: ThemeColors): string {
   switch (key) {
     case "keseluruhan":
       return colors.skyRing;
-    case "isi_kandungan":
+    case "criterion1":
       return colors.pinkRing;
-    case "bahasa":
+    case "criterion2":
       return colors.lavRing;
-    case "gaya_penulisan":
+    case "criterion3":
       return colors.mintRing;
-    case "format_struktur":
+    case "criterion4":
       return colors.butterRing;
   }
 }
@@ -497,7 +497,7 @@ export default function HomeScreen() {
             {weakest ? (
               <>
                 <Text style={styles.statValue} numberOfLines={1}>
-                  {CRITERIA_LABELS[weakest.criteria]}
+                  {CRITERIA_LABELS[perfSubject][weakest.criteria]}
                 </Text>
                 <View style={styles.statBarTrack}>
                   <View
@@ -578,7 +578,7 @@ export default function HomeScreen() {
                 >
                   <View style={[styles.critTabDot, { backgroundColor: active ? colors.surface : color }]} />
                   <Text style={[styles.critTabText, { color: active ? colors.surface : colors.subtleText }]}>
-                    {CRITERIA_LABELS[key]}
+                    {CRITERIA_LABELS[perfSubject][key]}
                   </Text>
                 </TouchableOpacity>
               );

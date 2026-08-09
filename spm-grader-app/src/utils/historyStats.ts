@@ -1,4 +1,5 @@
 import { HistoryItem } from "../../services/historyStorage";
+import { GradingResult, GradingResultEnglish } from "../../services/gradingApi";
 import { Subject } from "../types";
 
 /** Falls back to "bm" for essays graded before the subject field existed
@@ -11,9 +12,72 @@ export function filterBySubject(items: HistoryItem[], subject: Subject): History
   return items.filter((item) => itemSubject(item) === subject);
 }
 
+/** English's `question.section` is a "Part N" literal (matching the real
+ * exam paper); the app's subject/section picker and history rows use
+ * "A"/"B"/"C" codes instead. This is the one place that maps between them. */
+const ENGLISH_SECTION_CODE: Record<string, string> = {
+  "Part 1": "A",
+  "Part 2": "B",
+  "Part 3": "C",
+};
+
+export interface ResultSummary {
+  percent: number;
+  finalScore: number;
+  fullMarks: number;
+  band: string;
+  /** Cross-subject bucket for shared charts (pie/calendar dot color):
+   * 2 = top band, 1 = mid band, 0 = bottom band. */
+  tier: 0 | 1 | 2;
+  title: string;
+  /** "A"/"B" for BM, "A"/"B"/"C" for English -- pass to sectionsFor(subject)
+   * to get a display label. */
+  sectionCode: string;
+}
+
+/** Single dispatch point for reading a score/band/title out of either
+ * subject's result shape -- every screen that needs to display or compare
+ * scores across subjects should go through this rather than reaching into
+ * `item.result.pemarkahan`/`item.result.scoring` directly. */
+export function summarize(item: HistoryItem): ResultSummary {
+  if (itemSubject(item) === "english") {
+    const result = item.result as GradingResultEnglish;
+    const { scoring, question } = result;
+    const tier: 0 | 1 | 2 =
+      scoring.performance_band === "Excellent" ? 2 : scoring.performance_band === "Satisfactory" ? 1 : 0;
+    return {
+      percent: (scoring.final_score / scoring.full_marks) * 100,
+      finalScore: scoring.final_score,
+      fullMarks: scoring.full_marks,
+      band: scoring.performance_band,
+      tier,
+      title: question.short_title,
+      sectionCode: ENGLISH_SECTION_CODE[question.section] ?? "A",
+    };
+  }
+  const result = item.result as GradingResult;
+  const { pemarkahan, soalan } = result;
+  const tier: 0 | 1 | 2 =
+    pemarkahan.band_prestasi === "Cemerlang" ? 2 : pemarkahan.band_prestasi === "Sederhana" ? 1 : 0;
+  return {
+    percent: (pemarkahan.markah_akhir / pemarkahan.markah_penuh) * 100,
+    finalScore: pemarkahan.markah_akhir,
+    fullMarks: pemarkahan.markah_penuh,
+    band: pemarkahan.band_prestasi,
+    tier,
+    title: soalan.tajuk_ringkas ?? item.questionText,
+    sectionCode: soalan.bahagian,
+  };
+}
+
 export type TimeRange = "7d" | "30d" | "90d" | "all";
 export type BahagianFilter = "Semua" | "A" | "B";
-export type CriteriaKey = "keseluruhan" | "isi_kandungan" | "bahasa" | "gaya_penulisan" | "format_struktur";
+/** "criterion1".."criterion4" are positional -- each subject's 4 criteria
+ * map onto them in a fixed order (BM: Isi Kandungan/Bahasa/Gaya
+ * Penulisan/Format & Struktur; English: Content/Communicative
+ * Achievement/Organisation/Language). Display label depends on subject,
+ * see CRITERIA_LABELS. */
+export type CriteriaKey = "keseluruhan" | "criterion1" | "criterion2" | "criterion3" | "criterion4";
 
 export const TIME_RANGE_LABELS: Record<TimeRange, string> = {
   "7d": "7 Hari",
@@ -22,12 +86,21 @@ export const TIME_RANGE_LABELS: Record<TimeRange, string> = {
   all: "Semua",
 };
 
-export const CRITERIA_LABELS: Record<CriteriaKey, string> = {
-  keseluruhan: "Keseluruhan",
-  isi_kandungan: "Isi Kandungan",
-  bahasa: "Bahasa",
-  gaya_penulisan: "Gaya Penulisan",
-  format_struktur: "Format & Struktur",
+export const CRITERIA_LABELS: Record<Subject, Record<CriteriaKey, string>> = {
+  bm: {
+    keseluruhan: "Keseluruhan",
+    criterion1: "Isi Kandungan",
+    criterion2: "Bahasa",
+    criterion3: "Gaya Penulisan",
+    criterion4: "Format & Struktur",
+  },
+  english: {
+    keseluruhan: "Overall",
+    criterion1: "Content",
+    criterion2: "Communicative Achievement",
+    criterion3: "Organisation",
+    criterion4: "Language",
+  },
 };
 
 const RANGE_DAYS: Record<TimeRange, number | null> = {
@@ -49,21 +122,35 @@ export function filterHistory(
 
   return items.filter((item) => {
     if (cutoff !== null && new Date(item.createdAt).getTime() < cutoff) return false;
-    if (bahagian !== "Semua" && item.result.soalan.bahagian !== bahagian) return false;
+    if (bahagian !== "Semua" && summarize(item).sectionCode !== bahagian) return false;
     return true;
   });
 }
 
-/** Returns 0-100: markah_akhir/markah_penuh for "keseluruhan", or a single
- * criterion's markah/markah_penuh (each criterion is out of 10) otherwise --
- * normalized to a percentage so bahagian A (out of 30) and B (out of 70)
- * plot on the same scale. */
+/** Returns 0-100: the overall percent for "keseluruhan", or a single
+ * criterion's percent otherwise -- normalized so BM (10 marks/criterion)
+ * and English (5 marks/criterion) plot on the same scale. */
 export function criteriaPercent(item: HistoryItem, criteria: CriteriaKey): number {
-  const { pemarkahan } = item.result;
-  if (criteria === "keseluruhan") {
-    return (pemarkahan.markah_akhir / pemarkahan.markah_penuh) * 100;
+  if (criteria === "keseluruhan") return summarize(item).percent;
+
+  if (itemSubject(item) === "english") {
+    const { criteria: c } = (item.result as GradingResultEnglish).scoring;
+    const skor = {
+      criterion1: c.content,
+      criterion2: c.communicative_achievement,
+      criterion3: c.organisation,
+      criterion4: c.language,
+    }[criteria];
+    return (skor.score / skor.max_score) * 100;
   }
-  const skor = pemarkahan.kriteria[criteria];
+
+  const { kriteria } = (item.result as GradingResult).pemarkahan;
+  const skor = {
+    criterion1: kriteria.isi_kandungan,
+    criterion2: kriteria.bahasa,
+    criterion3: kriteria.gaya_penulisan,
+    criterion4: kriteria.format_struktur,
+  }[criteria];
   return (skor.markah / skor.markah_penuh) * 100;
 }
 
@@ -85,16 +172,21 @@ export function buildChartPoints(items: HistoryItem[], criteria: CriteriaKey): C
     }));
 }
 
+/** Cross-subject tier buckets (see ResultSummary.tier) -- BandPieChart maps
+ * these onto whichever subject's real band names it's displaying. */
 export interface BandCounts {
-  Cemerlang: number;
-  Sederhana: number;
-  Lemah: number;
+  top: number;
+  mid: number;
+  low: number;
 }
 
 export function countByBand(items: HistoryItem[]): BandCounts {
-  const counts: BandCounts = { Cemerlang: 0, Sederhana: 0, Lemah: 0 };
+  const counts: BandCounts = { top: 0, mid: 0, low: 0 };
   for (const item of items) {
-    counts[item.result.pemarkahan.band_prestasi] += 1;
+    const tier = summarize(item).tier;
+    if (tier === 2) counts.top += 1;
+    else if (tier === 1) counts.mid += 1;
+    else counts.low += 1;
   }
   return counts;
 }
@@ -139,7 +231,7 @@ export function personalBest(items: HistoryItem[]): { item: HistoryItem; percent
  * across items, or null if empty -- surfaces where a student should focus. */
 export function weakestCriterion(items: HistoryItem[]): { criteria: CriteriaKey; avgPercent: number } | null {
   if (items.length === 0) return null;
-  const keys: CriteriaKey[] = ["isi_kandungan", "bahasa", "gaya_penulisan", "format_struktur"];
+  const keys: CriteriaKey[] = ["criterion1", "criterion2", "criterion3", "criterion4"];
   let weakest: CriteriaKey = keys[0];
   let weakestAvg = Infinity;
   for (const key of keys) {
