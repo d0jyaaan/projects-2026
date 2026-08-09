@@ -23,7 +23,7 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
  * heroRing (primary accent) for a passing band (tier 1-2), dangerRing for
  * the bottom band (tier 0) -- not the 3-color mint/sky/danger breakdown
  * used by BandPieChart. */
-function bandColor(tier: 0 | 1 | 2, colors: ThemeColors): string {
+function bandColor(tier: number, colors: ThemeColors): string {
   return tier === 0 ? colors.dangerRing : colors.heroRing;
 }
 

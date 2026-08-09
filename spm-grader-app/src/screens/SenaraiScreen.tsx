@@ -30,7 +30,7 @@ function sectionLabelFor(subject: Subject, sectionCode: string): string {
 /** Score badge tint by cross-subject tier: mint for a strong pass (tier 2),
  * sky for a mid pass (tier 1), danger for the bottom band (tier 0) --
  * matching the mockup's `.hist-badge` variants. */
-function bandBadgeColors(tier: 0 | 1 | 2, colors: ThemeColors): { bg: string; fg: string } {
+function bandBadgeColors(tier: number, colors: ThemeColors): { bg: string; fg: string } {
   if (tier === 2) return { bg: colors.mintBg, fg: colors.mintDeep };
   if (tier === 0) return { bg: colors.dangerBg, fg: colors.dangerDeep };
   return { bg: colors.skyBg, fg: colors.skyDeep };

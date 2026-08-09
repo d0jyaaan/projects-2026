@@ -185,7 +185,7 @@ export interface AdditionalIdeaEnglish {
 
 export interface QuestionEnglishPart1 {
   section: "Part 1";
-  question_number: 1;
+  question_number: number;
   short_title: string;
   task_summary: string;
   required_points: string[];
@@ -195,7 +195,7 @@ export interface QuestionEnglishPart1 {
 
 export interface QuestionEnglishPart2 {
   section: "Part 2";
-  question_number: 2;
+  question_number: number;
   short_title: string;
   task_summary: string;
   required_points: string[];
@@ -205,7 +205,7 @@ export interface QuestionEnglishPart2 {
 
 export interface QuestionEnglishPart3 {
   section: "Part 3";
-  question_number: 3 | 4 | 5;
+  question_number: number;
   genre: "story" | "report" | "review";
   short_title: string;
   task_summary: string;

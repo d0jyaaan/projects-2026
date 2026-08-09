@@ -28,7 +28,7 @@ export interface ResultSummary {
   band: string;
   /** Cross-subject bucket for shared charts (pie/calendar dot color):
    * 2 = top band, 1 = mid band, 0 = bottom band. */
-  tier: 0 | 1 | 2;
+  tier: number;
   title: string;
   /** "A"/"B" for BM, "A"/"B"/"C" for English -- pass to sectionsFor(subject)
    * to get a display label. */
@@ -43,7 +43,7 @@ export function summarize(item: HistoryItem): ResultSummary {
   if (itemSubject(item) === "english") {
     const result = item.result as GradingResultEnglish;
     const { scoring, question } = result;
-    const tier: 0 | 1 | 2 =
+    const tier: number =
       scoring.performance_band === "Excellent" ? 2 : scoring.performance_band === "Satisfactory" ? 1 : 0;
     return {
       percent: (scoring.final_score / scoring.full_marks) * 100,
@@ -57,7 +57,7 @@ export function summarize(item: HistoryItem): ResultSummary {
   }
   const result = item.result as GradingResult;
   const { pemarkahan, soalan } = result;
-  const tier: 0 | 1 | 2 =
+  const tier: number =
     pemarkahan.band_prestasi === "Cemerlang" ? 2 : pemarkahan.band_prestasi === "Sederhana" ? 1 : 0;
   return {
     percent: (pemarkahan.markah_akhir / pemarkahan.markah_penuh) * 100,
