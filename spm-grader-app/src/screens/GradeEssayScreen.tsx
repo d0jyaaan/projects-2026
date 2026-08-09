@@ -11,15 +11,12 @@ import {
   Animated,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { useNavigation } from "@react-navigation/native";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import CaptureField from "../components/CaptureField";
 import SubjectSectionPicker, { Subject, sectionsFor, summaryFor } from "../components/SubjectSectionPicker";
 import { useTheme } from "../context/ThemeContext";
-import { gradeSubmission } from "../../services/gradingApi";
-import { addHistoryItem } from "../../services/historyStorage";
-import { RootStackParamList } from "../navigation/types";
+import { useNotifications } from "../context/NotificationContext";
+import { startGradingJob } from "../../services/gradingApi";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import useReducedMotion from "../hooks/useReducedMotion";
 
@@ -38,6 +35,8 @@ const COPY = {
     submitLabel: "Nilai Esei",
     missingTitle: "Maklumat tidak lengkap",
     missingBody: "Isikan (dan proses, jika diimbas) soalan dan esei terlebih dahulu.",
+    startedTitle: "Sedang dinilai",
+    startedBody: "Esei anda sedang dinilai. Boleh terus guna apl atau tutupnya -- kami akan beritahu apabila siap.",
     failedTitle: "Penilaian gagal",
     failedFallback: "Sesuatu tidak kena. Sila cuba lagi.",
     pickerHint: "Ketik untuk tukar",
@@ -52,6 +51,8 @@ const COPY = {
     submitLabel: "Grade this essay",
     missingTitle: "Missing input",
     missingBody: "Add (and process, if scanned) both the question and the essay first.",
+    startedTitle: "Grading started",
+    startedBody: "We're grading your essay now. Keep using the app or close it -- we'll notify you the moment it's ready.",
     failedTitle: "Grading failed",
     failedFallback: "Something went wrong. Please try again.",
     pickerHint: "Tap to change",
@@ -60,7 +61,7 @@ const COPY = {
 
 export default function GradeEssayScreen() {
   const { colors, isDark } = useTheme();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { submitGradingJob } = useNotifications();
   const [subject, setSubject] = useState<Subject>("english");
   const [section, setSection] = useState("A");
   // Expanded by default -- the approved design shows Subjek/Bahagian as an
@@ -69,7 +70,7 @@ export default function GradeEssayScreen() {
   const [pickerExpanded, setPickerExpanded] = useState(true);
   const [questionText, setQuestionText] = useState("");
   const [essayText, setEssayText] = useState("");
-  const [isGrading, setIsGrading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   // Bumped after each successful grade to remount CaptureField, clearing
   // both fields for the next submission.
   const [formKey, setFormKey] = useState(0);
@@ -122,31 +123,37 @@ export default function GradeEssayScreen() {
     }
 
     playSubmitSplash();
-    setIsGrading(true);
+    setIsSubmitting(true);
+    const trimmedQuestion = questionText.trim();
+    const trimmedEssay = essayText.trim();
     try {
-      const result = await gradeSubmission(
-        questionText.trim(),
-        essayText.trim(),
+      // Grading runs server-side and can take a couple of minutes -- start
+      // the job and hand it to NotificationContext to track/poll, rather
+      // than blocking this screen (and the user) on the full duration.
+      const jobId = await startGradingJob(
+        trimmedQuestion,
+        trimmedEssay,
         subject,
         subject === "english" ? section : undefined
       );
-      const item = await addHistoryItem({
+      await submitGradingJob({
+        jobId,
         subject,
-        questionText: questionText.trim(),
-        essayText: essayText.trim(),
-        result,
+        questionText: trimmedQuestion,
+        essayText: trimmedEssay,
+        submittedAt: new Date().toISOString(),
       });
 
       setQuestionText("");
       setEssayText("");
       setFormKey((k) => k + 1);
 
-      navigation.navigate("Results", { item });
+      Alert.alert(copy.startedTitle, copy.startedBody);
     } catch (error) {
       console.error(error);
       Alert.alert(copy.failedTitle, error instanceof Error ? error.message : copy.failedFallback);
     } finally {
-      setIsGrading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -242,15 +249,15 @@ export default function GradeEssayScreen() {
           onPressIn={handleSubmitPressIn}
           onPressOut={handleSubmitPressOut}
           activeOpacity={0.9}
-          disabled={isGrading}
+          disabled={isSubmitting}
           accessibilityRole="button"
           accessibilityLabel={copy.submitLabel}
-          accessibilityState={{ disabled: isGrading, busy: isGrading }}
+          accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }}
         >
           <Animated.View
             style={[
               styles.submitShadowWrap,
-              { shadowColor: colors.heroRing, opacity: isGrading ? 0.7 : 1, transform: [{ scale: submitScale }] },
+              { shadowColor: colors.heroRing, opacity: isSubmitting ? 0.7 : 1, transform: [{ scale: submitScale }] },
             ]}
           >
             <View style={[styles.submitButton, { backgroundColor: colors.heroRing }]}>
@@ -264,7 +271,7 @@ export default function GradeEssayScreen() {
                   },
                 ]}
               />
-              {isGrading ? (
+              {isSubmitting ? (
                 <ActivityIndicator color={colors.surface} />
               ) : (
                 <Text style={[styles.submitButtonText, { color: colors.surface }]}>

@@ -295,6 +295,40 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return response.json();
 }
 
+// Status polls are cheap, frequent, and shouldn't be held open anywhere
+// near as long as the grading call itself.
+const POLL_TIMEOUT_MS = 15_000;
+
+async function getJson<T>(path: string): Promise<T> {
+  assertConfigured();
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), POLL_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      method: "GET",
+      headers: { "X-App-Key": appKey as string },
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error(`Status check timed out after ${POLL_TIMEOUT_MS / 1000}s.`);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  if (!response.ok) {
+    const errorBody = await response.text().catch(() => "");
+    throw new Error(`Request failed (${response.status}): ${errorBody}`);
+  }
+
+  return response.json();
+}
+
 async function toBase64Photos(photoUris: string[]): Promise<string[]> {
   return Promise.all(
     photoUris.map((uri) =>
@@ -319,19 +353,47 @@ export async function ocrSoalan(photoUris: string[]): Promise<SoalanOcrResult> {
   return postJson<SoalanOcrResult>("/ocr", { photoUris: base64Photos, kind: "soalan" });
 }
 
-/** Grades plain-text question + essay. Never sends images. `section`
- * ("A"/"B"/"C") is required for English (picks which of the 3 independent
- * part schemas to grade against) and ignored for BM. */
-export async function gradeSubmission(
+/** Kicks off grading of plain-text question + essay on the server and
+ * returns immediately with a job_id -- grading keeps running server-side
+ * even if the app is backgrounded or closed. `section` ("A"/"B"/"C") is
+ * required for English (picks which of the 3 independent part schemas to
+ * grade against) and ignored for BM. Poll the result with
+ * getGradingJobStatus(). */
+export async function startGradingJob(
   question: string,
   essay: string,
   subject: "bm" | "english" = "bm",
   section?: string
-): Promise<GradingResult | GradingResultEnglish> {
-  return postJson<GradingResult | GradingResultEnglish>("/grade", {
+): Promise<string> {
+  const { job_id } = await postJson<{ job_id: string; status: "pending" }>("/grade/start", {
     question,
     essay,
     subject,
     section,
   });
+  return job_id;
+}
+
+export type GradeJobStatus =
+  | { status: "pending" }
+  | { status: "done"; result: GradingResult | GradingResultEnglish }
+  | { status: "error"; error: string };
+
+/** Polls the status of a job started with startGradingJob(). Throws (e.g.
+ * on a 404) if the job_id is unknown to the server -- callers should treat
+ * that the same as an error result. */
+export async function getGradingJobStatus(jobId: string): Promise<GradeJobStatus> {
+  const data = await getJson<{
+    status: "pending" | "done" | "error";
+    result: GradingResult | GradingResultEnglish | null;
+    error: string | null;
+  }>(`/grade/status/${jobId}`);
+
+  if (data.status === "done" && data.result) {
+    return { status: "done", result: data.result };
+  }
+  if (data.status === "error") {
+    return { status: "error", error: data.error ?? "Grading failed." };
+  }
+  return { status: "pending" };
 }

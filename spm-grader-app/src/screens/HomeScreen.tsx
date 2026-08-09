@@ -8,6 +8,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Svg, { Circle } from "react-native-svg";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { useNotifications } from "../context/NotificationContext";
 import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory } from "../../services/historyStorage";
 import { withFontFamily, fontFamily } from "../theme/typography";
@@ -196,6 +197,7 @@ function nextMilestone(count: number): number {
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { unreadCount } = useNotifications();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [range, setRange] = useState<TimeRange>("30d");
   const [trendCriteria, setTrendCriteria] = useState<CriteriaKey>("keseluruhan");
@@ -339,9 +341,16 @@ export default function HomeScreen() {
               <Text style={styles.greetName}>{homeCopy.greetName}</Text>
             </View>
           </View>
-          <View style={styles.bell} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <TouchableOpacity
+            style={styles.bell}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate("Notifications")}
+            accessibilityRole="button"
+            accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+          >
             <Feather name="bell" size={17} color={colors.subtleText} />
-          </View>
+            {unreadCount > 0 && <View style={[styles.bellBadge, { backgroundColor: colors.dangerRing }]} />}
+          </TouchableOpacity>
         </View>
 
         <View style={styles.subjectPill}>
@@ -877,6 +886,16 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       borderColor: colors.border,
       alignItems: "center",
       justifyContent: "center",
+    },
+    bellBadge: {
+      position: "absolute",
+      top: 7,
+      right: 8,
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      borderWidth: 1.5,
+      borderColor: colors.surface,
     },
     subjectPill: {
       flexDirection: "row",

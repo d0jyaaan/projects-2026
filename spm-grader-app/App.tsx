@@ -17,6 +17,7 @@ import {
   Nunito_800ExtraBold,
 } from "@expo-google-fonts/nunito";
 import { ThemeProvider } from "./src/context/ThemeContext";
+import { NotificationProvider } from "./src/context/NotificationContext";
 import { fontFamily } from "./src/theme/typography";
 import BubbleTabBar from "./src/components/BubbleTabBar";
 import GradeEssayScreen from "./src/screens/GradeEssayScreen";
@@ -24,6 +25,7 @@ import HomeScreen from "./src/screens/HomeScreen";
 import SenaraiScreen from "./src/screens/SenaraiScreen";
 import SettingsScreen from "./src/screens/SettingsScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
+import NotificationsScreen from "./src/screens/NotificationsScreen";
 import { RootStackParamList } from "./src/navigation/types";
 
 // Applies Nunito regular as the app-wide default so every Text/
@@ -76,13 +78,16 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <NavigationContainer>
-          <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="MainTabs" component={MainTabs} />
-            <Stack.Screen name="Results" component={ResultsScreen} />
-            <Stack.Screen name="Senarai" component={SenaraiScreen} />
-          </Stack.Navigator>
-        </NavigationContainer>
+        <NotificationProvider>
+          <NavigationContainer>
+            <Stack.Navigator screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="MainTabs" component={MainTabs} />
+              <Stack.Screen name="Results" component={ResultsScreen} />
+              <Stack.Screen name="Senarai" component={SenaraiScreen} />
+              <Stack.Screen name="Notifications" component={NotificationsScreen} />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </NotificationProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

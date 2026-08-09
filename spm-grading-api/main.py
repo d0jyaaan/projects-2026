@@ -4,11 +4,14 @@ import json
 import os
 import re
 import secrets
+import threading
+import time
+import uuid
 from pathlib import Path
 from typing import Literal
 
 import anthropic
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
 MODEL = "claude-sonnet-5"
@@ -702,3 +705,104 @@ def _grade_english(question: str, essay: str, section: str | None) -> GradeRespo
         raise HTTPException(
             status_code=502, detail=f"Model returned invalid grading JSON: {e}"
         ) from e
+
+
+# --- Async grading jobs -----------------------------------------------------
+#
+# Grading a full essay can take a couple of minutes. Rather than holding the
+# client's HTTP connection open the whole time (which dies the moment the
+# app is backgrounded/killed or the network hiccups), /grade/start kicks the
+# same grading work off in a background task and hands back a job_id right
+# away; the client polls /grade/status/{job_id} independently -- from
+# anywhere, at any time, even after fully restarting.
+
+_JOB_TTL_SECONDS = 24 * 60 * 60
+
+_jobs_lock = threading.Lock()
+_jobs: dict[str, dict] = {}
+
+
+class GradeJobStartResponse(BaseModel):
+    job_id: str
+    status: Literal["pending"] = "pending"
+
+
+class GradeJobStatusResponse(BaseModel):
+    status: Literal["pending", "done", "error"]
+    result: GradeResponse | GradeResponseEnglish | None = None
+    error: str | None = None
+
+
+def _prune_stale_jobs() -> None:
+    cutoff = time.time() - _JOB_TTL_SECONDS
+    for job_id in [jid for jid, job in _jobs.items() if job["created_at"] < cutoff]:
+        del _jobs[job_id]
+
+
+def _run_grade_job(job_id: str, payload: GradeRequest) -> None:
+    try:
+        if payload.subject == "english":
+            result = _grade_english(payload.question.strip(), payload.essay.strip(), payload.section)
+        else:
+            result = _grade_bm(payload.question.strip(), payload.essay.strip())
+        with _jobs_lock:
+            _jobs[job_id]["status"] = "done"
+            _jobs[job_id]["result"] = result
+    except HTTPException as e:
+        with _jobs_lock:
+            _jobs[job_id]["status"] = "error"
+            _jobs[job_id]["error"] = str(e.detail)
+    except Exception:
+        with _jobs_lock:
+            _jobs[job_id]["status"] = "error"
+            _jobs[job_id]["error"] = "Unexpected error during grading"
+
+
+@app.post("/grade/start", status_code=202)
+def grade_start(
+    payload: GradeRequest,
+    background_tasks: BackgroundTasks,
+    x_app_key: str | None = Header(default=None, alias="X-App-Key"),
+) -> GradeJobStartResponse:
+    _check_auth(x_app_key)
+
+    question = payload.question.strip()
+    essay = payload.essay.strip()
+    if not question or not essay:
+        raise HTTPException(
+            status_code=400, detail="Both question and essay text are required"
+        )
+    if payload.subject == "english" and payload.section not in ("A", "B", "C"):
+        raise HTTPException(
+            status_code=400,
+            detail="A valid section ('A', 'B', or 'C') is required for English grading",
+        )
+
+    job_id = uuid.uuid4().hex
+    with _jobs_lock:
+        _prune_stale_jobs()
+        _jobs[job_id] = {
+            "status": "pending",
+            "result": None,
+            "error": None,
+            "created_at": time.time(),
+        }
+
+    background_tasks.add_task(_run_grade_job, job_id, payload)
+    return GradeJobStartResponse(job_id=job_id)
+
+
+@app.get("/grade/status/{job_id}")
+def grade_status(
+    job_id: str,
+    x_app_key: str | None = Header(default=None, alias="X-App-Key"),
+) -> GradeJobStatusResponse:
+    _check_auth(x_app_key)
+
+    with _jobs_lock:
+        job = _jobs.get(job_id)
+
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    return GradeJobStatusResponse(status=job["status"], result=job["result"], error=job["error"])

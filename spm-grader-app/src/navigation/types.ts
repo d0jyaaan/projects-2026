@@ -4,4 +4,5 @@ export type RootStackParamList = {
   MainTabs: undefined;
   Results: { item: HistoryItem };
   Senarai: undefined;
+  Notifications: undefined;
 };
