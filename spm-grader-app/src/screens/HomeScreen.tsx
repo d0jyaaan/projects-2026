@@ -79,7 +79,7 @@ const HOME_COPY: Record<
 > = {
   bm: {
     greetSub: "Selamat kembali",
-    greetName: "Hai, Pelajar 🌱",
+    greetName: "Hai, Pelajar",
     heroLabel: "Sasaran esei",
     heroTitle: (count, milestone) => `${count} drpd ${milestone} esei`,
     streakChip: (streak) => `🔥 ${streak} hari berturut-turut`,
@@ -94,7 +94,7 @@ const HOME_COPY: Record<
   },
   english: {
     greetSub: "Welcome back",
-    greetName: "Hi there 🌱",
+    greetName: "Hi there",
     heroLabel: "Essay goal",
     heroTitle: (count, milestone) => `${count} of ${milestone} essays`,
     streakChip: (streak) => `🔥 ${streak} day streak`,
@@ -374,7 +374,7 @@ export default function HomeScreen() {
             accessibilityLabel={`${homeCopy.streakChip(streak)}. ${homeCopy.streakHint}`}
           >
             <LinearGradient colors={[colors.heroA, colors.heroB]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-              <Ionicons name="leaf" size={72} color={colors.heroText} style={styles.heroDecoration} />
+              <Ionicons name="flame" size={110} color={colors.heroText} style={styles.heroDecoration} />
               <View style={styles.heroCopy}>
                 <Text style={styles.heroLabel}>{homeCopy.heroLabel}</Text>
                 <Text style={styles.heroTitle}>{homeCopy.heroTitle(displayCount, milestone)}</Text>
@@ -516,8 +516,8 @@ export default function HomeScreen() {
 
           <View style={[styles.statCard, styles.statCardDecorated, { backgroundColor: colors.lavBg }]}>
             <Ionicons
-              name="leaf"
-              size={58}
+              name="rocket"
+              size={84}
               color={colors.lavRing}
               style={styles.statDecoration}
             />
