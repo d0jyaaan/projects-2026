@@ -5,12 +5,12 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
 } from "react-native";
 import InputSection from "./InputSection";
 import { SubmissionContent, emptySubmissionContent, Subject } from "../types";
 import { useTheme } from "../context/ThemeContext";
+import { useAppAlert } from "../context/AppAlertContext";
 import { ocrEssay, ocrSoalan } from "../../services/gradingApi";
 import { withFontFamily, fontFamily } from "../theme/typography";
 
@@ -51,6 +51,7 @@ export default function CaptureField({
   language,
 }: CaptureFieldProps) {
   const { colors } = useTheme();
+  const { showAlert } = useAppAlert();
   const copy = CAPTURE_COPY[language];
   const [value, setValue] = useState<SubmissionContent>(emptySubmissionContent());
 
@@ -80,9 +81,11 @@ export default function CaptureField({
       onTextResolved(text.trim());
     } catch (error) {
       console.error(error);
-      Alert.alert(
+      showAlert(
         copy.failedTitle,
-        error instanceof Error ? error.message : copy.failedFallback
+        error instanceof Error ? error.message : copy.failedFallback,
+        undefined,
+        "error"
       );
     } finally {
       setIsProcessing(false);

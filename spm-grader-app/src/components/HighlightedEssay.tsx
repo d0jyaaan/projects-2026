@@ -1,6 +1,7 @@
 import React from "react";
-import { Text, Alert, TextStyle, StyleProp } from "react-native";
+import { Text, TextStyle, StyleProp } from "react-native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { useAppAlert } from "../context/AppAlertContext";
 import { KesalahanEjaan, KesalahanStruktur } from "../../services/gradingApi";
 import { formatJenis } from "../utils/text";
 
@@ -35,7 +36,8 @@ interface Match {
 function buildSegments(
   text: string,
   kesalahanList: KesalahanEjaan[],
-  strukturList: KesalahanStruktur[]
+  strukturList: KesalahanStruktur[],
+  showAlert: ReturnType<typeof useAppAlert>["showAlert"]
 ): Segment[] {
   const matches: Match[] = [];
 
@@ -48,7 +50,7 @@ function buildSegments(
       end: start + item.kesalahan.length,
       kind: "ejaan",
       onPress: () =>
-        Alert.alert(`"${item.kesalahan}" → "${item.pembetulan}"`, item.penerangan_ringkas),
+        showAlert(`"${item.kesalahan}" → "${item.pembetulan}"`, item.penerangan_ringkas),
     });
   }
 
@@ -60,7 +62,7 @@ function buildSegments(
       start,
       end: start + item.konteks.length,
       kind: "struktur",
-      onPress: () => Alert.alert(formatJenis(item.jenis), `${item.penerangan}\n\n${item.cadangan}`),
+      onPress: () => showAlert(formatJenis(item.jenis), `${item.penerangan}\n\n${item.cadangan}`),
     });
   }
 
@@ -93,7 +95,8 @@ export default function HighlightedEssay({
   textStyle,
 }: HighlightedEssayProps) {
   const { colors } = useTheme();
-  const segments = buildSegments(text, kesalahanList, strukturList);
+  const { showAlert } = useAppAlert();
+  const segments = buildSegments(text, kesalahanList, strukturList, showAlert);
 
   return (
     <Text style={textStyle}>

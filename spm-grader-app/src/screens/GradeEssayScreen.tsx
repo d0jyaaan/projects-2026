@@ -6,7 +6,6 @@ import {
   Text,
   TouchableOpacity,
   View,
-  Alert,
   ActivityIndicator,
   Animated,
 } from "react-native";
@@ -15,6 +14,7 @@ import { Feather } from "@expo/vector-icons";
 import CaptureField from "../components/CaptureField";
 import SubjectSectionPicker, { Subject, sectionsFor, summaryFor } from "../components/SubjectSectionPicker";
 import { useTheme } from "../context/ThemeContext";
+import { useAppAlert } from "../context/AppAlertContext";
 import { useNotifications } from "../context/NotificationContext";
 import { startGradingJob } from "../../services/gradingApi";
 import { withFontFamily, fontFamily } from "../theme/typography";
@@ -62,6 +62,7 @@ const COPY = {
 
 export default function GradeEssayScreen() {
   const { colors, isDark } = useTheme();
+  const { showAlert } = useAppAlert();
   const { submitGradingJob } = useNotifications();
   const [subject, setSubject] = useState<Subject>("english");
   const [section, setSection] = useState("A");
@@ -119,7 +120,7 @@ export default function GradeEssayScreen() {
 
   const handleSubmit = async () => {
     if (!isQuestionFilled || !isEssayFilled) {
-      Alert.alert(copy.missingTitle, copy.missingBody);
+      showAlert(copy.missingTitle, copy.missingBody);
       return;
     }
 
@@ -149,10 +150,10 @@ export default function GradeEssayScreen() {
       setEssayText("");
       setFormKey((k) => k + 1);
 
-      Alert.alert(copy.startedTitle, copy.startedBody);
+      showAlert(copy.startedTitle, copy.startedBody, undefined, "success");
     } catch (error) {
       console.error(error);
-      Alert.alert(copy.failedTitle, error instanceof Error ? error.message : copy.failedFallback);
+      showAlert(copy.failedTitle, error instanceof Error ? error.message : copy.failedFallback, undefined, "error");
     } finally {
       setIsSubmitting(false);
     }
