@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Alert, Share } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View, Alert, Share } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import Constants from "expo-constants";
@@ -95,7 +95,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.eyebrow}>You</Text>
         <Text style={styles.title}>Settings</Text>
         <Text style={styles.subtitle}>A couple of things you can tune.</Text>
@@ -224,7 +224,7 @@ export default function SettingsScreen() {
             </Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -237,6 +237,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     content: {
       padding: 20,
+      paddingBottom: 110,
     },
     eyebrow: {
       fontSize: 12,
