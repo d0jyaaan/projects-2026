@@ -11,12 +11,15 @@ import {
   Animated,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import CaptureField from "../components/CaptureField";
 import SubjectSectionPicker, { Subject, sectionsFor, summaryFor } from "../components/SubjectSectionPicker";
 import { useTheme } from "../context/ThemeContext";
 import { useNotifications } from "../context/NotificationContext";
 import { startGradingJob } from "../../services/gradingApi";
+import { RootStackParamList } from "../navigation/types";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import useReducedMotion from "../hooks/useReducedMotion";
 
@@ -59,8 +62,21 @@ const COPY = {
   },
 } as const;
 
+/** Blends a hex color toward white to get a softer, pastel fill without
+ * changing its hue -- used for the progress bar segments below, which read
+ * as too saturated/solid next to the rest of the pastel palette. */
+function pastelize(hex: string, amount: number): string {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const mix = (channel: number) => Math.round(channel + (255 - channel) * amount);
+  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+}
+
 export default function GradeEssayScreen() {
   const { colors, isDark } = useTheme();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { submitGradingJob } = useNotifications();
   const [subject, setSubject] = useState<Subject>("english");
   const [section, setSection] = useState("A");
@@ -158,6 +174,8 @@ export default function GradeEssayScreen() {
   };
 
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const progressDoneColor = useMemo(() => pastelize(colors.heroRing, 0.5), [colors.heroRing]);
+  const progressCurrentColor = useMemo(() => pastelize(colors.butterRing, 0.4), [colors.butterRing]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -174,8 +192,8 @@ export default function GradeEssayScreen() {
                 key={i}
                 style={[
                   styles.progressStep,
-                  done && { backgroundColor: colors.heroRing },
-                  isCurrent && { backgroundColor: colors.butterRing },
+                  done && { backgroundColor: progressDoneColor },
+                  isCurrent && { backgroundColor: progressCurrentColor },
                 ]}
               />
             );
@@ -221,6 +239,22 @@ export default function GradeEssayScreen() {
             <Text style={[styles.collapseLinkText, { color: colors.heroRing }]}>
               {subject === "bm" ? "Kecilkan" : "Collapse"}
             </Text>
+          </TouchableOpacity>
+        )}
+
+        {subject === "english" && (
+          <TouchableOpacity
+            style={styles.sampleLink}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate("SampleEssay")}
+            accessibilityRole="button"
+            accessibilityLabel="View a sample essay"
+          >
+            <View style={[styles.sampleLinkIcon, { backgroundColor: colors.lavBg }]}>
+              <Feather name="book-open" size={15} color={colors.lavDeep} />
+            </View>
+            <Text style={styles.sampleLinkText}>View a sample essay</Text>
+            <Feather name="chevron-right" size={16} color={colors.subtleText} />
           </TouchableOpacity>
         )}
 
@@ -363,6 +397,30 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     collapseLinkText: {
       fontSize: 12.5,
       fontWeight: "700",
+    },
+    sampleLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+      padding: 12,
+      marginTop: 4,
+    },
+    sampleLinkIcon: {
+      width: 30,
+      height: 30,
+      borderRadius: 11,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sampleLinkText: {
+      flex: 1,
+      fontSize: 13,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.text,
     },
     divider: {
       height: 1.5,
