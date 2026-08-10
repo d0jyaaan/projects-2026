@@ -15,6 +15,41 @@ rendering a bottom tab navigator with a custom tab bar.
    `@expo-google-fonts/nunito`) and prompt to install them. If it doesn't
    prompt, add them manually via Snack's dependency panel.
 
+### Setting API_BASE_URL / APP_SHARED_SECRET in Snack
+
+Snack doesn't read `.env` or run `app.config.js` (that file only works
+locally, via `npx expo start` -- see below). In Snack, add a plain
+`app.json` file at the project root instead:
+
+```json
+{
+  "expo": {
+    "name": "SPM Grader",
+    "slug": "spm-grader-app",
+    "extra": {
+      "apiBaseUrl": "https://your-backend-url",
+      "appKey": "your-shared-secret"
+    }
+  }
+}
+```
+
+Three gotchas that between them cause almost every "API isn't
+configured" report in Snack:
+
+- **Keys are camelCase** (`apiBaseUrl`, `appKey`), not the env var names
+  (`API_BASE_URL`, `APP_SHARED_SECRET`) -- those only apply locally.
+- **Don't also add `app.config.js`** to the Snack project. If both files
+  exist, Expo prefers `app.config.js` -- and this repo's `app.config.js`
+  reads from `process.env`, which doesn't exist in Snack, so it silently
+  wins with empty values no matter what's correctly set in `app.json`.
+- **After editing `app.json`, fully reconnect** -- close Expo Go
+  completely (not just background it) and rescan a freshly-generated QR
+  (refresh the Snack tab first). The manifest (where `extra` lives) is
+  fetched once per connection; an in-app reload alone only refreshes the
+  JS bundle, not the manifest, so edits can look like they "didn't take"
+  when really the device just never re-fetched them.
+
 ## Running this locally instead
 
 ```bash

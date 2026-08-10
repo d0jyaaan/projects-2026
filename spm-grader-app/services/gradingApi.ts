@@ -238,18 +238,31 @@ const rawExtra =
     ?.extra?.expoClient?.extra ??
   {};
 
-const { apiBaseUrl, appKey } = rawExtra as {
+const { apiBaseUrl: rawApiBaseUrl, appKey: rawAppKey } = rawExtra as {
   apiBaseUrl?: string;
   appKey?: string;
 };
 
+// Trimmed defensively -- these values are routinely hand-copied into a
+// Snack app.json, and a stray trailing newline/space silently turns a
+// correct-looking key into a value that never matches the backend.
+const apiBaseUrl = rawApiBaseUrl?.trim() || undefined;
+const appKey = rawAppKey?.trim() || undefined;
+
 function assertConfigured() {
-  if (!apiBaseUrl || !appKey) {
-    throw new Error(
-      "API isn't configured. Set API_BASE_URL and APP_SHARED_SECRET " +
-        "before starting the app (see .env.example)."
-    );
-  }
+  const missing = [!apiBaseUrl && "apiBaseUrl", !appKey && "appKey"].filter(Boolean);
+  if (missing.length === 0) return;
+
+  throw new Error(
+    `API isn't configured -- missing ${missing.join(" and ")} in the app config's extra ` +
+      "block. Locally: set API_BASE_URL/APP_SHARED_SECRET in .env (see .env.example). In " +
+      "Snack: add an app.json with expo.extra.apiBaseUrl/expo.extra.appKey -- and make sure " +
+      "there's no app.config.js also present, since Expo prefers it over app.json and this " +
+      "project's app.config.js reads from process.env, which doesn't exist in Snack. After " +
+      "editing app.json, fully close Expo Go and rescan a fresh QR: the manifest (where extra " +
+      "lives) is only fetched once per connection, so an in-app reload alone won't pick up " +
+      "the change."
+  );
 }
 
 // Without an explicit timeout, a stalled connection (bad network, request
