@@ -424,6 +424,12 @@ class VocabularySuggestion(BaseModel):
     context: str
 
 
+class IdiomSuggestion(BaseModel):
+    context: str
+    idiom: str
+    meaning: str
+
+
 class AdditionalIdea(BaseModel):
     type: Literal["additional_argument", "fact_or_data", "notable_quote", "concrete_example"]
     suggestion: str
@@ -467,6 +473,7 @@ class GradeResponseEnglishPart1(BaseModel):
     spelling_errors: list[SpellingError]
     structural_errors: list[StructuralError]
     vocabulary_suggestions: list[VocabularySuggestion]
+    idiom_suggestions: list[IdiomSuggestion]
     additional_ideas: list[AdditionalIdea]
     next_steps: list[str]
 
@@ -477,6 +484,7 @@ class GradeResponseEnglishPart2(BaseModel):
     spelling_errors: list[SpellingError]
     structural_errors: list[StructuralError]
     vocabulary_suggestions: list[VocabularySuggestion]
+    idiom_suggestions: list[IdiomSuggestion]
     additional_ideas: list[AdditionalIdea]
     next_steps: list[str]
 
@@ -487,6 +495,7 @@ class GradeResponseEnglishPart3(BaseModel):
     spelling_errors: list[SpellingError]
     structural_errors: list[StructuralError]
     vocabulary_suggestions: list[VocabularySuggestion]
+    idiom_suggestions: list[IdiomSuggestion]
     additional_ideas: list[AdditionalIdea]
     next_steps: list[str]
 

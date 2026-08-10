@@ -218,6 +218,13 @@ Example shape (field values below are illustrative English text):
       "context": "Music always makes me feel good when I'm stressed."
     }
   ],
+  "idiom_suggestions": [
+    {
+      "context": "Music always makes me feel good when I'm stressed.",
+      "idiom": "lifts my spirits",
+      "meaning": "A natural fixed expression for something that improves your mood -- fits this sentence well."
+    }
+  ],
   "additional_ideas": [
     {
       "type": "fact_or_data",
@@ -274,6 +281,10 @@ Example shape (field values below are illustrative English text):
   used to separate average from high performance. 3-6 items, scaled to
   the short 125-150 word length of a Part 2 essay. Empty `[]` only if
   vocabulary is already varied throughout.
+- `idiom_suggestions` — English idioms/fixed expressions that would
+  elevate the writing at specific spots, not ones already misused (those
+  go in `structural_errors`). 1-3 items; return `[]` if idioms wouldn't
+  suit the register or the essay already uses them well.
 - `additional_ideas` — minimum 3 items, specific to the question's actual
   topic: arguments, facts, and concrete examples relevant to the topic.
 - If no issues are found for `spelling_errors`/`structural_errors`,

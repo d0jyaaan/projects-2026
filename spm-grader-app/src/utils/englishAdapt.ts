@@ -4,6 +4,7 @@ import {
   KesalahanStruktur,
   BolehDitambahBaik,
   KosaKataCadangan,
+  PeribahasaCadangan,
   IdeaTambahan,
   AreaForImprovementEnglish,
 } from "../../services/gradingApi";
@@ -42,6 +43,14 @@ export function adaptVocabulary(result: GradingResultEnglish): KosaKataCadangan[
     asal: v.original,
     cadangan: v.suggestion,
     konteks: v.context,
+  }));
+}
+
+export function adaptIdioms(result: GradingResultEnglish): PeribahasaCadangan[] {
+  return result.idiom_suggestions.map((i) => ({
+    konteks: i.context,
+    cadangan: i.idiom,
+    penerangan: i.meaning,
   }));
 }
 

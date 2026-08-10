@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": [
     "question", "scoring", "spelling_errors", "structural_errors",
-    "vocabulary_suggestions", "additional_ideas", "next_steps"
+    "vocabulary_suggestions", "idiom_suggestions", "additional_ideas", "next_steps"
   ],
   "properties": {
     "question": {
@@ -136,6 +136,20 @@
           "original": { "type": "string", "description": "The ordinary word/phrase as written. Must be correct as used -- this is not for errors, see spelling_errors for those." },
           "suggestion": { "type": "string", "description": "A higher-register synonym that fits the same meaning and context." },
           "context": { "type": "string", "description": "Short quote from the message containing original." }
+        }
+      }
+    },
+    "idiom_suggestions": {
+      "type": "array",
+      "description": "English idioms/fixed expressions that would elevate the writing at specific spots -- new placements only (a misused existing idiom goes in structural_errors instead). 1-2 items (Part 1 is a short, informal ~80-word message -- idioms are optional here); empty [] if idioms wouldn't suit the register or the message already uses them well.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["context", "idiom", "meaning"],
+        "properties": {
+          "context": { "type": "string", "description": "Exact quote from the message where this idiom/expression would fit." },
+          "idiom": { "type": "string", "description": "The suggested English idiom or fixed expression." },
+          "meaning": { "type": "string", "description": "One short sentence on what it means and why it fits here." }
         }
       }
     },

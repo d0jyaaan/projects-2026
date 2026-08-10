@@ -177,6 +177,12 @@ export interface VocabularySuggestion {
   context: string;
 }
 
+export interface IdiomSuggestion {
+  context: string;
+  idiom: string;
+  meaning: string;
+}
+
 export interface AdditionalIdeaEnglish {
   type: "additional_argument" | "fact_or_data" | "notable_quote" | "concrete_example";
   suggestion: string;
@@ -220,6 +226,7 @@ export interface GradingResultEnglish {
   spelling_errors: SpellingError[];
   structural_errors: StructuralErrorEnglish[];
   vocabulary_suggestions: VocabularySuggestion[];
+  idiom_suggestions: IdiomSuggestion[];
   additional_ideas: AdditionalIdeaEnglish[];
   next_steps: string[];
 }

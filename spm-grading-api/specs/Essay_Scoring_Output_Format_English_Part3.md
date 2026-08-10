@@ -228,6 +228,13 @@ English text):
       "context": "A technical problem arose during one of the performances."
     }
   ],
+  "idiom_suggestions": [
+    {
+      "context": "A technical problem arose during one of the performances.",
+      "idiom": "hit a snag",
+      "meaning": "A common fixed expression for an unexpected small problem -- fits the report's tone here."
+    }
+  ],
   "additional_ideas": [
     {
       "type": "concrete_example",
@@ -285,6 +292,10 @@ English text):
   that have a higher-register synonym. 4-8 items (Part 3 is the longest
   response at 200-250 words). Empty `[]` only if vocabulary is already
   varied throughout.
+- `idiom_suggestions` — English idioms/fixed expressions that would
+  elevate the writing at specific spots, not ones already misused (those
+  go in `structural_errors`). 2-4 items; return `[]` if idioms wouldn't
+  suit the register or the essay already uses them well.
 - `additional_ideas` — minimum 3 items, specific to the question's actual
   topic and genre (e.g. plot ideas for a story, additional
   recommendations for a report, extra features to mention for a review).

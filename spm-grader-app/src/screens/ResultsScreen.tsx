@@ -33,6 +33,7 @@ import {
   adaptSpellingErrors,
   adaptStructuralErrors,
   adaptVocabulary,
+  adaptIdioms,
   adaptIdeas,
   englishCriteriaDisplay,
 } from "../utils/englishAdapt";
@@ -103,7 +104,7 @@ const RESULTS_COPY: Record<
     kesalahanBahasaGroup: "Spelling & Grammar",
     strukturGroup: "Structure",
     vocabTitle: "Upgrade your vocabulary",
-    peribahasaTitle: "",
+    peribahasaTitle: "Idiom Suggestions",
     ideaTitle: "Additional ideas",
     stepsTitle: "Next steps",
   },
@@ -383,7 +384,7 @@ export default function ResultsScreen() {
     kesalahanEjaan = adaptSpellingErrors(r);
     kesalahanStruktur = adaptStructuralErrors(r);
     kosaKataCadangan = adaptVocabulary(r);
-    peribahasaCadangan = [];
+    peribahasaCadangan = adaptIdioms(r);
     ideaTambahan = adaptIdeas(r);
     langkahSeterusnya = r.next_steps;
   } else {

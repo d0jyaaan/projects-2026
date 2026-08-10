@@ -470,6 +470,18 @@ export const sampleResultEnglish: HistoryItem["result"] = {
       context: "Their friendship, tested by a single careless remark, grew stronger because they had finally learned the value of listening before reacting.",
     },
   ],
+  idiom_suggestions: [
+    {
+      context: "For the next two weeks, the two girls who use to share every secret barely exchanged a glance.",
+      idiom: "gave each other the cold shoulder",
+      meaning: "A fixed expression for deliberately ignoring someone -- captures the girls' silent standoff well.",
+    },
+    {
+      context: "Mei Ling rushed to find her, and the two friends finally spoke honestly about how much the silence had hurt them both.",
+      idiom: "cleared the air",
+      meaning: "Means resolving a misunderstanding through honest conversation -- fits this reconciliation moment.",
+    },
+  ],
   additional_ideas: [
     {
       type: "concrete_example",

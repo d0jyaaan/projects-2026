@@ -209,6 +209,13 @@ Example shape (field values below are illustrative English text):
       "context": "It was a good deal that I could not let go of."
     }
   ],
+  "idiom_suggestions": [
+    {
+      "context": "It was a good deal that I could not let go of.",
+      "idiom": "too good to pass up",
+      "meaning": "Means an opportunity is so good it would be a mistake not to take it -- fits naturally here."
+    }
+  ],
   "additional_ideas": [
     {
       "type": "concrete_example",
@@ -262,6 +269,11 @@ Example shape (field values below are illustrative English text):
   that have a higher-register synonym. 2-4 items (Part 1 is a short
   ~80-word message — even fewer opportunities than Part 2). Empty `[]`
   only if vocabulary is already varied throughout.
+- `idiom_suggestions` — English idioms/fixed expressions that would
+  elevate the writing at specific spots, not ones already misused (those
+  go in `structural_errors`). 1-2 items — Part 1 is a short, informal
+  message, so idioms are optional here; return `[]` if none would suit
+  the register.
 - `additional_ideas` — minimum 2 items (shorter message, fewer natural
   openings for enrichment than a full essay), specific to the message's
   actual topic.
