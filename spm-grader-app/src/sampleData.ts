@@ -309,3 +309,199 @@ export function buildSampleHistoryItem(): HistoryItem {
     result: sampleResult,
   };
 }
+
+// --- English fixture (Paper 2, Part 3 -- Extended Writing, Section C) ------
+//
+// Same purpose as the BM fixture above: preview Results/History UI changes
+// without spending real API tokens. Deliberately not a flawless essay --
+// it carries a couple of genuine spelling/grammar slips and a run-on
+// sentence so the Weaknesses and Suggestions tabs have real content to
+// show, not just an empty state.
+
+export const sampleQuestionTextEnglish =
+  "Write a story for your school's English magazine.\n\n" +
+  "Your story must include:\n" +
+  "- an argument between two close friends\n" +
+  "- how the friendship was repaired\n\n" +
+  "Write between 200 and 250 words.";
+
+export const sampleEssayTextEnglish =
+  "The classroom fell silent the moment Mei Ling snapped at her best friend, Aisyah, in front of everyone. " +
+  "\"You never think before you speak!\" she shouted, still stinging from a joke Aisyah had made about her " +
+  "failed science project. Aisyah's face turned red with embarassment, and without another word, she gathered " +
+  "her books and walked away.\n\n" +
+  "For the next two weeks, the two girls who use to share every secret barely exchanged a glance. Mei Ling " +
+  "told herself she was right to be angry, yet every time she saw Aisyah eating lunch alone, a heavy feeling " +
+  "settled in her chest. She missed their inside jokes and the way Aisyah always knew exactly what to say " +
+  "whenever she felt overwhelmed.\n\n" +
+  "One rainy afternoon, Mei Ling found a folded note tucked inside her locker. It was from Aisyah, apologising " +
+  "sincerely and admitting that her joke had been thoughtless. She didn't expect it, and overwhelmed with " +
+  "relief, Mei Ling rushed to find her, and the two friends finally spoke honestly about how much the silence " +
+  "had hurt them both.\n\n" +
+  "By the end of that conversation, they had not only made up but had also promised to talk things through " +
+  "instead of storming off whenever they disagreed. Their friendship, tested by a single careless remark, " +
+  "grew stronger because they had finally learned the value of listening before reacting.";
+
+export const sampleResultEnglish: HistoryItem["result"] = {
+  question: {
+    section: "Part 3",
+    question_number: 4,
+    genre: "story",
+    short_title: "The Silence Between Us",
+    task_summary: "Write a story for your school's English magazine.",
+    required_points: ["An argument between two close friends", "How the friendship was repaired"],
+    word_count: 224,
+    required_word_range: "200-250",
+  },
+  scoring: {
+    criteria: {
+      content: {
+        score: 5,
+        max_score: 5,
+        strengths: [
+          "Both required points -- the argument and how the friendship was repaired -- are covered in full, specific detail.",
+        ],
+        areas_for_improvement: [],
+      },
+      communicative_achievement: {
+        score: 4,
+        max_score: 5,
+        strengths: [
+          "A steady narrative voice with dialogue (\"You never think before you speak!\") holds the reader's attention like a real magazine story.",
+        ],
+        areas_for_improvement: [
+          {
+            focus: "Pacing",
+            suggestion:
+              "Pacing the reconciliation over a slightly longer moment would feel more true to life than resolving it in one sentence.",
+          },
+        ],
+      },
+      organisation: {
+        score: 4,
+        max_score: 5,
+        strengths: [
+          "Each paragraph covers one clear stage of the story, linked with devices like \"For the next two weeks\" and \"By the end of that conversation.\"",
+        ],
+        areas_for_improvement: [
+          {
+            focus: "Run-on sentence",
+            suggestion:
+              "The Run-on sentence closing paragraph 3 joins three ideas with \"and\" -- split it into two shorter sentences for clarity.",
+          },
+        ],
+      },
+      language: {
+        score: 4,
+        max_score: 5,
+        strengths: [
+          "Varied vocabulary (\"overwhelmed,\" \"sincerely,\" \"thoughtless\") is used appropriately throughout.",
+        ],
+        areas_for_improvement: [
+          {
+            focus: "Contractions",
+            suggestion: "Avoid Contractions such as \"didn't\" in this formal writing task -- write \"did not\" instead.",
+          },
+        ],
+      },
+    },
+    total_criteria_score: 17,
+    total_criteria_max: 20,
+    scaled_score: 17,
+    final_score: 17,
+    full_marks: 20,
+    performance_band: "Excellent",
+  },
+  spelling_errors: [
+    {
+      mistake: "embarassment",
+      correction: "embarrassment",
+      context: "Aisyah's face turned red with embarassment, and without another word, she gathered her books and walked away.",
+      brief_explanation: "\"Embarrassment\" has a double r and a double s -- a common misspelling drops one of each.",
+    },
+    {
+      mistake: "use to share",
+      correction: "used to share",
+      context: "the two girls who use to share every secret barely exchanged a glance.",
+      brief_explanation: "The past-habit form is \"used to,\" not \"use to\" -- the d is easy to drop in speech but must appear in writing.",
+    },
+  ],
+  structural_errors: [
+    {
+      type: "run_on_sentence",
+      location: "Paragraph 3",
+      context:
+        "She didn't expect it, and overwhelmed with relief, Mei Ling rushed to find her, and the two friends finally spoke honestly about how much the silence had hurt them both.",
+      explanation: "Three separate ideas are joined with \"and,\" making the sentence hard to follow.",
+      suggestion: "Split into two sentences: one for the surprise, one for the reconciliation.",
+    },
+    {
+      type: "informal_register",
+      location: "Paragraph 3",
+      context: "She didn't expect it",
+      explanation: "Contractions like \"didn't\" read as informal for this writing task.",
+      suggestion: "Spell out \"did not\" instead of using the contraction.",
+    },
+  ],
+  vocabulary_suggestions: [
+    {
+      original: "silent",
+      suggestion: "hushed",
+      context: "The classroom fell silent the moment Mei Ling snapped at her best friend, Aisyah, in front of everyone.",
+    },
+    {
+      original: "heavy feeling",
+      suggestion: "a weight",
+      context: "a heavy feeling settled in her chest.",
+    },
+    {
+      original: "found",
+      suggestion: "discovered",
+      context: "One rainy afternoon, Mei Ling found a folded note tucked inside her locker.",
+    },
+    {
+      original: "rushed",
+      suggestion: "hurried",
+      context: "Mei Ling rushed to find her, and the two friends finally spoke honestly about how much the silence had hurt them both.",
+    },
+    {
+      original: "careless remark",
+      suggestion: "thoughtless comment",
+      context: "Their friendship, tested by a single careless remark, grew stronger because they had finally learned the value of listening before reacting.",
+    },
+  ],
+  additional_ideas: [
+    {
+      type: "concrete_example",
+      suggestion: "Describing a specific inside joke the girls used to share, like a nickname only they used.",
+      usage: "Makes their friendship feel more vivid before the argument, raising the stakes of the falling-out.",
+    },
+    {
+      type: "additional_argument",
+      suggestion: "Adding a moment where a mutual friend tries and fails to get them talking again.",
+      usage: "Shows the tension affecting people beyond the two girls, deepening the story's emotional weight.",
+    },
+    {
+      type: "notable_quote",
+      suggestion: "Ending with a line the girls agree on together, like \"Friends who fight and stay are friends who last.\"",
+      usage: "Gives the story a memorable closing line that reinforces its theme.",
+    },
+  ],
+  next_steps: [
+    "Watch for contractions like \"didn't\" -- spell them out in formal writing tasks.",
+    "Read long sentences aloud; if you need a breath partway through, it's probably two sentences.",
+    "Double-check double letters in words like \"embarrassment\" -- they're a common slip.",
+    "Keep leaning into dialogue and sensory detail -- it's already a strength of your writing.",
+  ],
+};
+
+export function buildSampleHistoryItemEnglish(): HistoryItem {
+  return {
+    id: `sample-en-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+    createdAt: new Date().toISOString(),
+    subject: "english",
+    questionText: sampleQuestionTextEnglish,
+    essayText: sampleEssayTextEnglish,
+    result: sampleResultEnglish,
+  };
+}

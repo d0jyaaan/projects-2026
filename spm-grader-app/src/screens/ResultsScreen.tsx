@@ -17,6 +17,7 @@ import PressScale from "../components/PressScale";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { itemSubject, summarize } from "../utils/historyStats";
 import { essayTitle } from "../utils/text";
+import { pastelize } from "../utils/color";
 import { Subject } from "../types";
 import {
   GradingResult,
@@ -349,7 +350,12 @@ export default function ResultsScreen() {
   // below stays subject-agnostic. English data is adapted into these
   // BM-shaped interfaces purely for display -- the two grading pipelines
   // stay independent.
-  const positionalColors = [colors.pinkRing, colors.lavRing, colors.mintRing, colors.butterRing];
+  // Pastelized (blended toward white) rather than the raw Ring colors --
+  // the Pecahan Kriteria/Score Breakdown bars read as too saturated/solid
+  // next to the rest of the pastel palette otherwise.
+  const positionalColors = [colors.pinkRing, colors.lavRing, colors.mintRing, colors.butterRing].map((c) =>
+    pastelize(c, 0.4)
+  );
 
   let strengths: { label: string; points: string[] }[];
   let weaknessGroups: { label: string; items: BolehDitambahBaik[] }[];

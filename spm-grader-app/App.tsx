@@ -26,7 +26,6 @@ import SenaraiScreen from "./src/screens/SenaraiScreen";
 import SettingsScreen from "./src/screens/SettingsScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
 import NotificationsScreen from "./src/screens/NotificationsScreen";
-import SampleEssayScreen from "./src/screens/SampleEssayScreen";
 import { RootStackParamList } from "./src/navigation/types";
 
 // Applies Nunito regular as the app-wide default so every Text/
@@ -86,7 +85,6 @@ export default function App() {
               <Stack.Screen name="Results" component={ResultsScreen} />
               <Stack.Screen name="Senarai" component={SenaraiScreen} />
               <Stack.Screen name="Notifications" component={NotificationsScreen} />
-              <Stack.Screen name="SampleEssay" component={SampleEssayScreen} />
             </Stack.Navigator>
           </NavigationContainer>
         </NotificationProvider>

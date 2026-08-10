@@ -6,7 +6,16 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { addHistoryItem } from "../../services/historyStorage";
-import { sampleQuestionText, sampleEssayText, sampleResult, buildSampleHistoryItem } from "../sampleData";
+import {
+  sampleQuestionText,
+  sampleEssayText,
+  sampleResult,
+  buildSampleHistoryItem,
+  sampleQuestionTextEnglish,
+  sampleEssayTextEnglish,
+  sampleResultEnglish,
+  buildSampleHistoryItemEnglish,
+} from "../sampleData";
 import { withFontFamily, fontFamily } from "../theme/typography";
 
 export default function SettingsScreen() {
@@ -24,6 +33,20 @@ export default function SettingsScreen() {
       questionText: sampleQuestionText,
       essayText: sampleEssayText,
       result: sampleResult,
+    });
+    Alert.alert("Added", "Sample result added to History — no API call made.");
+  };
+
+  const handlePreviewSampleEnglish = () => {
+    navigation.navigate("Results", { item: buildSampleHistoryItemEnglish() });
+  };
+
+  const handleAddSampleToHistoryEnglish = async () => {
+    await addHistoryItem({
+      subject: "english",
+      questionText: sampleQuestionTextEnglish,
+      essayText: sampleEssayTextEnglish,
+      result: sampleResultEnglish,
     });
     Alert.alert("Added", "Sample result added to History — no API call made.");
   };
@@ -70,6 +93,8 @@ export default function SettingsScreen() {
             Preview UI changes using a fixed sample result — no API calls, no cost.
           </Text>
 
+          <Text style={styles.devSubLabel}>Bahasa Melayu</Text>
+
           <TouchableOpacity
             style={styles.devButton}
             onPress={handlePreviewSample}
@@ -86,6 +111,34 @@ export default function SettingsScreen() {
           <TouchableOpacity
             style={styles.devButton}
             onPress={handleAddSampleToHistory}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
+              <Text style={styles.setIconEmoji}>📦</Text>
+            </View>
+            <Text style={styles.devButtonText}>
+              Add sample to History
+            </Text>
+          </TouchableOpacity>
+
+          <Text style={[styles.devSubLabel, { marginTop: 6 }]}>English</Text>
+
+          <TouchableOpacity
+            style={styles.devButton}
+            onPress={handlePreviewSampleEnglish}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.setIcon, { backgroundColor: colors.mintBg }]}>
+              <Text style={styles.setIconEmoji}>👁️</Text>
+            </View>
+            <Text style={styles.devButtonText}>
+              Preview sample result
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.devButton}
+            onPress={handleAddSampleToHistoryEnglish}
             activeOpacity={0.85}
           >
             <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
@@ -181,6 +234,12 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 12.5,
       color: colors.subtleText,
       marginBottom: 2,
+    },
+    devSubLabel: {
+      fontSize: 11,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.faintText,
+      marginTop: 2,
     },
     devButton: {
       flexDirection: "row",

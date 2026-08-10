@@ -5,5 +5,4 @@ export type RootStackParamList = {
   Results: { item: HistoryItem };
   Senarai: undefined;
   Notifications: undefined;
-  SampleEssay: undefined;
 };
