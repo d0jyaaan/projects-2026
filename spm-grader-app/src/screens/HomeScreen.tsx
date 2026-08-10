@@ -721,6 +721,7 @@ export default function HomeScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{homeCopy.calendarTitle}</Text>
           <HistoryCalendar
+            subject={perfSubject}
             itemsByDay={itemsByDay}
             onSelectItem={(item) => navigation.navigate("Results", { item })}
           />

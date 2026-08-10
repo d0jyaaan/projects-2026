@@ -7,13 +7,49 @@ import { HistoryItem } from "../../services/historyStorage";
 import { dateKey, summarize } from "../utils/historyStats";
 import { essayTitle } from "../utils/text";
 import useReducedMotion from "../hooks/useReducedMotion";
+import { Subject } from "../types";
 
 interface HistoryCalendarProps {
+  subject: Subject;
   itemsByDay: Map<string, HistoryItem[]>;
   onSelectItem: (item: HistoryItem) => void;
 }
 
-const WEEKDAY_LABELS = ["A", "I", "S", "R", "K", "J", "S"];
+const LOCALE: Record<Subject, string> = { bm: "ms-MY", english: "en-GB" };
+
+const WEEKDAY_LABELS: Record<Subject, string[]> = {
+  bm: ["A", "I", "S", "R", "K", "J", "S"],
+  english: ["S", "M", "T", "W", "T", "F", "S"],
+};
+
+const COPY: Record<
+  Subject,
+  {
+    prevMonth: string;
+    nextMonth: string;
+    essaysGraded: (n: number) => string;
+    essay: string;
+    average: string;
+    bestBand: string;
+  }
+> = {
+  bm: {
+    prevMonth: "Bulan sebelumnya",
+    nextMonth: "Bulan seterusnya",
+    essaysGraded: (n) => `${n} esei dinilai`,
+    essay: "Esei",
+    average: "Purata",
+    bestBand: "Band terbaik",
+  },
+  english: {
+    prevMonth: "Previous month",
+    nextMonth: "Next month",
+    essaysGraded: (n) => `${n} ${n === 1 ? "essay" : "essays"} graded`,
+    essay: "Essays",
+    average: "Average",
+    bestBand: "Best band",
+  },
+};
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -31,10 +67,11 @@ function bandColor(tier: number, colors: ThemeColors): string {
  * all that's needed is "which days have a graded essay" plus tap-through.
  * Tapping a day with essays expands a panel below the grid showing that
  * day's stats and essay list, instead of a native Alert. */
-export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCalendarProps) {
+export default function HistoryCalendar({ subject, itemsByDay, onSelectItem }: HistoryCalendarProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const reduceMotion = useReducedMotion();
+  const copy = COPY[subject];
   const [monthCursor, setMonthCursor] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -54,7 +91,7 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
   while (cells.length % 7 !== 0) cells.push(null);
 
   const monthLabel = monthCursor
-    .toLocaleDateString("ms-MY", { month: "long", year: "numeric" })
+    .toLocaleDateString(LOCALE[subject], { month: "long", year: "numeric" })
     .replace(/^./, (c) => c.toUpperCase());
 
   const animate = () => {
@@ -94,7 +131,7 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
           hitSlop={10}
           style={styles.navButton}
           accessibilityRole="button"
-          accessibilityLabel="Previous month"
+          accessibilityLabel={copy.prevMonth}
         >
           <Feather name="chevron-left" size={18} color={colors.text} />
         </TouchableOpacity>
@@ -104,14 +141,14 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
           hitSlop={10}
           style={styles.navButton}
           accessibilityRole="button"
-          accessibilityLabel="Next month"
+          accessibilityLabel={copy.nextMonth}
         >
           <Feather name="chevron-right" size={18} color={colors.text} />
         </TouchableOpacity>
       </View>
 
       <View style={styles.weekdayRow}>
-        {WEEKDAY_LABELS.map((label, i) => (
+        {WEEKDAY_LABELS[subject].map((label, i) => (
           <View key={i} style={styles.cell}>
             <Text style={styles.weekdayLabel}>{label}</Text>
           </View>
@@ -135,7 +172,7 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
                 accessibilityRole={items ? "button" : undefined}
                 accessibilityLabel={
                   items
-                    ? `${date.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}, ${items.length} ${items.length === 1 ? "essay" : "essays"} graded`
+                    ? `${date.toLocaleDateString(LOCALE[subject], { day: "numeric", month: "long" })}, ${copy.essaysGraded(items.length)}`
                     : undefined
                 }
               >
@@ -173,22 +210,22 @@ export default function HistoryCalendar({ itemsByDay, onSelectItem }: HistoryCal
       {selectedDate && selectedItems.length > 0 && (
         <View style={[styles.dayPanel, { borderColor: colors.border }]}>
           <Text style={styles.dayPanelHead}>
-            {selectedDate.toLocaleDateString("ms-MY", { day: "numeric", month: "long" })}
+            {selectedDate.toLocaleDateString(LOCALE[subject], { day: "numeric", month: "long" })}
           </Text>
           <View style={styles.dayStatsRow}>
             <View style={styles.dayStat}>
               <Text style={styles.dayStatValue}>{selectedItems.length}</Text>
-              <Text style={styles.dayStatLabel}>Esei</Text>
+              <Text style={styles.dayStatLabel}>{copy.essay}</Text>
             </View>
             <View style={styles.dayStat}>
               <Text style={styles.dayStatValue}>{averagePercent}%</Text>
-              <Text style={styles.dayStatLabel}>Purata</Text>
+              <Text style={styles.dayStatLabel}>{copy.average}</Text>
             </View>
             <View style={styles.dayStat}>
               <Text style={[styles.dayStatValue, { fontSize: 14, color: bestSummary ? bandColor(bestSummary.tier, colors) : colors.text }]}>
                 {bestSummary?.band}
               </Text>
-              <Text style={styles.dayStatLabel}>Band terbaik</Text>
+              <Text style={styles.dayStatLabel}>{copy.bestBand}</Text>
             </View>
           </View>
 
