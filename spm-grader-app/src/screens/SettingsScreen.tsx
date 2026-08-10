@@ -1,11 +1,13 @@
 import React, { useMemo } from "react";
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Alert } from "react-native";
+import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View, Alert, Share } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { Feather } from "@expo/vector-icons";
+import Constants from "expo-constants";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
-import { addHistoryItem } from "../../services/historyStorage";
+import { addHistoryItem, clearHistory, loadHistory } from "../../services/historyStorage";
 import {
   sampleQuestionText,
   sampleEssayText,
@@ -17,6 +19,8 @@ import {
   buildSampleHistoryItemEnglish,
 } from "../sampleData";
 import { withFontFamily, fontFamily } from "../theme/typography";
+
+const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
 export default function SettingsScreen() {
   const { colors, isDark, toggleDarkMode } = useTheme();
@@ -51,6 +55,43 @@ export default function SettingsScreen() {
     Alert.alert("Added", "Sample result added to History — no API call made.");
   };
 
+  const handleExportHistory = async () => {
+    const history = await loadHistory();
+    if (history.length === 0) {
+      Alert.alert("Nothing to export", "You haven't graded any essays yet.");
+      return;
+    }
+    try {
+      await Share.share({
+        title: "SPM Essay Grader History",
+        message: JSON.stringify(history, null, 2),
+      });
+    } catch (error) {
+      Alert.alert("Export failed", error instanceof Error ? error.message : "Something went wrong.");
+    }
+  };
+
+  const handleClearHistory = () => {
+    Alert.alert("Clear all history?", "This deletes every graded essay. This can't be undone.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Clear",
+        style: "destructive",
+        onPress: async () => {
+          await clearHistory();
+          Alert.alert("Cleared", "Your history has been cleared.");
+        },
+      },
+    ]);
+  };
+
+  const handleAbout = () => {
+    Alert.alert(
+      "SPM Essay Grader",
+      `Version ${APP_VERSION}\n\nAI-assisted essay grading for SPM Bahasa Melayu and English.`
+    );
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
@@ -61,7 +102,7 @@ export default function SettingsScreen() {
 
         <View style={styles.row}>
           <View style={[styles.setIcon, { backgroundColor: colors.lavBg }]}>
-            <Text style={styles.setIconEmoji}>🌙</Text>
+            <Feather name="moon" size={15} color={colors.lavDeep} />
           </View>
           <View style={styles.rowTextGroup}>
             <Text style={styles.rowLabel}>Dark mode</Text>
@@ -87,6 +128,40 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
+        <Text style={styles.sectionLabel}>Data</Text>
+
+        <TouchableOpacity style={styles.row} onPress={handleExportHistory} activeOpacity={0.85}>
+          <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
+            <Feather name="download" size={15} color={colors.skyDeep} />
+          </View>
+          <View style={styles.rowTextGroup}>
+            <Text style={styles.rowLabel}>Export History</Text>
+            <Text style={styles.rowSubtext}>Share your graded essays as a file.</Text>
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.row} onPress={handleClearHistory} activeOpacity={0.85}>
+          <View style={[styles.setIcon, { backgroundColor: colors.dangerBg }]}>
+            <Feather name="trash-2" size={15} color={colors.dangerDeep} />
+          </View>
+          <View style={styles.rowTextGroup}>
+            <Text style={[styles.rowLabel, { color: colors.dangerDeep }]}>Clear History</Text>
+            <Text style={styles.rowSubtext}>Deletes every graded essay. Can't be undone.</Text>
+          </View>
+        </TouchableOpacity>
+
+        <Text style={styles.sectionLabel}>About</Text>
+
+        <TouchableOpacity style={styles.row} onPress={handleAbout} activeOpacity={0.85}>
+          <View style={[styles.setIcon, { backgroundColor: colors.panel }]}>
+            <Feather name="info" size={15} color={colors.subtleText} />
+          </View>
+          <View style={styles.rowTextGroup}>
+            <Text style={styles.rowLabel}>SPM Essay Grader</Text>
+          </View>
+          <Text style={styles.versionText}>v{APP_VERSION}</Text>
+        </TouchableOpacity>
+
         <View style={styles.devSection}>
           <Text style={styles.devLabel}>Developer</Text>
           <Text style={styles.devSubtext}>
@@ -101,7 +176,7 @@ export default function SettingsScreen() {
             activeOpacity={0.85}
           >
             <View style={[styles.setIcon, { backgroundColor: colors.mintBg }]}>
-              <Text style={styles.setIconEmoji}>👁️</Text>
+              <Feather name="eye" size={15} color={colors.mintDeep} />
             </View>
             <Text style={styles.devButtonText}>
               Preview sample result
@@ -114,7 +189,7 @@ export default function SettingsScreen() {
             activeOpacity={0.85}
           >
             <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
-              <Text style={styles.setIconEmoji}>📦</Text>
+              <Feather name="package" size={15} color={colors.skyDeep} />
             </View>
             <Text style={styles.devButtonText}>
               Add sample to History
@@ -129,7 +204,7 @@ export default function SettingsScreen() {
             activeOpacity={0.85}
           >
             <View style={[styles.setIcon, { backgroundColor: colors.mintBg }]}>
-              <Text style={styles.setIconEmoji}>👁️</Text>
+              <Feather name="eye" size={15} color={colors.mintDeep} />
             </View>
             <Text style={styles.devButtonText}>
               Preview sample result
@@ -142,7 +217,7 @@ export default function SettingsScreen() {
             activeOpacity={0.85}
           >
             <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
-              <Text style={styles.setIconEmoji}>📦</Text>
+              <Feather name="package" size={15} color={colors.skyDeep} />
             </View>
             <Text style={styles.devButtonText}>
               Add sample to History
@@ -192,6 +267,7 @@ const createStyles = (colors: ThemeColors) =>
       padding: 14,
       borderWidth: 1,
       borderColor: colors.border,
+      marginBottom: 10,
     },
     setIcon: {
       width: 34,
@@ -200,9 +276,6 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
       flexShrink: 0,
-    },
-    setIconEmoji: {
-      fontSize: 15,
     },
     rowTextGroup: {
       flex: 1,
@@ -218,8 +291,22 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.subtleText,
       marginTop: 2,
     },
+    versionText: {
+      fontSize: 12,
+      fontWeight: "700",
+      color: colors.faintText,
+    },
+    sectionLabel: {
+      fontSize: 12,
+      fontWeight: "700",
+      letterSpacing: 0.6,
+      textTransform: "uppercase",
+      color: colors.subtleText,
+      marginTop: 10,
+      marginBottom: 8,
+    },
     devSection: {
-      marginTop: 24,
+      marginTop: 14,
       gap: 10,
     },
     devLabel: {

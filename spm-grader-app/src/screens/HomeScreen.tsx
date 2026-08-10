@@ -45,6 +45,14 @@ const CRITERIA_ORDER: CriteriaKey[] = ["keseluruhan", "criterion1", "criterion2"
 // every screen focus.
 const LAST_SEEN_STREAK_KEY = "spm-grader:lastSeenStreak";
 
+// User-set essay goal, overriding nextMilestone()'s automatic "next
+// multiple of 5" while it's still ahead of the essay count -- once the
+// count catches up to (or passes) it, nextMilestone() takes back over,
+// same as if no custom goal had ever been set.
+const CUSTOM_GOAL_KEY = "spm-grader:customGoal";
+const GOAL_STEP = 5;
+const GOAL_MIN = 5;
+
 const SUBJECT_LABELS: Record<Subject, string> = { bm: "Bahasa Melayu", english: "English" };
 // English first, matching the app-wide English-first ordering.
 const SUBJECT_ORDER: Subject[] = ["english", "bm"];
@@ -76,6 +84,13 @@ const HOME_COPY: Record<
     celebTitle: string;
     celebBody: (streak: number) => string;
     celebContinue: string;
+    goalEditLabel: string;
+    goalModalTitle: string;
+    goalModalSub: string;
+    goalUnit: string;
+    goalReset: string;
+    goalCancel: string;
+    goalSave: string;
   }
 > = {
   bm: {
@@ -92,6 +107,13 @@ const HOME_COPY: Record<
     celebTitle: "Berturut-turut!",
     celebBody: (streak) => `Anda telah menilai esei ${streak} hari berturut-turut. Teruskan!`,
     celebContinue: "Teruskan",
+    goalEditLabel: "Tetapkan sasaran esei",
+    goalModalTitle: "Tetapkan sasaran esei anda",
+    goalModalSub: "Pilih sasaran bilangan esei. Selepas dicapai, sasaran akan meningkat automatik dalam kelipan 5, seperti biasa.",
+    goalUnit: "esei · kelipan 5",
+    goalReset: "Tetapkan semula automatik",
+    goalCancel: "Batal",
+    goalSave: "Simpan",
   },
   english: {
     greetSub: "Welcome back",
@@ -107,6 +129,13 @@ const HOME_COPY: Record<
     celebTitle: "Day Streak!",
     celebBody: (streak) => `You've graded an essay ${streak} days in a row. Keep it up!`,
     celebContinue: "Continue",
+    goalEditLabel: "Set your essay goal",
+    goalModalTitle: "Set your essay goal",
+    goalModalSub: "Pick a target essay count. Once you pass it, the goal keeps rising in steps of 5, just like today.",
+    goalUnit: "essays · steps of 5",
+    goalReset: "Reset to automatic",
+    goalCancel: "Cancel",
+    goalSave: "Save",
   },
 };
 
@@ -207,6 +236,17 @@ export default function HomeScreen() {
   // app-wide totals (see HOME_COPY comment above).
   const [perfSubject, setPerfSubject] = useState<Subject>("english");
 
+  const [customGoal, setCustomGoal] = useState<number | null>(null);
+  const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [goalDraft, setGoalDraft] = useState(GOAL_MIN);
+
+  useEffect(() => {
+    AsyncStorage.getItem(CUSTOM_GOAL_KEY).then((raw) => {
+      const parsed = raw ? parseInt(raw, 10) : NaN;
+      if (!isNaN(parsed) && parsed > 0) setCustomGoal(parsed);
+    });
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       loadHistory().then(setItems);
@@ -267,7 +307,7 @@ export default function HomeScreen() {
     return new Date(earliest.createdAt).toLocaleDateString(LOCALE[perfSubject], { month: "long", year: "numeric" });
   }, [items, perfSubject]);
 
-  const milestone = nextMilestone(items.length);
+  const milestone = customGoal && customGoal > items.length ? customGoal : nextMilestone(items.length);
   const ringProgress = items.length / milestone;
   const streak = useMemo(() => computeStreak(items), [items]);
 
@@ -321,6 +361,23 @@ export default function HomeScreen() {
       cancelled = true;
     };
   }, [streak, items.length]);
+
+  const openGoalModal = () => {
+    setGoalDraft(Math.max(milestone, GOAL_MIN));
+    setGoalModalVisible(true);
+  };
+
+  const handleGoalSave = async () => {
+    setCustomGoal(goalDraft);
+    await AsyncStorage.setItem(CUSTOM_GOAL_KEY, String(goalDraft));
+    setGoalModalVisible(false);
+  };
+
+  const handleGoalReset = async () => {
+    setCustomGoal(null);
+    await AsyncStorage.removeItem(CUSTOM_GOAL_KEY);
+    setGoalModalVisible(false);
+  };
 
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const homeCopy = HOME_COPY[perfSubject];
@@ -376,54 +433,69 @@ export default function HomeScreen() {
         <Text style={styles.subtitle}>{SUBTITLE[perfSubject](items.length, overallSince)}</Text>
 
         <View style={styles.heroWrap}>
-          <TouchableOpacity
-            activeOpacity={0.92}
-            onPress={() => setCelebVisible(true)}
-            accessibilityRole="button"
-            accessibilityLabel={`${homeCopy.streakChip(streak)}. ${homeCopy.streakHint}`}
-          >
-            <LinearGradient colors={[colors.heroA, colors.heroB]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-              <Ionicons name="flame" size={110} color={colors.heroText} style={styles.heroDecoration} />
-              <View style={styles.heroCopy}>
-                <Text style={styles.heroLabel}>{homeCopy.heroLabel}</Text>
-                <Text style={styles.heroTitle}>{homeCopy.heroTitle(displayCount, milestone)}</Text>
-                <View style={styles.streakChip}>
-                  <Text style={styles.streakChipText}>{homeCopy.streakChip(streak)}</Text>
-                </View>
-                <Text style={styles.streakHint}>{homeCopy.streakHint}</Text>
+          {/* Plain (non-touchable) gradient container -- the streak tap
+              and goal-edit tap are two separate sibling TouchableOpacitys
+              below, not nested inside each other or inside this, since a
+              Touchable nested inside another Touchable has its press
+              silently swallowed by the outer one (see Senarai's delete
+              button fix). */}
+          <LinearGradient colors={[colors.heroA, colors.heroB]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <Ionicons name="flame" size={110} color={colors.heroText} style={styles.heroDecoration} />
+            <TouchableOpacity
+              style={styles.heroCopy}
+              activeOpacity={0.8}
+              onPress={() => setCelebVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`${homeCopy.streakChip(streak)}. ${homeCopy.streakHint}`}
+            >
+              <Text style={styles.heroLabel}>{homeCopy.heroLabel}</Text>
+              <Text style={styles.heroTitle}>{homeCopy.heroTitle(displayCount, milestone)}</Text>
+              <View style={styles.streakChip}>
+                <Text style={styles.streakChipText}>{homeCopy.streakChip(streak)}</Text>
               </View>
+              <Text style={styles.streakHint}>{homeCopy.streakHint}</Text>
+            </TouchableOpacity>
 
-              <View style={styles.ringWrap}>
-                <Svg width={RING_SIZE} height={RING_SIZE}>
-                  <Circle
-                    cx={RING_SIZE / 2}
-                    cy={RING_SIZE / 2}
-                    r={RING_RADIUS}
-                    stroke={isDark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.5)"}
-                    strokeWidth={RING_STROKE}
-                    fill="none"
-                  />
-                  <AnimatedCircle
-                    cx={RING_SIZE / 2}
-                    cy={RING_SIZE / 2}
-                    r={RING_RADIUS}
-                    stroke={colors.heroRing}
-                    strokeWidth={RING_STROKE}
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeDasharray={RING_CIRCUMFERENCE}
-                    strokeDashoffset={ringAnim}
-                    rotation={-90}
-                    origin={`${RING_SIZE / 2}, ${RING_SIZE / 2}`}
-                  />
-                </Svg>
-                <View style={styles.ringCenter}>
-                  <Text style={styles.ringNum}>{ringPercent}%</Text>
-                  <Text style={styles.ringSub}>{homeCopy.ringDone}</Text>
-                </View>
+            <View style={styles.ringWrap}>
+              <Svg width={RING_SIZE} height={RING_SIZE}>
+                <Circle
+                  cx={RING_SIZE / 2}
+                  cy={RING_SIZE / 2}
+                  r={RING_RADIUS}
+                  stroke={isDark ? "rgba(0,0,0,0.22)" : "rgba(255,255,255,0.5)"}
+                  strokeWidth={RING_STROKE}
+                  fill="none"
+                />
+                <AnimatedCircle
+                  cx={RING_SIZE / 2}
+                  cy={RING_SIZE / 2}
+                  r={RING_RADIUS}
+                  stroke={colors.heroRing}
+                  strokeWidth={RING_STROKE}
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeDasharray={RING_CIRCUMFERENCE}
+                  strokeDashoffset={ringAnim}
+                  rotation={-90}
+                  origin={`${RING_SIZE / 2}, ${RING_SIZE / 2}`}
+                />
+              </Svg>
+              <View style={styles.ringCenter}>
+                <Text style={styles.ringNum}>{ringPercent}%</Text>
+                <Text style={styles.ringSub}>{homeCopy.ringDone}</Text>
               </View>
-            </LinearGradient>
-          </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.goalEditButton, { borderColor: colors.heroRing }]}
+                activeOpacity={0.8}
+                onPress={openGoalModal}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={homeCopy.goalEditLabel}
+              >
+                <Feather name="target" size={13} color={colors.heroRing} />
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
 
           {celebVisible && (
             <StreakCelebrationOverlay
@@ -431,6 +503,19 @@ export default function HomeScreen() {
               copy={homeCopy}
               reduceMotion={reduceMotion}
               onClose={() => setCelebVisible(false)}
+            />
+          )}
+
+          {goalModalVisible && (
+            <GoalModal
+              copy={homeCopy}
+              draft={goalDraft}
+              hasCustomGoal={customGoal !== null}
+              onDecrease={() => setGoalDraft((v) => Math.max(GOAL_MIN, v - GOAL_STEP))}
+              onIncrease={() => setGoalDraft((v) => v + GOAL_STEP)}
+              onReset={handleGoalReset}
+              onCancel={() => setGoalModalVisible(false)}
+              onSave={handleGoalSave}
             />
           )}
         </View>
@@ -763,6 +848,188 @@ function StreakCelebrationOverlay({
   );
 }
 
+/** Lets the user pick a custom essay-count goal in steps of GOAL_STEP,
+ * overriding nextMilestone()'s automatic "next multiple of 5" until the
+ * essay count catches up to it (see the milestone calc in HomeScreen). */
+function GoalModal({
+  copy,
+  draft,
+  hasCustomGoal,
+  onDecrease,
+  onIncrease,
+  onReset,
+  onCancel,
+  onSave,
+}: {
+  copy: (typeof HOME_COPY)[Subject];
+  draft: number;
+  hasCustomGoal: boolean;
+  onDecrease: () => void;
+  onIncrease: () => void;
+  onReset: () => void;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createGoalModalStyles(colors), [colors]);
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={styles.overlay}>
+        <View style={styles.card}>
+          <View style={[styles.icon, { backgroundColor: colors.mintBg }]}>
+            <Feather name="target" size={20} color={colors.mintDeep} />
+          </View>
+          <Text style={styles.title}>{copy.goalModalTitle}</Text>
+          <Text style={styles.sub}>{copy.goalModalSub}</Text>
+
+          <View style={styles.stepperRow}>
+            <TouchableOpacity
+              style={[styles.stepperBtn, { backgroundColor: colors.panel }]}
+              onPress={onDecrease}
+              activeOpacity={0.8}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`-${GOAL_STEP}`}
+              disabled={draft <= GOAL_MIN}
+            >
+              <Feather name="minus" size={16} color={draft <= GOAL_MIN ? colors.faintText : colors.text} />
+            </TouchableOpacity>
+            <Text style={styles.stepperVal}>{draft}</Text>
+            <TouchableOpacity
+              style={[styles.stepperBtn, { backgroundColor: colors.panel }]}
+              onPress={onIncrease}
+              activeOpacity={0.8}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`+${GOAL_STEP}`}
+            >
+              <Feather name="plus" size={16} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.stepperCap}>{copy.goalUnit}</Text>
+
+          {hasCustomGoal && (
+            <TouchableOpacity onPress={onReset} accessibilityRole="button">
+              <Text style={[styles.resetLink, { color: colors.heroRing }]}>{copy.goalReset}</Text>
+            </TouchableOpacity>
+          )}
+
+          <View style={styles.btnRow}>
+            <TouchableOpacity
+              style={[styles.btn, { backgroundColor: colors.panel }]}
+              onPress={onCancel}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.btnText, { color: colors.text }]}>{copy.goalCancel}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.btn, { backgroundColor: colors.heroRing }]}
+              onPress={onSave}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.btnText, { color: "#fff" }]}>{copy.goalSave}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const createGoalModalStyles = (colors: ThemeColors) =>
+  StyleSheet.create(withFontFamily({
+    overlay: {
+      flex: 1,
+      backgroundColor: "rgba(20, 26, 18, 0.55)",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 40,
+      paddingHorizontal: 20,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 24,
+      paddingVertical: 22,
+      paddingHorizontal: 20,
+      width: "100%",
+      maxWidth: 280,
+    },
+    icon: {
+      width: 40,
+      height: 40,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      alignSelf: "center",
+      marginBottom: 10,
+    },
+    title: {
+      fontSize: 15,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.text,
+      textAlign: "center",
+      marginBottom: 4,
+    },
+    sub: {
+      fontSize: 11,
+      color: colors.subtleText,
+      textAlign: "center",
+      lineHeight: 16,
+      marginBottom: 16,
+    },
+    stepperRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 18,
+      marginBottom: 4,
+    },
+    stepperBtn: {
+      width: 38,
+      height: 38,
+      borderRadius: 13,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stepperVal: {
+      fontSize: 26,
+      fontFamily: fontFamily.quicksand.bold,
+      color: colors.text,
+      minWidth: 64,
+      textAlign: "center",
+    },
+    stepperCap: {
+      fontSize: 10,
+      fontWeight: "700",
+      color: colors.faintText,
+      textAlign: "center",
+      marginBottom: 16,
+    },
+    resetLink: {
+      fontSize: 11,
+      fontWeight: "700",
+      textAlign: "center",
+      marginBottom: 14,
+    },
+    btnRow: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    btn: {
+      flex: 1,
+      paddingVertical: 11,
+      borderRadius: 14,
+      alignItems: "center",
+    },
+    btnText: {
+      fontSize: 12.5,
+      fontFamily: fontFamily.quicksand.bold,
+    },
+  }));
+
 const createOverlayStyles = (colors: ThemeColors) =>
   StyleSheet.create(withFontFamily({
     overlay: {
@@ -998,6 +1265,23 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       fontWeight: "700",
       color: colors.heroText,
       opacity: 0.7,
+    },
+    goalEditButton: {
+      position: "absolute",
+      top: -8,
+      right: -8,
+      width: 24,
+      height: 24,
+      borderRadius: 9,
+      backgroundColor: colors.surface,
+      borderWidth: 1.5,
+      alignItems: "center",
+      justifyContent: "center",
+      shadowColor: "#000",
+      shadowOpacity: 0.18,
+      shadowRadius: 5,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 3,
     },
     statGrid: {
       flexDirection: "row",

@@ -48,3 +48,7 @@ export async function deleteHistoryItem(id: string): Promise<void> {
     JSON.stringify(history.filter((item) => item.id !== id))
   );
 }
+
+export async function clearHistory(): Promise<void> {
+  await AsyncStorage.removeItem(STORAGE_KEY);
+}
