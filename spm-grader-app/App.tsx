@@ -17,6 +17,7 @@ import {
   Nunito_800ExtraBold,
 } from "@expo-google-fonts/nunito";
 import { ThemeProvider } from "./src/context/ThemeContext";
+import { AppAlertProvider } from "./src/context/AppAlertContext";
 import { NotificationProvider } from "./src/context/NotificationContext";
 import { fontFamily } from "./src/theme/typography";
 import BubbleTabBar from "./src/components/BubbleTabBar";
@@ -78,16 +79,18 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <NotificationProvider>
-          <NavigationContainer>
-            <Stack.Navigator screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="MainTabs" component={MainTabs} />
-              <Stack.Screen name="Results" component={ResultsScreen} />
-              <Stack.Screen name="Senarai" component={SenaraiScreen} />
-              <Stack.Screen name="Notifications" component={NotificationsScreen} />
-            </Stack.Navigator>
-          </NavigationContainer>
-        </NotificationProvider>
+        <AppAlertProvider>
+          <NotificationProvider>
+            <NavigationContainer>
+              <Stack.Navigator screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="MainTabs" component={MainTabs} />
+                <Stack.Screen name="Results" component={ResultsScreen} />
+                <Stack.Screen name="Senarai" component={SenaraiScreen} />
+                <Stack.Screen name="Notifications" component={NotificationsScreen} />
+              </Stack.Navigator>
+            </NavigationContainer>
+          </NotificationProvider>
+        </AppAlertProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

@@ -1,11 +1,12 @@
 import React, { useMemo } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View, Alert, Share } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View, Share } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { useAppAlert } from "../context/AppAlertContext";
 import { RootStackParamList } from "../navigation/types";
 import { addHistoryItem, clearHistory, loadHistory } from "../../services/historyStorage";
 import {
@@ -24,6 +25,7 @@ const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
 export default function SettingsScreen() {
   const { colors, isDark, toggleDarkMode } = useTheme();
+  const { showAlert } = useAppAlert();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -38,7 +40,7 @@ export default function SettingsScreen() {
       essayText: sampleEssayText,
       result: sampleResult,
     });
-    Alert.alert("Added", "Sample result added to History — no API call made.");
+    showAlert("Added", "Sample result added to History — no API call made.", undefined, "success");
   };
 
   const handlePreviewSampleEnglish = () => {
@@ -52,13 +54,13 @@ export default function SettingsScreen() {
       essayText: sampleEssayTextEnglish,
       result: sampleResultEnglish,
     });
-    Alert.alert("Added", "Sample result added to History — no API call made.");
+    showAlert("Added", "Sample result added to History — no API call made.", undefined, "success");
   };
 
   const handleExportHistory = async () => {
     const history = await loadHistory();
     if (history.length === 0) {
-      Alert.alert("Nothing to export", "You haven't graded any essays yet.");
+      showAlert("Nothing to export", "You haven't graded any essays yet.");
       return;
     }
     try {
@@ -67,26 +69,26 @@ export default function SettingsScreen() {
         message: JSON.stringify(history, null, 2),
       });
     } catch (error) {
-      Alert.alert("Export failed", error instanceof Error ? error.message : "Something went wrong.");
+      showAlert("Export failed", error instanceof Error ? error.message : "Something went wrong.", undefined, "error");
     }
   };
 
   const handleClearHistory = () => {
-    Alert.alert("Clear all history?", "This deletes every graded essay. This can't be undone.", [
+    showAlert("Clear all history?", "This deletes every graded essay. This can't be undone.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Clear",
         style: "destructive",
         onPress: async () => {
           await clearHistory();
-          Alert.alert("Cleared", "Your history has been cleared.");
+          showAlert("Cleared", "Your history has been cleared.", undefined, "success");
         },
       },
     ]);
   };
 
   const handleAbout = () => {
-    Alert.alert(
+    showAlert(
       "SPM Essay Grader",
       `Version ${APP_VERSION}\n\nAI-assisted essay grading for SPM Bahasa Melayu and English.`
     );

@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Alert, Animated } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet, Text, View, TouchableOpacity, Animated } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 type FeatherIconName = keyof typeof Feather.glyphMap;
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { useAppAlert } from "../context/AppAlertContext";
 import { fontFamily, withFontFamily } from "../theme/typography";
 import { RootStackParamList } from "../navigation/types";
 import KesalahanItem from "../components/KesalahanItem";
@@ -314,6 +315,7 @@ const pointRowStyles = StyleSheet.create(withFontFamily({
 
 export default function ResultsScreen() {
   const { colors, isDark } = useTheme();
+  const { showAlert } = useAppAlert();
   const navigation = useNavigation();
   const route = useRoute<ResultsRouteProp>();
   const { result, questionText, essayText } = route.params.item;
@@ -738,7 +740,7 @@ export default function ResultsScreen() {
                       style={styles.vocabPill}
                       activeOpacity={0.8}
                       onPress={() =>
-                        Alert.alert(`"${v.asal}" → "${v.cadangan}"`, v.konteks)
+                        showAlert(`"${v.asal}" → "${v.cadangan}"`, v.konteks)
                       }
                     >
                       <Text style={[styles.vocabOld, { color: colors.subtleText }]}>{v.asal}</Text>
@@ -757,7 +759,7 @@ export default function ResultsScreen() {
                   <PressScale
                     key={i}
                     style={[styles.pointCard, { backgroundColor: colors.butterBg }]}
-                    onPress={() => Alert.alert(p.cadangan, p.penerangan)}
+                    onPress={() => showAlert(p.cadangan, p.penerangan)}
                   >
                     <Text style={[styles.pointText, { color: colors.butterDeep }]}>{p.cadangan}</Text>
                   </PressScale>

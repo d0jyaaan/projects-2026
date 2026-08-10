@@ -6,13 +6,13 @@ import {
   View,
   FlatList,
   TouchableOpacity,
-  Alert,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { useAppAlert } from "../context/AppAlertContext";
 import { RootStackParamList } from "../navigation/types";
 import { HistoryItem, loadHistory, deleteHistoryItem } from "../../services/historyStorage";
 import { withFontFamily, fontFamily } from "../theme/typography";
@@ -48,6 +48,7 @@ function subjectTagColors(subject: Subject, colors: ThemeColors): { bg: string; 
  * esei" link -- the chart/pie/calendar breakdown lives on Home instead. */
 export default function SenaraiScreen() {
   const { colors, isDark } = useTheme();
+  const { showAlert } = useAppAlert();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -66,7 +67,7 @@ export default function SenaraiScreen() {
   );
 
   const handleDelete = (id: string) => {
-    Alert.alert("Delete this essay?", "This can't be undone.", [
+    showAlert("Delete this essay?", "This can't be undone.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",

@@ -7,13 +7,13 @@ import {
   Image,
   ScrollView,
   StyleSheet,
-  Alert,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { InputMode, SubmissionContent, Subject } from "../types";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { useAppAlert } from "../context/AppAlertContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 
 interface InputSectionProps {
@@ -76,6 +76,7 @@ export default function InputSection({
   decoration,
 }: InputSectionProps) {
   const { colors } = useTheme();
+  const { showAlert } = useAppAlert();
   const copy = INPUT_COPY[language];
 
   const setMode = (mode: InputMode) => {
@@ -96,7 +97,7 @@ export default function InputSection({
   const handleTakePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(copy.cameraPermTitle, copy.cameraPermBody);
+      showAlert(copy.cameraPermTitle, copy.cameraPermBody);
       return;
     }
 
@@ -114,7 +115,7 @@ export default function InputSection({
   const handlePickFromGallery = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(copy.galleryPermTitle, copy.galleryPermBody);
+      showAlert(copy.galleryPermTitle, copy.galleryPermBody);
       return;
     }
 

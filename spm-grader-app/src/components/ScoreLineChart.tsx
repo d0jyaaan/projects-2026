@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, LayoutChangeEvent, Alert } from "react-native";
+import { View, Text, StyleSheet, LayoutChangeEvent } from "react-native";
 import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from "react-native-svg";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { useAppAlert } from "../context/AppAlertContext";
 import { withFontFamily } from "../theme/typography";
 import { ChartPoint, summarize } from "../utils/historyStats";
 import { Subject } from "../types";
@@ -52,6 +53,7 @@ function smoothPath(pts: [number, number][]): string {
  * grid, no y-axis numbers. */
 export default function ScoreLineChart({ points, subject = "bm", lineColor }: ScoreLineChartProps) {
   const { colors } = useTheme();
+  const { showAlert } = useAppAlert();
   const styles = useMemo(() => createStyles(colors), [colors]);
   // Seeded with a reasonable phone-width guess (not 0) so the chart still
   // draws even in environments where `onLayout` never fires on this
@@ -88,7 +90,7 @@ export default function ScoreLineChart({ points, subject = "bm", lineColor }: Sc
       : "";
 
   const handlePointPress = (p: ChartPoint) => {
-    Alert.alert(
+    showAlert(
       p.date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }),
       `${Math.round(p.percent)}% — ${summarize(p.item).band}`
     );
