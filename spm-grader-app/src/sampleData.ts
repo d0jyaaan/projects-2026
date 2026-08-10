@@ -475,11 +475,13 @@ export const sampleResultEnglish: HistoryItem["result"] = {
       context: "For the next two weeks, the two girls who use to share every secret barely exchanged a glance.",
       idiom: "gave each other the cold shoulder",
       meaning: "A fixed expression for deliberately ignoring someone -- captures the girls' silent standoff well.",
+      usage_example: "For the next two weeks, the two girls gave each other the cold shoulder.",
     },
     {
       context: "Mei Ling rushed to find her, and the two friends finally spoke honestly about how much the silence had hurt them both.",
       idiom: "cleared the air",
       meaning: "Means resolving a misunderstanding through honest conversation -- fits this reconciliation moment.",
+      usage_example: "Mei Ling rushed to find her, and the two friends finally cleared the air.",
     },
   ],
   additional_ideas: [

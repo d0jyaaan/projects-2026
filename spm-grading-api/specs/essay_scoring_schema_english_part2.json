@@ -145,11 +145,12 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["context", "idiom", "meaning"],
+        "required": ["context", "idiom", "meaning", "usage_example"],
         "properties": {
           "context": { "type": "string", "description": "Exact quote from the essay where this idiom/expression would fit." },
           "idiom": { "type": "string", "description": "The suggested English idiom or fixed expression." },
-          "meaning": { "type": "string", "description": "One short sentence on what it means and why it fits here." }
+          "meaning": { "type": "string", "description": "One short sentence on what it means and why it fits here." },
+          "usage_example": { "type": "string", "description": "One full sentence demonstrating the idiom actually used in context -- ideally a rewrite of `context` with the idiom worked in naturally, so the student sees exactly how to use it, not just what it means." }
         }
       }
     },

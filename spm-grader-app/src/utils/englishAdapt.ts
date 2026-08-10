@@ -46,11 +46,15 @@ export function adaptVocabulary(result: GradingResultEnglish): KosaKataCadangan[
   }));
 }
 
+// PeribahasaCadangan only has room for one body string (`penerangan`) --
+// the meaning and a worked usage example are folded into it together
+// rather than adding an English-only field to the shared BM/English
+// display shape.
 export function adaptIdioms(result: GradingResultEnglish): PeribahasaCadangan[] {
   return result.idiom_suggestions.map((i) => ({
     konteks: i.context,
     cadangan: i.idiom,
-    penerangan: i.meaning,
+    penerangan: `${i.meaning}\n\nExample: "${i.usage_example}"`,
   }));
 }
 

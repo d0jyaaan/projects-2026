@@ -428,6 +428,7 @@ class IdiomSuggestion(BaseModel):
     context: str
     idiom: str
     meaning: str
+    usage_example: str
 
 
 class AdditionalIdea(BaseModel):

@@ -181,6 +181,7 @@ export interface IdiomSuggestion {
   context: string;
   idiom: string;
   meaning: string;
+  usage_example: string;
 }
 
 export interface AdditionalIdeaEnglish {

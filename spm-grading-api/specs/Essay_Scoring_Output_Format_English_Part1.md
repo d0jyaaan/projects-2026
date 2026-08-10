@@ -213,7 +213,8 @@ Example shape (field values below are illustrative English text):
     {
       "context": "It was a good deal that I could not let go of.",
       "idiom": "too good to pass up",
-      "meaning": "Means an opportunity is so good it would be a mistake not to take it -- fits naturally here."
+      "meaning": "Means an opportunity is so good it would be a mistake not to take it -- fits naturally here.",
+      "usage_example": "It was a deal too good to pass up, so I bought it on the spot."
     }
   ],
   "additional_ideas": [
@@ -273,7 +274,9 @@ Example shape (field values below are illustrative English text):
   elevate the writing at specific spots, not ones already misused (those
   go in `structural_errors`). 1-2 items — Part 1 is a short, informal
   message, so idioms are optional here; return `[]` if none would suit
-  the register.
+  the register. `usage_example` must show the idiom actually used in a
+  full sentence (ideally `context` rewritten with the idiom worked in),
+  not just restate `meaning` in different words.
 - `additional_ideas` — minimum 2 items (shorter message, fewer natural
   openings for enrichment than a full essay), specific to the message's
   actual topic.

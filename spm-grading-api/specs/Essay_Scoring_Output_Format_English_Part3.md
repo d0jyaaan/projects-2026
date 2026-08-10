@@ -232,7 +232,8 @@ English text):
     {
       "context": "A technical problem arose during one of the performances.",
       "idiom": "hit a snag",
-      "meaning": "A common fixed expression for an unexpected small problem -- fits the report's tone here."
+      "meaning": "A common fixed expression for an unexpected small problem -- fits the report's tone here.",
+      "usage_example": "The event hit a snag when a technical problem arose during one of the performances."
     }
   ],
   "additional_ideas": [
@@ -295,7 +296,10 @@ English text):
 - `idiom_suggestions` — English idioms/fixed expressions that would
   elevate the writing at specific spots, not ones already misused (those
   go in `structural_errors`). 2-4 items; return `[]` if idioms wouldn't
-  suit the register or the essay already uses them well.
+  suit the register or the essay already uses them well. `usage_example`
+  must show the idiom actually used in a full sentence (ideally `context`
+  rewritten with the idiom worked in), not just restate `meaning` in
+  different words.
 - `additional_ideas` — minimum 3 items, specific to the question's actual
   topic and genre (e.g. plot ideas for a story, additional
   recommendations for a report, extra features to mention for a review).

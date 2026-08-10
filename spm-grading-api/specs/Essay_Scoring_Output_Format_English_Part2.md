@@ -222,7 +222,8 @@ Example shape (field values below are illustrative English text):
     {
       "context": "Music always makes me feel good when I'm stressed.",
       "idiom": "lifts my spirits",
-      "meaning": "A natural fixed expression for something that improves your mood -- fits this sentence well."
+      "meaning": "A natural fixed expression for something that improves your mood -- fits this sentence well.",
+      "usage_example": "Music always lifts my spirits when I'm stressed."
     }
   ],
   "additional_ideas": [
@@ -284,7 +285,10 @@ Example shape (field values below are illustrative English text):
 - `idiom_suggestions` — English idioms/fixed expressions that would
   elevate the writing at specific spots, not ones already misused (those
   go in `structural_errors`). 1-3 items; return `[]` if idioms wouldn't
-  suit the register or the essay already uses them well.
+  suit the register or the essay already uses them well. `usage_example`
+  must show the idiom actually used in a full sentence (ideally `context`
+  rewritten with the idiom worked in), not just restate `meaning` in
+  different words.
 - `additional_ideas` — minimum 3 items, specific to the question's actual
   topic: arguments, facts, and concrete examples relevant to the topic.
 - If no issues are found for `spelling_errors`/`structural_errors`,
