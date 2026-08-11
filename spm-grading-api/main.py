@@ -11,8 +11,11 @@ from pathlib import Path
 from typing import Literal
 
 import anthropic
-from fastapi import BackgroundTasks, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
+
+from auth import get_current_user
+from db import User, init_db
 
 MODEL = "claude-sonnet-5"
 EFFORT = "low"
@@ -25,6 +28,12 @@ APP_SHARED_SECRET = os.environ["APP_SHARED_SECRET"]
 client = anthropic.Anthropic()
 
 app = FastAPI(title="SPM Bahasa Melayu Essay Grading API")
+
+
+@app.on_event("startup")
+def _on_startup() -> None:
+    init_db()
+
 
 SPECS_DIR = Path(__file__).parent / "specs"
 
@@ -646,6 +655,7 @@ def ocr(
 def grade(
     payload: GradeRequest,
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
+    user: User = Depends(get_current_user),
 ) -> GradeResponse | GradeResponseEnglish:
     _check_auth(x_app_key)
 
@@ -773,6 +783,7 @@ def grade_start(
     payload: GradeRequest,
     background_tasks: BackgroundTasks,
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
+    user: User = Depends(get_current_user),
 ) -> GradeJobStartResponse:
     _check_auth(x_app_key)
 
@@ -806,6 +817,7 @@ def grade_start(
 def grade_status(
     job_id: str,
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
+    user: User = Depends(get_current_user),
 ) -> GradeJobStatusResponse:
     _check_auth(x_app_key)
 
