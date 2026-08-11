@@ -285,7 +285,21 @@ async function authHeader(): Promise<Record<string, string>> {
   return idToken ? { Authorization: `Bearer ${idToken}` } : {};
 }
 
-async function postJson<T>(path: string, body: unknown): Promise<T> {
+/** Thrown by postJson/getJson on a non-2xx response. Carries the HTTP
+ * status so callers can branch on specific codes (e.g. 402 for the
+ * free-tier usage limit) instead of parsing the message string. */
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+// Exported for billingApi.ts, which talks to the same backend and shouldn't
+// reimplement auth headers, timeouts, and error handling a second time.
+export async function postJson<T>(path: string, body: unknown): Promise<T> {
   assertConfigured();
 
   const controller = new AbortController();
@@ -317,7 +331,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 
   if (!response.ok) {
     const errorBody = await response.text().catch(() => "");
-    throw new Error(`Request failed (${response.status}): ${errorBody}`);
+    throw new ApiError(response.status, `Request failed (${response.status}): ${errorBody}`);
   }
 
   return response.json();
@@ -327,7 +341,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 // near as long as the grading call itself.
 const POLL_TIMEOUT_MS = 15_000;
 
-async function getJson<T>(path: string): Promise<T> {
+export async function getJson<T>(path: string): Promise<T> {
   assertConfigured();
 
   const controller = new AbortController();
@@ -351,7 +365,7 @@ async function getJson<T>(path: string): Promise<T> {
 
   if (!response.ok) {
     const errorBody = await response.text().catch(() => "");
-    throw new Error(`Request failed (${response.status}): ${errorBody}`);
+    throw new ApiError(response.status, `Request failed (${response.status}): ${errorBody}`);
   }
 
   return response.json();

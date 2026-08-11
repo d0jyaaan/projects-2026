@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View, Share } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
@@ -7,8 +7,10 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { useAppAlert } from "../context/AppAlertContext";
+import { useAuth } from "../context/AuthContext";
 import { RootStackParamList } from "../navigation/types";
 import { addHistoryItem, clearHistory, loadHistory } from "../../services/historyStorage";
+import { getMe, MeResponse } from "../../services/billingApi";
 import {
   sampleQuestionText,
   sampleEssayText,
@@ -26,8 +28,29 @@ const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 export default function SettingsScreen() {
   const { colors, isDark, toggleDarkMode } = useTheme();
   const { showAlert } = useAppAlert();
+  const { user, signOut } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const [me, setMe] = useState<MeResponse | null>(null);
+
+  useEffect(() => {
+    getMe()
+      .then(setMe)
+      .catch((error) => console.error(error));
+  }, []);
+
+  const subscriptionSubtext = !me
+    ? "Loading…"
+    : me.subscription_status === "active"
+      ? "Pro — unlimited grading"
+      : `Free — ${me.grades_used_this_period}/${me.free_limit} used this month`;
+
+  const handleSignOut = () => {
+    showAlert("Sign out?", "You can sign back in with Google anytime.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Sign out", style: "destructive", onPress: signOut },
+    ]);
+  };
 
   const handlePreviewSample = () => {
     navigation.navigate("Results", { item: buildSampleHistoryItem() });
@@ -101,6 +124,43 @@ export default function SettingsScreen() {
         <Text style={styles.eyebrow}>You</Text>
         <Text style={styles.title}>Settings</Text>
         <Text style={styles.subtitle}>A couple of things you can tune.</Text>
+
+        <Text style={styles.sectionLabel}>Account</Text>
+
+        <View style={styles.row}>
+          <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
+            <Feather name="user" size={15} color={colors.skyDeep} />
+          </View>
+          <View style={styles.rowTextGroup}>
+            <Text style={styles.rowLabel}>{user?.email ?? "Signed in"}</Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          style={styles.row}
+          onPress={() => navigation.navigate("Upgrade")}
+          activeOpacity={0.85}
+        >
+          <View style={[styles.setIcon, { backgroundColor: colors.mintBg }]}>
+            <Feather name="zap" size={15} color={colors.mintDeep} />
+          </View>
+          <View style={styles.rowTextGroup}>
+            <Text style={styles.rowLabel}>Subscription</Text>
+            <Text style={styles.rowSubtext}>{subscriptionSubtext}</Text>
+          </View>
+          <Feather name="chevron-right" size={16} color={colors.faintText} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.row} onPress={handleSignOut} activeOpacity={0.85}>
+          <View style={[styles.setIcon, { backgroundColor: colors.dangerBg }]}>
+            <Feather name="log-out" size={15} color={colors.dangerDeep} />
+          </View>
+          <View style={styles.rowTextGroup}>
+            <Text style={[styles.rowLabel, { color: colors.dangerDeep }]}>Sign Out</Text>
+          </View>
+        </TouchableOpacity>
+
+        <Text style={styles.sectionLabel}>Preferences</Text>
 
         <View style={styles.row}>
           <View style={[styles.setIcon, { backgroundColor: colors.lavBg }]}>

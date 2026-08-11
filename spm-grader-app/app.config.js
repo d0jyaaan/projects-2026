@@ -3,6 +3,9 @@ export default {
     name: "SPM Grader",
     slug: "spm-grader-app",
     version: "1.0.0",
+    // Lets Stripe Checkout redirect back into the app after payment (see
+    // UpgradeScreen.tsx / billing.py's CHECKOUT_SUCCESS_URL/CANCEL_URL).
+    scheme: "spmgrader",
     orientation: "portrait",
     userInterfaceStyle: "automatic",
     icon: "./assets/icon.png",

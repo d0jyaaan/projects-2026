@@ -11,12 +11,15 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import CaptureField from "../components/CaptureField";
 import SubjectSectionPicker, { Subject, sectionsFor, summaryFor } from "../components/SubjectSectionPicker";
 import { useTheme } from "../context/ThemeContext";
 import { useAppAlert } from "../context/AppAlertContext";
 import { useNotifications } from "../context/NotificationContext";
-import { startGradingJob } from "../../services/gradingApi";
+import { ApiError, startGradingJob } from "../../services/gradingApi";
+import { RootStackParamList } from "../navigation/types";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import { pastelize } from "../utils/color";
 import useReducedMotion from "../hooks/useReducedMotion";
@@ -41,6 +44,10 @@ const COPY = {
     failedTitle: "Penilaian gagal",
     failedFallback: "Sesuatu tidak kena. Sila cuba lagi.",
     pickerHint: "Ketik untuk tukar",
+    limitTitle: "Had percuma dicapai",
+    limitBody: "Anda telah menggunakan semua penilaian percuma bulan ini. Naik taraf untuk terus menilai esei.",
+    limitCancel: "Batal",
+    limitUpgrade: "Naik taraf",
   },
   english: {
     title: "New submission",
@@ -57,6 +64,10 @@ const COPY = {
     failedTitle: "Grading failed",
     failedFallback: "Something went wrong. Please try again.",
     pickerHint: "Tap to change",
+    limitTitle: "Free limit reached",
+    limitBody: "You've used all your free grades this month. Upgrade to keep grading.",
+    limitCancel: "Cancel",
+    limitUpgrade: "Upgrade",
   },
 } as const;
 
@@ -64,6 +75,7 @@ export default function GradeEssayScreen() {
   const { colors, isDark } = useTheme();
   const { showAlert } = useAppAlert();
   const { submitGradingJob } = useNotifications();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [subject, setSubject] = useState<Subject>("english");
   const [section, setSection] = useState("A");
   // Expanded by default -- the approved design shows Subjek/Bahagian as an
@@ -153,7 +165,19 @@ export default function GradeEssayScreen() {
       showAlert(copy.startedTitle, copy.startedBody, undefined, "success");
     } catch (error) {
       console.error(error);
-      showAlert(copy.failedTitle, error instanceof Error ? error.message : copy.failedFallback, undefined, "error");
+      if (error instanceof ApiError && error.status === 402) {
+        showAlert(
+          copy.limitTitle,
+          copy.limitBody,
+          [
+            { text: copy.limitCancel, style: "cancel" },
+            { text: copy.limitUpgrade, onPress: () => navigation.navigate("Upgrade") },
+          ],
+          "info"
+        );
+      } else {
+        showAlert(copy.failedTitle, error instanceof Error ? error.message : copy.failedFallback, undefined, "error");
+      }
     } finally {
       setIsSubmitting(false);
     }
