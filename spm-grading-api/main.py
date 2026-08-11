@@ -7,6 +7,7 @@ import secrets
 import threading
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -15,7 +16,9 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
 from auth import get_current_user
-from db import User, init_db
+from db import User, get_session, init_db, next_period_reset, now_utc
+
+FREE_GRADES_PER_MONTH = int(os.environ.get("FREE_GRADES_PER_MONTH", "3"))
 
 MODEL = "claude-sonnet-5"
 EFFORT = "low"
@@ -527,6 +530,40 @@ def _check_auth(x_app_key: str | None) -> None:
         raise HTTPException(status_code=401, detail="Invalid or missing X-App-Key")
 
 
+def _check_and_increment_usage(user: User) -> None:
+    """Resets the caller's monthly counter if its period has elapsed, then
+    either rejects the request (free tier, limit reached) or records the
+    grade. Counts at submission time, not completion, since that's when
+    the underlying Anthropic API cost is incurred."""
+    now = now_utc()
+    with get_session() as session:
+        db_user = session.get(User, user.id)
+        if db_user is None:
+            raise HTTPException(status_code=401, detail="User not found")
+
+        if now >= db_user.period_reset_at:
+            db_user.grades_used_this_period = 0
+            db_user.period_reset_at = next_period_reset(now)
+
+        if (
+            db_user.subscription_status != "active"
+            and db_user.grades_used_this_period >= FREE_GRADES_PER_MONTH
+        ):
+            session.add(db_user)
+            session.commit()
+            raise HTTPException(
+                status_code=402,
+                detail=(
+                    f"Free limit of {FREE_GRADES_PER_MONTH} graded essays this "
+                    "month reached. Upgrade to keep grading."
+                ),
+            )
+
+        db_user.grades_used_this_period += 1
+        session.add(db_user)
+        session.commit()
+
+
 def _image_media_type(raw_uri: str) -> tuple[str, str]:
     """Strip an optional data: URI prefix and detect the image media type."""
     b64_data = raw_uri
@@ -596,6 +633,29 @@ def _call_claude_for_json(
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+class MeResponse(BaseModel):
+    email: str
+    subscription_status: str
+    grades_used_this_period: int
+    free_limit: int
+    period_reset_at: datetime
+
+
+@app.get("/me")
+def me(
+    x_app_key: str | None = Header(default=None, alias="X-App-Key"),
+    user: User = Depends(get_current_user),
+) -> MeResponse:
+    _check_auth(x_app_key)
+    return MeResponse(
+        email=user.email,
+        subscription_status=user.subscription_status,
+        grades_used_this_period=user.grades_used_this_period,
+        free_limit=FREE_GRADES_PER_MONTH,
+        period_reset_at=user.period_reset_at,
+    )
 
 
 @app.post("/ocr")
@@ -798,6 +858,8 @@ def grade_start(
             status_code=400,
             detail="A valid section ('A', 'B', or 'C') is required for English grading",
         )
+
+    _check_and_increment_usage(user)
 
     job_id = uuid.uuid4().hex
     with _jobs_lock:

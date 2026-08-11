@@ -1,13 +1,12 @@
 import json
 import os
-from datetime import datetime, timezone
 
 import firebase_admin
 from fastapi import Header, HTTPException
 from firebase_admin import auth as firebase_auth, credentials
 from sqlmodel import select
 
-from db import User, _next_period_reset, get_session
+from db import User, get_session, next_period_reset, now_utc
 
 _service_account_info = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"])
 _firebase_app = firebase_admin.initialize_app(credentials.Certificate(_service_account_info))
@@ -38,7 +37,7 @@ def get_current_user(
                 firebase_uid=firebase_uid,
                 email=email,
                 display_name=decoded.get("name"),
-                period_reset_at=_next_period_reset(datetime.now(timezone.utc)),
+                period_reset_at=next_period_reset(now_utc()),
             )
             session.add(user)
             session.commit()
