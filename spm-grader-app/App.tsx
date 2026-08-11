@@ -16,9 +16,10 @@ import {
   Nunito_700Bold,
   Nunito_800ExtraBold,
 } from "@expo-google-fonts/nunito";
-import { ThemeProvider } from "./src/context/ThemeContext";
+import { ThemeProvider, useTheme } from "./src/context/ThemeContext";
 import { AppAlertProvider } from "./src/context/AppAlertContext";
 import { NotificationProvider } from "./src/context/NotificationContext";
+import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { fontFamily } from "./src/theme/typography";
 import BubbleTabBar from "./src/components/BubbleTabBar";
 import GradeEssayScreen from "./src/screens/GradeEssayScreen";
@@ -27,6 +28,7 @@ import SenaraiScreen from "./src/screens/SenaraiScreen";
 import SettingsScreen from "./src/screens/SettingsScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
 import NotificationsScreen from "./src/screens/NotificationsScreen";
+import SignInScreen from "./src/screens/SignInScreen";
 import { RootStackParamList } from "./src/navigation/types";
 
 // Applies Nunito regular as the app-wide default so every Text/
@@ -57,6 +59,27 @@ function MainTabs() {
   );
 }
 
+// Renders SignInScreen in place of the whole nav tree until the user signs
+// in -- simpler than threading an auth check through every screen.
+function AuthGate({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+  const { colors } = useTheme();
+
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
+        <ActivityIndicator color={colors.heroRing} />
+      </View>
+    );
+  }
+
+  if (!user) {
+    return <SignInScreen />;
+  }
+
+  return <>{children}</>;
+}
+
 export default function App() {
   const [fontsLoaded] = useFonts({
     Quicksand_500Medium,
@@ -80,16 +103,20 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AppAlertProvider>
-          <NotificationProvider>
-            <NavigationContainer>
-              <Stack.Navigator screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="MainTabs" component={MainTabs} />
-                <Stack.Screen name="Results" component={ResultsScreen} />
-                <Stack.Screen name="Senarai" component={SenaraiScreen} />
-                <Stack.Screen name="Notifications" component={NotificationsScreen} />
-              </Stack.Navigator>
-            </NavigationContainer>
-          </NotificationProvider>
+          <AuthProvider>
+            <NotificationProvider>
+              <AuthGate>
+                <NavigationContainer>
+                  <Stack.Navigator screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="MainTabs" component={MainTabs} />
+                    <Stack.Screen name="Results" component={ResultsScreen} />
+                    <Stack.Screen name="Senarai" component={SenaraiScreen} />
+                    <Stack.Screen name="Notifications" component={NotificationsScreen} />
+                  </Stack.Navigator>
+                </NavigationContainer>
+              </AuthGate>
+            </NotificationProvider>
+          </AuthProvider>
         </AppAlertProvider>
       </ThemeProvider>
     </SafeAreaProvider>

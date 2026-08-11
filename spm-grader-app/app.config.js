@@ -42,12 +42,22 @@ export default {
             "Allow $(PRODUCT_NAME) to access your photos to choose questions and essays.",
         },
       ],
+      // No iOS config yet -- Google Sign-In needs a separate iOS OAuth
+      // client + urlScheme (iosUrlScheme) once iOS testing starts. Android
+      // needs nothing extra here; it derives everything from
+      // googleWebClientId below plus the SHA-1 registered in Firebase.
+      "@react-native-google-signin/google-signin",
     ],
     extra: {
       // Read from the shell/.env at build & start time — never hardcoded.
       // See .env.example.
       apiBaseUrl: process.env.API_BASE_URL,
       appKey: process.env.APP_SHARED_SECRET,
+      firebaseApiKey: process.env.FIREBASE_API_KEY,
+      firebaseAuthDomain: process.env.FIREBASE_AUTH_DOMAIN,
+      firebaseProjectId: process.env.FIREBASE_PROJECT_ID,
+      firebaseAppId: process.env.FIREBASE_APP_ID,
+      googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
       eas: {
         projectId: "58899fdb-6dc8-4128-99eb-d759030e8ad9",
       },

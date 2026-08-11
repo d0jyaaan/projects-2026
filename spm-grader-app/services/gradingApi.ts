@@ -1,5 +1,6 @@
 import * as FileSystem from "expo-file-system/legacy";
 import Constants from "expo-constants";
+import { getIdToken } from "../src/lib/firebase";
 
 // --- OCR ---------------------------------------------------------------
 
@@ -279,6 +280,11 @@ function assertConfigured() {
 // still surfacing a clear error instead of hanging indefinitely.
 const REQUEST_TIMEOUT_MS = 300_000;
 
+async function authHeader(): Promise<Record<string, string>> {
+  const idToken = await getIdToken();
+  return idToken ? { Authorization: `Bearer ${idToken}` } : {};
+}
+
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   assertConfigured();
 
@@ -292,6 +298,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
       headers: {
         "Content-Type": "application/json",
         "X-App-Key": appKey as string,
+        ...(await authHeader()),
       },
       body: JSON.stringify(body),
       signal: controller.signal,
@@ -330,7 +337,7 @@ async function getJson<T>(path: string): Promise<T> {
   try {
     response = await fetch(`${apiBaseUrl}${path}`, {
       method: "GET",
-      headers: { "X-App-Key": appKey as string },
+      headers: { "X-App-Key": appKey as string, ...(await authHeader()) },
       signal: controller.signal,
     });
   } catch (error) {
