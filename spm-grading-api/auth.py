@@ -1,5 +1,6 @@
 import json
 import os
+import secrets
 
 import firebase_admin
 from fastapi import Header, HTTPException
@@ -8,8 +9,15 @@ from sqlmodel import select
 
 from db import User, get_session, next_period_reset, now_utc
 
+APP_SHARED_SECRET = os.environ["APP_SHARED_SECRET"]
+
 _service_account_info = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"])
 _firebase_app = firebase_admin.initialize_app(credentials.Certificate(_service_account_info))
+
+
+def check_app_key(x_app_key: str | None) -> None:
+    if x_app_key is None or not secrets.compare_digest(x_app_key, APP_SHARED_SECRET):
+        raise HTTPException(status_code=401, detail="Invalid or missing X-App-Key")
 
 
 def verify_firebase_token(id_token: str) -> dict:

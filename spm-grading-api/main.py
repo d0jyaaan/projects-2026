@@ -3,7 +3,6 @@ import binascii
 import json
 import os
 import re
-import secrets
 import threading
 import time
 import uuid
@@ -15,7 +14,8 @@ import anthropic
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
-from auth import get_current_user
+from auth import check_app_key, get_current_user
+from billing import router as billing_router
 from db import User, get_session, init_db, next_period_reset, now_utc
 
 FREE_GRADES_PER_MONTH = int(os.environ.get("FREE_GRADES_PER_MONTH", "3"))
@@ -25,12 +25,11 @@ EFFORT = "low"
 OCR_MAX_TOKENS = 4000
 GRADE_MAX_TOKENS = 16000
 
-APP_SHARED_SECRET = os.environ["APP_SHARED_SECRET"]
-
 # Reads ANTHROPIC_API_KEY from the environment.
 client = anthropic.Anthropic()
 
 app = FastAPI(title="SPM Bahasa Melayu Essay Grading API")
+app.include_router(billing_router)
 
 
 @app.on_event("startup")
@@ -525,11 +524,6 @@ ENGLISH_RESPONSE_MODELS: dict[str, type[BaseModel]] = {
 # --- Helpers ---------------------------------------------------------------
 
 
-def _check_auth(x_app_key: str | None) -> None:
-    if x_app_key is None or not secrets.compare_digest(x_app_key, APP_SHARED_SECRET):
-        raise HTTPException(status_code=401, detail="Invalid or missing X-App-Key")
-
-
 def _check_and_increment_usage(user: User) -> None:
     """Resets the caller's monthly counter if its period has elapsed, then
     either rejects the request (free tier, limit reached) or records the
@@ -648,7 +642,7 @@ def me(
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
     user: User = Depends(get_current_user),
 ) -> MeResponse:
-    _check_auth(x_app_key)
+    check_app_key(x_app_key)
     return MeResponse(
         email=user.email,
         subscription_status=user.subscription_status,
@@ -663,7 +657,7 @@ def ocr(
     payload: OcrRequest,
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
 ) -> OcrResponse | SoalanOcrResponse:
-    _check_auth(x_app_key)
+    check_app_key(x_app_key)
 
     if not payload.photoUris:
         raise HTTPException(status_code=400, detail="No photos provided")
@@ -717,7 +711,7 @@ def grade(
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
     user: User = Depends(get_current_user),
 ) -> GradeResponse | GradeResponseEnglish:
-    _check_auth(x_app_key)
+    check_app_key(x_app_key)
 
     question = payload.question.strip()
     essay = payload.essay.strip()
@@ -845,7 +839,7 @@ def grade_start(
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
     user: User = Depends(get_current_user),
 ) -> GradeJobStartResponse:
-    _check_auth(x_app_key)
+    check_app_key(x_app_key)
 
     question = payload.question.strip()
     essay = payload.essay.strip()
@@ -881,7 +875,7 @@ def grade_status(
     x_app_key: str | None = Header(default=None, alias="X-App-Key"),
     user: User = Depends(get_current_user),
 ) -> GradeJobStatusResponse:
-    _check_auth(x_app_key)
+    check_app_key(x_app_key)
 
     with _jobs_lock:
         job = _jobs.get(job_id)
