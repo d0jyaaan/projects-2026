@@ -1,3 +1,4 @@
+import html
 import logging
 import os
 
@@ -29,6 +30,11 @@ chat_targets: dict[int, set[str]] = {}
 # Per-chat active/paused state, keyed by chat_id. Defaults to active (True).
 chat_active: dict[int, bool] = {}
 
+# Per-chat users the bot has seen post, keyed by chat_id -> {user_id: display_name}.
+# The Bot API has no way to list a group's full membership, so this only ever
+# covers people who've sent at least one message since the bot last restarted.
+chat_seen_users: dict[int, dict[int, str]] = {}
+
 
 def get_targets(chat_id: int) -> set[str]:
     return chat_targets.setdefault(chat_id, set(DEFAULT_TARGETS))
@@ -36,6 +42,20 @@ def get_targets(chat_id: int) -> set[str]:
 
 def is_active(chat_id: int) -> bool:
     return chat_active.get(chat_id, True)
+
+
+def display_name(user) -> str:
+    return f"@{user.username}" if user.username else user.full_name
+
+
+async def track_user(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    message = update.effective_message
+    user = update.effective_user
+
+    if message is None or user is None or user.is_bot:
+        return
+
+    chat_seen_users.setdefault(message.chat_id, {})[user.id] = display_name(user)
 
 
 async def cmd_target(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -88,6 +108,7 @@ HELP_TEXT = (
     "/targets                  list current targets\n"
     "/start                    resume in this chat\n"
     "/stop                     pause in this chat\n"
+    "/members                  list known members\n"
     "/help                     this message"
     "</pre>"
 )
@@ -95,6 +116,25 @@ HELP_TEXT = (
 
 async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(HELP_TEXT, parse_mode=ParseMode.HTML)
+
+
+async def cmd_members(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    chat_id = update.effective_chat.id
+
+    admins = await context.bot.get_chat_administrators(chat_id)
+    names = {display_name(admin.user) for admin in admins if not admin.user.is_bot}
+    names.update(chat_seen_users.get(chat_id, {}).values())
+
+    if not names:
+        await update.message.reply_text("Nobody seen yet.")
+        return
+
+    listing = "\n".join(html.escape(name) for name in sorted(names, key=str.lower))
+    await update.message.reply_text(
+        f"<b>Known in this chat</b> ({len(names)})\n<pre>{listing}</pre>\n"
+        "Only admins + anyone who's posted since the bot last restarted — Telegram doesn't let bots list full membership.",
+        parse_mode=ParseMode.HTML,
+    )
 
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -135,9 +175,11 @@ def main() -> None:
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("stop", cmd_stop))
     app.add_handler(CommandHandler("help", cmd_help))
+    app.add_handler(CommandHandler("members", cmd_members))
     app.add_handler(
         MessageHandler(filters.ChatType.GROUPS & (filters.TEXT | filters.CAPTION), handle_message)
     )
+    app.add_handler(MessageHandler(filters.ChatType.GROUPS & filters.ALL, track_user), group=1)
 
     logger.info("Bot starting, default targets: %s", ", ".join(sorted(DEFAULT_TARGETS)))
     app.run_polling(allowed_updates=Update.ALL_TYPES)
