@@ -3,6 +3,7 @@ import os
 
 from dotenv import load_dotenv
 from telegram import Update
+from telegram.constants import ParseMode
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 load_dotenv()
@@ -79,18 +80,21 @@ async def cmd_stop(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 HELP_TEXT = (
-    "I watch this chat and reply \"bro on sum <message>\" when a target user posts.\n\n"
-    "/targets - list who's currently being watched in this chat\n"
-    "/target <username> [username2 ...] - add target(s)\n"
-    "/untarget <username> [username2 ...] - remove target(s)\n"
-    "/start - resume replying in this chat\n"
-    "/stop - pause replying in this chat\n"
-    "/help - show this message"
+    "<b>bro on sum</b>\n"
+    "Replies “bro on sum &lt;message&gt;” whenever a target posts here.\n\n"
+    "<pre>"
+    "/target user [user2 ..]   add target(s)\n"
+    "/untarget user [user2 ..] remove target(s)\n"
+    "/targets                  list current targets\n"
+    "/start                    resume in this chat\n"
+    "/stop                     pause in this chat\n"
+    "/help                     this message"
+    "</pre>"
 )
 
 
 async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await update.message.reply_text(HELP_TEXT)
+    await update.message.reply_text(HELP_TEXT, parse_mode=ParseMode.HTML)
 
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
