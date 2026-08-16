@@ -37,18 +37,9 @@ def is_active(chat_id: int) -> bool:
     return chat_active.get(chat_id, True)
 
 
-async def is_chat_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> bool:
-    member = await context.bot.get_chat_member(update.effective_chat.id, update.effective_user.id)
-    return member.status in ("administrator", "creator")
-
-
 async def cmd_target(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not context.args:
         await update.message.reply_text("Usage: /target <username> [username2 ...]")
-        return
-
-    if not await is_chat_admin(update, context):
-        await update.message.reply_text("Only chat admins can change targets.")
         return
 
     targets = get_targets(update.effective_chat.id)
@@ -61,10 +52,6 @@ async def cmd_target(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
 async def cmd_untarget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not context.args:
         await update.message.reply_text("Usage: /untarget <username> [username2 ...]")
-        return
-
-    if not await is_chat_admin(update, context):
-        await update.message.reply_text("Only chat admins can change targets.")
         return
 
     targets = get_targets(update.effective_chat.id)
@@ -94,8 +81,8 @@ async def cmd_stop(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 HELP_TEXT = (
     "I watch this chat and reply \"bro on sum <message>\" when a target user posts.\n\n"
     "/targets - list who's currently being watched in this chat\n"
-    "/target <username> [username2 ...] - add target(s) (admins only)\n"
-    "/untarget <username> [username2 ...] - remove target(s) (admins only)\n"
+    "/target <username> [username2 ...] - add target(s)\n"
+    "/untarget <username> [username2 ...] - remove target(s)\n"
     "/start - resume replying in this chat\n"
     "/stop - pause replying in this chat\n"
     "/help - show this message"
