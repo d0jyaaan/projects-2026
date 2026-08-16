@@ -24,15 +24,20 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     if user is None or message is None:
         return
 
-    logger.info("Saw message from @%s in chat %s: %r", user.username, message.chat_id, message.text)
+    sender = (user.username or "").lower()
+    logger.info(
+        "Saw message from %r in chat %s: %r (comparing against target %r, match=%s)",
+        sender, message.chat_id, message.text, TARGET_USERNAME, sender == TARGET_USERNAME,
+    )
 
-    if (user.username or "").lower() != TARGET_USERNAME:
+    if sender != TARGET_USERNAME:
         return
 
     text = message.text or message.caption
     if not text:
         return
 
+    logger.info("Match! Sending reply to chat %s", message.chat_id)
     await context.bot.send_message(chat_id=message.chat_id, text=f"bro on sum {text}")
 
 
