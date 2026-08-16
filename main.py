@@ -91,6 +91,21 @@ async def cmd_stop(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text("Bot paused in this chat. Use /start to resume.")
 
 
+HELP_TEXT = (
+    "I watch this chat and reply \"bro on sum <message>\" when a target user posts.\n\n"
+    "/targets - list who's currently being watched in this chat\n"
+    "/target <username> [username2 ...] - add target(s) (admins only)\n"
+    "/untarget <username> [username2 ...] - remove target(s) (admins only)\n"
+    "/start - resume replying in this chat\n"
+    "/stop - pause replying in this chat\n"
+    "/help - show this message"
+)
+
+
+async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await update.message.reply_text(HELP_TEXT)
+
+
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
     user = update.effective_user
@@ -128,6 +143,7 @@ def main() -> None:
     app.add_handler(CommandHandler("targets", cmd_targets))
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("stop", cmd_stop))
+    app.add_handler(CommandHandler("help", cmd_help))
     app.add_handler(
         MessageHandler(filters.ChatType.GROUPS & (filters.TEXT | filters.CAPTION), handle_message)
     )
