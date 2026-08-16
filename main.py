@@ -24,6 +24,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     if user is None or message is None:
         return
 
+    logger.info("Saw message from @%s in chat %s: %r", user.username, message.chat_id, message.text)
+
     if (user.username or "").lower() != TARGET_USERNAME:
         return
 
