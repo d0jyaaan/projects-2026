@@ -20,3 +20,11 @@ export async function createCheckoutSession(): Promise<string> {
   const { url } = await postJson<{ url: string }>("/billing/create-checkout-session", {});
   return url;
 }
+
+/** Starts a Stripe billing portal session for an existing subscriber to
+ * cancel, change plan, or update payment method, and returns the URL to
+ * open (see UpgradeScreen.tsx). */
+export async function createPortalSession(): Promise<string> {
+  const { url } = await postJson<{ url: string }>("/billing/create-portal-session", {});
+  return url;
+}

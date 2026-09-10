@@ -72,6 +72,39 @@ def create_checkout_session(
     return CheckoutSessionResponse(url=checkout_session.url)
 
 
+class PortalSessionResponse(BaseModel):
+    url: str
+
+
+@router.post("/create-portal-session")
+def create_portal_session(
+    x_app_key: str | None = Header(default=None, alias="X-App-Key"),
+    user: User = Depends(get_current_user),
+) -> PortalSessionResponse:
+    """Stripe's hosted billing portal -- lets an existing subscriber cancel,
+    change plan, or update their payment method without any of that UI
+    needing to be built and kept in sync here. Requires a Stripe customer,
+    which only exists once the user has been through checkout at least
+    once (_get_or_create_stripe_customer would otherwise silently create
+    a customer with no subscription -- reject explicitly instead)."""
+    _check_auth(x_app_key)
+
+    with get_session() as session:
+        db_user = session.get(User, user.id)
+        if db_user is None:
+            raise HTTPException(status_code=401, detail="User not found")
+        customer_id = db_user.stripe_customer_id
+
+    if not customer_id:
+        raise HTTPException(status_code=400, detail="No subscription to manage yet")
+
+    portal_session = stripe.billing_portal.Session.create(
+        customer=customer_id,
+        return_url=CHECKOUT_SUCCESS_URL,
+    )
+    return PortalSessionResponse(url=portal_session.url)
+
+
 def _apply_subscription_update(session, customer_id: str, subscription: dict) -> None:
     db_user = session.exec(select(User).where(User.stripe_customer_id == customer_id)).first()
     if db_user is None:

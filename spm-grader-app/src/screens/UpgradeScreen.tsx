@@ -8,7 +8,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { useAppAlert } from "../context/AppAlertContext";
 import { RootStackParamList } from "../navigation/types";
-import { createCheckoutSession, getMe, MeResponse } from "../../services/billingApi";
+import { createCheckoutSession, createPortalSession, getMe, MeResponse } from "../../services/billingApi";
 import { withFontFamily, fontFamily } from "../theme/typography";
 
 const CHECKOUT_REDIRECT_URL = "spmgrader://billing-return";
@@ -20,6 +20,7 @@ export default function UpgradeScreen() {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [isLoadingMe, setIsLoadingMe] = useState(true);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const refreshMe = useCallback(async () => {
@@ -61,6 +62,31 @@ export default function UpgradeScreen() {
     }
   };
 
+  const handleManageSubscription = async () => {
+    setIsOpeningPortal(true);
+    try {
+      const url = await createPortalSession();
+      const result = await WebBrowser.openAuthSessionAsync(url, CHECKOUT_REDIRECT_URL);
+      // Cancellations made in the portal are also delivered via the Stripe
+      // webhook, which can land a beat after the browser closes -- same
+      // short-retry pattern as handleSubscribe below.
+      if (result.type === "success") {
+        await refreshMe();
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      await refreshMe();
+    } catch (error) {
+      showAlert(
+        "Couldn't open subscription management",
+        error instanceof Error ? error.message : "Something went wrong. Try again.",
+        undefined,
+        "error"
+      );
+    } finally {
+      setIsOpeningPortal(false);
+    }
+  };
+
   const isSubscribed = me?.subscription_status === "active";
 
   return (
@@ -94,6 +120,21 @@ export default function UpgradeScreen() {
             <>
               <Text style={styles.title}>You're on Pro</Text>
               <Text style={styles.subtitle}>Unlimited essay grading, no monthly cap.</Text>
+
+              <TouchableOpacity
+                style={[styles.subscribeButton, styles.manageButton, { borderColor: colors.border }]}
+                onPress={handleManageSubscription}
+                activeOpacity={0.85}
+                disabled={isOpeningPortal}
+                accessibilityRole="button"
+                accessibilityLabel="Manage subscription"
+              >
+                {isOpeningPortal ? (
+                  <ActivityIndicator color={colors.text} />
+                ) : (
+                  <Text style={[styles.subscribeButtonText, { color: colors.text }]}>Manage subscription</Text>
+                )}
+              </TouchableOpacity>
             </>
           ) : (
             <>
@@ -225,5 +266,10 @@ const createStyles = (colors: ThemeColors) =>
     subscribeButtonText: {
       fontSize: 14.5,
       fontFamily: fontFamily.quicksand.bold,
+    },
+    manageButton: {
+      backgroundColor: "transparent",
+      borderWidth: 1,
+      marginTop: 4,
     },
   }));
