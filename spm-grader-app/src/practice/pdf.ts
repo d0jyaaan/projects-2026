@@ -99,7 +99,7 @@ function optionHtml(v: string | { ms: string; en: string }, lang: PaperLang): st
   // " | " separates the rows of a table-style option (e.g. manipulated /
   // responding / constant variables); print each on its own line.
   const t = (x: string) => esc(x).replace(/ \| /g, "<br>");
-  if (typeof v === "string") return t(v);
+  if (typeof v === "string") return t(lang === "both" ? v : optionText(v, lang));
   if (lang === "both") return `${t(v.ms)}<br><span class="en">${t(v.en)}</span>`;
   return t(v[lang]);
 }
@@ -216,18 +216,12 @@ export function answerSchemeHtml(paper: PaperDraft): string {
     })
     .join("");
 
-  const fromScheme = qs.every((q) => q.answer_source === "skema");
   return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head><body>
     ${header(paper, qs, `Skema Jawapan · ${paper.title || "Latihan Fizik"}`)}
     <div class="grid">${quick}</div>
     <table><thead><tr><th style="width:24pt">No.</th><th>Jawapan</th><th>${
       lang === "ms" ? "Pilihan / catatan" : "Option / notes"
     }</th><th style="width:130pt">Topik / sumber</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="note">${
-      fromScheme
-        ? "Jawapan daripada skema rasmi kertas percubaan. / Answers from the trial paper's official scheme."
-        : "Jawapan bertanda tidak daripada skema rasmi belum disemak. / Answers not from the official scheme are unverified."
-    }</p>
   </body></html>`;
 }
 

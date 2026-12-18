@@ -1,6 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
@@ -23,7 +33,6 @@ import {
   YEARS,
 } from "../../practice/bank";
 import {
-  activeCount,
   applyFilter,
   EMPTY_FILTER,
   QuestionFilter,
@@ -32,35 +41,15 @@ import {
   STATUS_LABEL,
   StatusFilter,
 } from "../../practice/filters";
-import { Chip, Header, Segmented } from "../../practice/ui";
+import { Header, Segmented } from "../../practice/ui";
+import { Dropdown, DropdownOption } from "../../practice/Dropdown";
 import QuestionPanel from "../../practice/QuestionPanel";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-const QUICK_STATUS: StatusFilter[] = ["all", "new", "wrong", "due", "bookmarked", "done"];
 const PAGE_SIZE = 10;
 /** At or above this width the list and the question sit side by side. */
 const SPLIT_AT = 860;
-
-function toggle<T>(xs: T[], x: T): T[] {
-  return xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x];
-}
-
-/** "Fizik · T4 · Daya dan Gerakan I · All years" */
-function summary(f: QuestionFilter): string {
-  const parts = ["Fizik"];
-  if (f.form) parts.push(`Tingkatan ${f.form}`);
-  if (f.chapters.length === 1) parts.push(tagName(f.chapters[0]));
-  else if (f.chapters.length) parts.push(`${f.chapters.length} chapters`);
-  if (f.concepts.length) parts.push(`${f.concepts.length} ${f.concepts.length === 1 ? "concept" : "concepts"}`);
-  parts.push(f.years.length ? f.years.join(", ") : "All years");
-  if (f.regions.length) parts.push(f.regions.map(sourceName).join(", "));
-  if (f.papers.length) parts.push(f.papers.join(", "));
-  if (f.type !== "all") parts.push(f.type === "mcq" ? "Objektif" : "Struktur");
-  if (f.diagram !== "any") parts.push(f.diagram === "with" ? "With diagram" : "Text only");
-  if (f.text.trim()) parts.push(`“${f.text.trim()}”`);
-  return parts.join(" · ");
-}
 
 export default function QuestionBrowserScreen() {
   const { colors, isDark } = useTheme();
@@ -70,37 +59,53 @@ export default function QuestionBrowserScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const split = width >= SPLIT_AT;
-  const { progress, paper, togglePaper, addToPaper, recordAttempt } = usePractice();
-  const [filter, setFilter] = useState<QuestionFilter>({ ...EMPTY_FILTER, ...(route.params?.filter ?? {}) });
-  const [sheet, setSheet] = useState(false);
+  const { progress, paper, togglePaper, addToPaper, recordAttempt } =
+    usePractice();
+  const [filter, setFilter] = useState<QuestionFilter>({
+    ...EMPTY_FILTER,
+    ...(route.params?.filter ?? {}),
+  });
+  // The dropdowns edit a draft; Get Questions applies it.
+  const [draft, setDraft] = useState<QuestionFilter>(filter);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [fullScreen, setFullScreen] = useState(false);
   const [openedAt, setOpenedAt] = useState(Date.now());
 
-  const results = useMemo(() => applyFilter(filter, progress), [filter, progress]);
+  const results = useMemo(
+    () => applyFilter(filter, progress),
+    [filter, progress],
+  );
   const inPaper = useMemo(() => new Set(paper.ids), [paper.ids]);
-  const set = (patch: Partial<QuestionFilter>) => {
-    setFilter((f) => ({ ...f, ...patch }));
+  const edit = (patch: Partial<QuestionFilter>) =>
+    setDraft((f) => ({ ...f, ...patch }));
+  const apply = (f: QuestionFilter = draft) => {
+    setFilter(f);
+    setDraft(f);
     setPage(0);
   };
-  const n = activeCount(filter) + (filter.text.trim() ? 1 : 0);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(filter);
   const mcqIds = results.filter((q) => q.type === "mcq").map((q) => q.id);
   const notInPaper = results.filter((q) => !inPaper.has(q.id)).map((q) => q.id);
   const pages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
-  const pageItems = results.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+  const pageItems = results.slice(
+    page * PAGE_SIZE,
+    page * PAGE_SIZE + PAGE_SIZE,
+  );
 
   // Split view: keep a question open, defaulting to the first result.
   useEffect(() => {
     if (!split) return;
-    if (!selected || !results.some((q) => q.id === selected)) setSelected(results[0]?.id ?? null);
+    if (!selected || !results.some((q) => q.id === selected))
+      setSelected(results[0]?.id ?? null);
   }, [split, results, selected]);
   useEffect(() => {
     if (page > pages - 1) setPage(pages - 1);
   }, [page, pages]);
 
-  const current = split && selected ? results.find((q) => q.id === selected) : undefined;
+  const current =
+    split && selected ? results.find((q) => q.id === selected) : undefined;
   const currentIndex = current ? results.indexOf(current) : -1;
 
   const open = (q: Question, index: number) => {
@@ -108,7 +113,12 @@ export default function QuestionBrowserScreen() {
       setSelected(q.id);
       setOpenedAt(Date.now());
     } else {
-      navigation.navigate("Question", { ids: results.map((x) => x.id), index, mode: "browse", title: route.params?.title });
+      navigation.navigate("Question", {
+        ids: results.map((x) => x.id),
+        index,
+        mode: "browse",
+        title: route.params?.title,
+      });
     }
   };
 
@@ -139,7 +149,15 @@ export default function QuestionBrowserScreen() {
     const active = split && item.id === selected;
     const form = getTag(item.topic)?.form;
     return (
-      <View style={[styles.card, active && { borderColor: colors.heroRing, backgroundColor: colors.mintBg }]}>
+      <View
+        style={[
+          styles.card,
+          active && {
+            borderColor: colors.heroRing,
+            backgroundColor: colors.mintBg,
+          },
+        ]}
+      >
         <View style={[styles.accent, { backgroundColor: accent }]} />
         <TouchableOpacity
           style={styles.cardBody}
@@ -149,23 +167,40 @@ export default function QuestionBrowserScreen() {
         >
           <View style={styles.cardTop}>
             <Text style={styles.qno}>S{item.source.number}</Text>
-            <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
-              {item.figures.length > 0 && <Feather name="image" size={13} color={colors.subtleText} />}
-              {p?.bookmarked && <Feather name="flag" size={13} color={colors.lavRing} />}
-              {p?.done && <Feather name="check-circle" size={13} color={colors.skyRing} />}
+            <View
+              style={{ flexDirection: "row", gap: 6, alignItems: "center" }}
+            >
+              {item.figures.length > 0 && (
+                <Feather name="image" size={13} color={colors.subtleText} />
+              )}
+              {p?.bookmarked && (
+                <Feather name="flag" size={13} color={colors.lavRing} />
+              )}
+              {p?.done && (
+                <Feather name="check-circle" size={13} color={colors.skyRing} />
+              )}
             </View>
             <View style={{ flex: 1 }} />
             <Text style={styles.code}>{paperTag(item)}</Text>
           </View>
           <View style={styles.pills}>
             <View style={[styles.pill, { borderColor: colors.mintRing }]}>
-              <Text style={[styles.pillText, { color: colors.mintDeep }]} numberOfLines={1}>
+              <Text
+                style={[styles.pillText, { color: colors.mintDeep }]}
+                numberOfLines={1}
+              >
                 {chapterLabel(item.topic)}
               </Text>
             </View>
             {item.tags.map((t) => (
-              <View key={t} style={[styles.pill, { borderColor: colors.lavRing }]}>
-                <Text style={[styles.pillText, { color: colors.lavDeep }]} numberOfLines={1}>
+              <View
+                key={t}
+                style={[styles.pill, { borderColor: colors.lavRing }]}
+              >
+                <Text
+                  style={[styles.pillText, { color: colors.lavDeep }]}
+                  numberOfLines={1}
+                >
                   {tagName(t)}
                 </Text>
               </View>
@@ -179,52 +214,71 @@ export default function QuestionBrowserScreen() {
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => togglePaper(item.id)}
-          style={[styles.add, { backgroundColor: added ? colors.heroRing : active ? colors.surface : colors.mintBg }]}
+          style={[
+            styles.add,
+            {
+              backgroundColor: added
+                ? colors.heroRing
+                : active
+                  ? colors.surface
+                  : colors.mintBg,
+            },
+          ]}
           accessibilityRole="button"
           accessibilityLabel={added ? "Remove from paper" : "Add to paper"}
         >
-          <Feather name={added ? "check" : "plus"} size={17} color={added ? colors.surface : colors.mintDeep} />
+          <Feather
+            name={added ? "check" : "plus"}
+            size={17}
+            color={added ? colors.surface : colors.mintDeep}
+          />
         </TouchableOpacity>
       </View>
     );
   };
 
-  const concepts = (filter.chapters.length ? filter.chapters : CHAPTERS.map((c) => c.id)).flatMap((c) => conceptsOf(c));
+  const filters = (
+    <FilterPanel
+      draft={draft}
+      edit={edit}
+      onApply={() => apply()}
+      dirty={dirty}
+      styles={styles}
+      wide={split}
+    />
+  );
 
   const list = (
     <View style={split ? styles.listPaneSplit : styles.listPane}>
-      <TouchableOpacity style={styles.filterBar} onPress={() => setSheet(true)} accessibilityRole="button" accessibilityLabel="Filters">
-        <Feather name="sliders" size={17} color={colors.text} />
-        <Text style={styles.filterText} numberOfLines={1}>
-          {summary(filter)}
-        </Text>
-        {n > 0 && (
-          <View style={styles.filterBadge}>
-            <Text style={styles.filterBadgeText}>{n}</Text>
-          </View>
-        )}
-        <Feather name="chevron-down" size={17} color={colors.subtleText} />
-      </TouchableOpacity>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quick} style={{ flexGrow: 0, flexShrink: 0 }}>
-        {QUICK_STATUS.map((s) => (
-          <Chip key={s} small label={STATUS_LABEL[s]} active={filter.status === s} onPress={() => set({ status: s })} />
-        ))}
-      </ScrollView>
-
+      {!split && filters}
       <View style={styles.countRow}>
         <Text style={styles.count}>{results.length} questions</Text>
         <View style={{ flexDirection: "row", gap: 14 }}>
           <TouchableOpacity
             disabled={!mcqIds.length}
-            onPress={() => navigation.navigate("Question", { ids: mcqIds, index: 0, mode: "drill", title: route.params?.title ?? "Practice" })}
+            onPress={() =>
+              navigation.navigate("Question", {
+                ids: mcqIds,
+                index: 0,
+                mode: "drill",
+                title: route.params?.title ?? "Practice",
+              })
+            }
             hitSlop={8}
           >
-            <Text style={[styles.link, !mcqIds.length && { opacity: 0.4 }]}>Practise all</Text>
+            <Text style={[styles.link, !mcqIds.length && { opacity: 0.4 }]}>
+              Practise all
+            </Text>
           </TouchableOpacity>
-          <TouchableOpacity disabled={!notInPaper.length} onPress={() => addToPaper(notInPaper)} hitSlop={8}>
+          <TouchableOpacity
+            disabled={!notInPaper.length}
+            onPress={() => addToPaper(notInPaper)}
+            hitSlop={8}
+          >
             <Text style={[styles.link, !notInPaper.length && { opacity: 0.4 }]}>
-              {notInPaper.length ? `Add ${notInPaper.length} to paper` : "All in paper"}
+              {notInPaper.length
+                ? `Add ${notInPaper.length} to paper`
+                : "All in paper"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -239,15 +293,25 @@ export default function QuestionBrowserScreen() {
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>Nothing matches</Text>
-            <Text style={styles.emptySub}>Loosen a filter or clear the search.</Text>
-            <TouchableOpacity onPress={() => set({ ...EMPTY_FILTER })} style={{ marginTop: 10 }}>
+            <Text style={styles.emptySub}>
+              Loosen a filter or clear the search.
+            </Text>
+            <TouchableOpacity
+              onPress={() => apply({ ...EMPTY_FILTER })}
+              style={{ marginTop: 10 }}
+            >
               <Text style={styles.link}>Clear filters</Text>
             </TouchableOpacity>
           </View>
         }
       />
 
-      <View style={[styles.pager, { paddingBottom: (split ? 0 : insets.bottom) + 10 }]}>
+      <View
+        style={[
+          styles.pager,
+          { paddingBottom: (split ? 0 : insets.bottom) + 10 },
+        ]}
+      >
         <TouchableOpacity
           onPress={() => setPage((x) => Math.max(0, x - 1))}
           disabled={page === 0}
@@ -277,13 +341,18 @@ export default function QuestionBrowserScreen() {
       <Header
         title={route.params?.title ?? "Questions"}
         right={
-          <TouchableOpacity style={styles.paperBtn} onPress={() => navigation.navigate("PaperBuilder")} accessibilityRole="button">
+          <TouchableOpacity
+            style={styles.paperBtn}
+            onPress={() => navigation.navigate("PaperBuilder")}
+            accessibilityRole="button"
+          >
             <Feather name="file-text" size={15} color={colors.surface} />
             <Text style={styles.paperBtnText}>Paper · {paper.ids.length}</Text>
           </TouchableOpacity>
         }
       />
 
+      {split && !fullScreen && filters}
       {split ? (
         <View style={styles.splitRow}>
           {!fullScreen && list}
@@ -304,25 +373,53 @@ export default function QuestionBrowserScreen() {
                   <TouchableOpacity
                     onPress={() => step(-1)}
                     disabled={currentIndex <= 0}
-                    style={[styles.navBtn, currentIndex <= 0 && { opacity: 0.35 }]}
+                    style={[
+                      styles.navBtn,
+                      currentIndex <= 0 && { opacity: 0.35 },
+                    ]}
                     accessibilityLabel="Previous question"
                   >
-                    <Feather name="chevron-left" size={20} color={colors.text} />
+                    <Feather
+                      name="chevron-left"
+                      size={20}
+                      color={colors.text}
+                    />
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => togglePaper(current.id)}
-                    style={[styles.navAdd, { backgroundColor: inPaper.has(current.id) ? colors.mintBg : colors.surface }]}
+                    style={[
+                      styles.navAdd,
+                      {
+                        backgroundColor: inPaper.has(current.id)
+                          ? colors.mintBg
+                          : colors.surface,
+                      },
+                    ]}
                   >
-                    <Feather name={inPaper.has(current.id) ? "check" : "plus"} size={16} color={colors.mintDeep} />
-                    <Text style={styles.navAddText}>{inPaper.has(current.id) ? "In paper" : "Add to paper"}</Text>
+                    <Feather
+                      name={inPaper.has(current.id) ? "check" : "plus"}
+                      size={16}
+                      color={colors.mintDeep}
+                    />
+                    <Text style={styles.navAddText}>
+                      {inPaper.has(current.id) ? "In paper" : "Add to paper"}
+                    </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => step(1)}
                     disabled={currentIndex >= results.length - 1}
-                    style={[styles.navBtn, { backgroundColor: colors.heroRing }, currentIndex >= results.length - 1 && { opacity: 0.35 }]}
+                    style={[
+                      styles.navBtn,
+                      { backgroundColor: colors.heroRing },
+                      currentIndex >= results.length - 1 && { opacity: 0.35 },
+                    ]}
                     accessibilityLabel="Next question"
                   >
-                    <Feather name="chevron-right" size={20} color={colors.surface} />
+                    <Feather
+                      name="chevron-right"
+                      size={20}
+                      color={colors.surface}
+                    />
                   </TouchableOpacity>
                 </View>
               </>
@@ -336,129 +433,217 @@ export default function QuestionBrowserScreen() {
       ) : (
         list
       )}
-
-      <Modal visible={sheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSheet(false)}>
-        <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={["top", "bottom"]}>
-          <View style={styles.sheetHead}>
-            <TouchableOpacity onPress={() => set({ ...EMPTY_FILTER })} hitSlop={8}>
-              <Text style={styles.link}>Reset</Text>
-            </TouchableOpacity>
-            <Text style={styles.sheetTitle}>Filters</Text>
-            <TouchableOpacity onPress={() => setSheet(false)} hitSlop={8}>
-              <Text style={styles.link}>Show {results.length}</Text>
-            </TouchableOpacity>
-          </View>
-          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40, gap: 22 }} keyboardShouldPersistTaps="handled">
-            <View style={styles.search}>
-              <Feather name="search" size={17} color={colors.subtleText} />
-              <TextInput
-                value={filter.text}
-                onChangeText={(text) => set({ text })}
-                placeholder="Search words, e.g. momentum, kanta"
-                placeholderTextColor={colors.faintText}
-                style={styles.searchInput}
-                returnKeyType="search"
-                accessibilityLabel="Search questions"
-              />
-            </View>
-            <Group title="Sort by" styles={styles}>
-              {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
-                <Chip key={k} small label={SORT_LABEL[k]} active={filter.sort === k} onPress={() => set({ sort: k })} />
-              ))}
-            </Group>
-            <Group title="Progress" styles={styles}>
-              {(Object.keys(STATUS_LABEL) as StatusFilter[]).map((k) => (
-                <Chip key={k} small label={STATUS_LABEL[k]} active={filter.status === k} onPress={() => set({ status: k })} />
-              ))}
-            </Group>
-            <View>
-              <Text style={styles.groupTitle}>Form</Text>
-              <Segmented
-                options={[
-                  { value: 0 as const, label: "Both" },
-                  { value: 4 as const, label: "Tingkatan 4" },
-                  { value: 5 as const, label: "Tingkatan 5" },
-                ]}
-                value={filter.form}
-                onChange={(form) => set({ form, chapters: [], concepts: [] })}
-              />
-            </View>
-            <Group title="Chapter" styles={styles}>
-              {CHAPTERS.filter((c) => !filter.form || c.form === filter.form).map((c) => (
-                <Chip
-                  key={c.id}
-                  small
-                  label={c.name}
-                  active={filter.chapters.includes(c.id)}
-                  onPress={() => set({ chapters: toggle(filter.chapters, c.id), concepts: [] })}
-                />
-              ))}
-            </Group>
-            <Group title="Concept" styles={styles}>
-              {concepts
-                .filter((t) => !filter.form || t.form === filter.form)
-                .map((t) => (
-                  <Chip
-                    key={t.id}
-                    small
-                    tone="lav"
-                    label={t.name}
-                    active={filter.concepts.includes(t.id)}
-                    onPress={() => set({ concepts: toggle(filter.concepts, t.id) })}
-                  />
-                ))}
-            </Group>
-            <Group title="Year" styles={styles}>
-              {YEARS.map((y) => (
-                <Chip key={y} small tone="sky" label={String(y)} active={filter.years.includes(y)} onPress={() => set({ years: toggle(filter.years, y) })} />
-              ))}
-            </Group>
-            <Group title="State / source" styles={styles}>
-              {REGIONS.map((r) => (
-                <Chip key={r} small tone="sky" label={sourceName(r)} active={filter.regions.includes(r)} onPress={() => set({ regions: toggle(filter.regions, r) })} />
-              ))}
-            </Group>
-            <Group title="Paper" styles={styles}>
-              {PAPER_CODES.map((p) => (
-                <Chip key={p} small tone="sky" label={p === "K1" ? "Kertas 1" : p === "K2" ? "Kertas 2" : p} active={filter.papers.includes(p)} onPress={() => set({ papers: toggle(filter.papers, p) })} />
-              ))}
-            </Group>
-            <View>
-              <Text style={styles.groupTitle}>Type</Text>
-              <Segmented
-                options={[
-                  { value: "all" as const, label: "All" },
-                  { value: "mcq" as const, label: "Objektif" },
-                  { value: "structured" as const, label: "Struktur" },
-                ]}
-                value={filter.type}
-                onChange={(type) => set({ type })}
-              />
-            </View>
-            <View>
-              <Text style={styles.groupTitle}>Diagram</Text>
-              <Segmented
-                options={[
-                  { value: "any" as const, label: "Any" },
-                  { value: "with" as const, label: "With diagram" },
-                  { value: "without" as const, label: "Text only" },
-                ]}
-                value={filter.diagram}
-                onChange={(diagram) => set({ diagram })}
-              />
-            </View>
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
     </SafeAreaView>
   );
 }
 
-function Group({ title, children, styles }: { title: string; children: React.ReactNode; styles: ReturnType<typeof createStyles> }) {
+const FORM_OPTS: DropdownOption<0 | 4 | 5>[] = [
+  { value: 0, label: "Both forms" },
+  { value: 4, label: "Tingkatan 4" },
+  { value: 5, label: "Tingkatan 5" },
+];
+const SUBJECT_OPTS: DropdownOption<string>[] = [
+  { value: "fizik", label: "Fizik" },
+];
+const PAPER_OPTS: DropdownOption<string>[] = [
+  { value: "", label: "All papers" },
+  ...PAPER_CODES.map((p) => ({
+    value: p,
+    label:
+      p === "K1"
+        ? "Kertas 1 (Objektif)"
+        : p === "K2"
+          ? "Kertas 2 (Struktur)"
+          : p,
+  })),
+];
+const YEAR_OPTS: DropdownOption<number>[] = [
+  { value: 0, label: "All years" },
+  ...YEARS.map((y) => ({ value: y, label: String(y) })),
+];
+const SOURCE_OPTS: DropdownOption<string>[] = [
+  { value: "", label: "All states" },
+  ...REGIONS.map((r) => ({ value: r, label: sourceName(r) })),
+];
+const STATUS_OPTS: DropdownOption<StatusFilter>[] = (
+  Object.keys(STATUS_LABEL) as StatusFilter[]
+).map((k) => ({
+  value: k,
+  label: k === "all" ? "Any progress" : STATUS_LABEL[k],
+}));
+const SORT_OPTS: DropdownOption<SortKey>[] = (
+  Object.keys(SORT_LABEL) as SortKey[]
+).map((k) => ({ value: k, label: `Sort: ${SORT_LABEL[k]}` }));
+
+/** Topic value: "" for all, "c:<chapter>" or "k:<concept>". */
+function topicValue(f: QuestionFilter): string {
+  if (f.concepts[0]) return `k:${f.concepts[0]}`;
+  if (f.chapters[0]) return `c:${f.chapters[0]}`;
+  return "";
+}
+
+function FilterPanel({
+  draft,
+  edit,
+  onApply,
+  dirty,
+  styles,
+  wide,
+}: {
+  draft: QuestionFilter;
+  edit: (p: Partial<QuestionFilter>) => void;
+  onApply: () => void;
+  dirty: boolean;
+  styles: ReturnType<typeof createStyles>;
+  wide: boolean;
+}) {
+  const { colors } = useTheme();
+  const [more, setMore] = useState(false);
+  const extra =
+    (draft.regions.length ? 1 : 0) +
+    (draft.status !== "all" ? 1 : 0) +
+    (draft.sort !== EMPTY_FILTER.sort ? 1 : 0);
+  const showExtra = wide || more;
+  const topicOpts = useMemo<DropdownOption<string>[]>(() => {
+    const out: DropdownOption<string>[] = [{ value: "", label: "All topics" }];
+    for (const c of CHAPTERS) {
+      if (draft.form && c.form !== draft.form) continue;
+      out.push({ value: `c:${c.id}`, label: chapterLabel(c.id) });
+      for (const k of conceptsOf(c.id))
+        out.push({ value: `k:${k.id}`, label: k.name, sub: true });
+    }
+    return out;
+  }, [draft.form]);
+
+  const setTopic = (v: string) => {
+    if (!v) return edit({ chapters: [], concepts: [] });
+    const [kind, id] = [v.slice(0, 1), v.slice(2)];
+    if (kind === "c") edit({ chapters: [id], concepts: [] });
+    else edit({ chapters: [], concepts: [id] });
+  };
+
+  const actions = (
+    <View
+      style={[styles.fActions, wide && { width: "40%", paddingHorizontal: 5 }]}
+    >
+      <TouchableOpacity
+        style={[
+          styles.getBtn,
+          dirty && {
+            backgroundColor: colors.heroRing,
+            borderColor: colors.heroRing,
+          },
+        ]}
+        onPress={onApply}
+        accessibilityRole="button"
+      >
+        <Feather
+          name="search"
+          size={16}
+          color={dirty ? colors.surface : colors.text}
+        />
+        <Text style={[styles.getBtnText, dirty && { color: colors.surface }]}>
+          Get Questions
+        </Text>
+      </TouchableOpacity>
+      {!wide && (
+        <TouchableOpacity
+          onPress={() => setMore((x) => !x)}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Text style={styles.moreLink}>
+            {more
+              ? "Fewer filters"
+              : extra
+                ? `More filters (${extra})`
+                : "More filters"}
+          </Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+  const row = wide ? styles.fRowWide : styles.fRow;
+  const cell = wide ? styles.fCellWide : styles.fCell;
   return (
-    <View>
-      <Text style={styles.groupTitle}>{title}</Text>
-      <View style={styles.chips}>{children}</View>
+    <View style={styles.fPanel}>
+      <View style={row}>
+        <View style={cell}>
+          <Dropdown
+            label="Level"
+            placeholder="Level"
+            value={draft.form}
+            options={FORM_OPTS}
+            onChange={(form) => edit({ form, chapters: [], concepts: [] })}
+          />
+        </View>
+        {wide && (
+          <View style={cell}>
+            <Dropdown
+              label="Subject"
+              value="fizik"
+              options={SUBJECT_OPTS}
+              onChange={() => {}}
+            />
+          </View>
+        )}
+        <View style={cell}>
+          <Dropdown
+            label="Component"
+            placeholder="Component"
+            value={draft.papers[0] ?? ""}
+            options={PAPER_OPTS}
+            onChange={(p) => edit({ papers: p ? [p] : [] })}
+          />
+        </View>
+        <View style={cell}>
+          <Dropdown
+            label="Topic"
+            placeholder="Topic"
+            value={topicValue(draft)}
+            options={topicOpts}
+            onChange={setTopic}
+          />
+        </View>
+        <View style={cell}>
+          <Dropdown
+            label="Year"
+            value={draft.years[0] ?? 0}
+            options={YEAR_OPTS}
+            onChange={(y) => edit({ years: y ? [y] : [] })}
+          />
+        </View>
+        {showExtra && (
+          <>
+            <View style={cell}>
+              <Dropdown
+                label="State"
+                value={draft.regions[0] ?? ""}
+                options={SOURCE_OPTS}
+                onChange={(r) => edit({ regions: r ? [r] : [] })}
+              />
+            </View>
+            <View style={cell}>
+              <Dropdown
+                label="Progress"
+                value={draft.status}
+                options={STATUS_OPTS}
+                onChange={(status) => edit({ status })}
+              />
+            </View>
+            <View style={cell}>
+              <Dropdown
+                label="Sort"
+                value={draft.sort}
+                options={SORT_OPTS}
+                onChange={(sort) => edit({ sort })}
+              />
+            </View>
+          </>
+        )}
+        {wide && actions}
+      </View>
+      {!wide && actions}
     </View>
   );
 }
@@ -469,44 +654,60 @@ const createStyles = (colors: ThemeColors) =>
       safeArea: { flex: 1, backgroundColor: colors.background },
       splitRow: { flex: 1, flexDirection: "row" },
       listPane: { flex: 1 },
-      listPaneSplit: { width: 420, flexShrink: 0, borderRightWidth: 1, borderRightColor: colors.border },
+      listPaneSplit: {
+        width: 420,
+        flexShrink: 0,
+        borderRightWidth: 1,
+        borderRightColor: colors.border,
+      },
       detailPane: { flex: 1, paddingTop: 4 },
-      filterBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
+      fPanel: {
         marginHorizontal: 16,
         marginTop: 4,
+        marginBottom: 8,
+        padding: 12,
+        gap: 10,
         backgroundColor: colors.surface,
-        borderRadius: 14,
+        borderRadius: 16,
         borderWidth: 1,
         borderColor: colors.border,
-        paddingHorizontal: 14,
-        minHeight: 48,
       },
-      filterText: { flex: 1, fontSize: 14, color: colors.text, fontWeight: "800" },
-      filterBadge: {
-        minWidth: 20,
-        height: 20,
-        borderRadius: 10,
-        backgroundColor: colors.heroRing,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 5,
+      fRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        marginHorizontal: -4,
+        rowGap: 8,
       },
-      filterBadgeText: { color: colors.surface, fontSize: 11, fontWeight: "800" },
-      search: {
+      fRowWide: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        marginHorizontal: -5,
+        rowGap: 10,
+      },
+      fCell: { width: "50%", paddingHorizontal: 4, flexDirection: "row" },
+      fCellWide: { width: "20%", paddingHorizontal: 5, flexDirection: "row" },
+      fActions: { flexDirection: "row", alignItems: "center", gap: 10 },
+      getBtn: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-        backgroundColor: colors.surface,
-        borderRadius: 14,
-        paddingHorizontal: 12,
-        minHeight: 46,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: 12,
+        paddingHorizontal: 16,
+        minHeight: 44,
+        backgroundColor: colors.background,
       },
-      searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 10 },
-      quick: { gap: 8, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center", minHeight: 56 },
-      countRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingBottom: 4, gap: 8 },
+      moreLink: { fontSize: 14, color: colors.mintDeep, fontWeight: "800" },
+      getBtnText: { fontSize: 14.5, color: colors.text, fontWeight: "800" },
+      countRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingHorizontal: 16,
+        paddingBottom: 4,
+        gap: 8,
+      },
       count: { fontSize: 13, color: colors.subtleText, flexShrink: 1 },
       link: { fontSize: 14, color: colors.mintDeep, fontWeight: "800" },
       list: { padding: 16, paddingTop: 6, gap: 10 },
@@ -524,13 +725,29 @@ const createStyles = (colors: ThemeColors) =>
       accent: { width: 5, alignSelf: "stretch" },
       cardBody: { flex: 1, paddingVertical: 12, paddingLeft: 6, gap: 8 },
       cardTop: { flexDirection: "row", alignItems: "center", gap: 8 },
-      qno: { fontSize: 16, color: colors.text, fontFamily: fontFamily.quicksand.bold },
+      qno: {
+        fontSize: 16,
+        color: colors.text,
+        fontFamily: fontFamily.quicksand.bold,
+      },
       code: { fontSize: 12, color: colors.subtleText, fontWeight: "800" },
       pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-      pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, maxWidth: "100%" },
+      pill: {
+        borderWidth: 1,
+        borderRadius: 999,
+        paddingHorizontal: 9,
+        paddingVertical: 3,
+        maxWidth: "100%",
+      },
       pillText: { fontSize: 12, fontWeight: "800" },
       cardMeta: { fontSize: 12, color: colors.subtleText },
-      add: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+      add: {
+        width: 40,
+        height: 40,
+        borderRadius: 12,
+        alignItems: "center",
+        justifyContent: "center",
+      },
       pager: {
         flexDirection: "row",
         alignItems: "center",
@@ -563,7 +780,11 @@ const createStyles = (colors: ThemeColors) =>
         paddingHorizontal: 12,
         minHeight: 36,
       },
-      paperBtnText: { color: colors.surface, fontSize: 13.5, fontWeight: "800" },
+      paperBtnText: {
+        color: colors.surface,
+        fontSize: 13.5,
+        fontWeight: "800",
+      },
       detailNav: {
         position: "absolute",
         left: 16,
@@ -572,20 +793,27 @@ const createStyles = (colors: ThemeColors) =>
         flexDirection: "row",
         gap: 10,
       },
-      navBtn: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
-      navAdd: { flex: 1, height: 48, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: colors.border },
-      navAddText: { fontSize: 14.5, color: colors.mintDeep, fontWeight: "800" },
-      sheetHead: {
-        flexDirection: "row",
-        justifyContent: "space-between",
+      navBtn: {
+        width: 48,
+        height: 48,
+        borderRadius: 14,
+        backgroundColor: colors.surface,
         alignItems: "center",
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.border,
+        justifyContent: "center",
+        borderWidth: 1,
+        borderColor: colors.border,
       },
-      sheetTitle: { fontSize: 17, color: colors.text, fontFamily: fontFamily.quicksand.bold },
-      groupTitle: { fontSize: 12.5, color: colors.subtleText, fontWeight: "800", letterSpacing: 0.5, textTransform: "uppercase", marginBottom: 8 },
-      chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    })
+      navAdd: {
+        flex: 1,
+        height: 48,
+        borderRadius: 14,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        borderWidth: 1,
+        borderColor: colors.border,
+      },
+      navAddText: { fontSize: 14.5, color: colors.mintDeep, fontWeight: "800" },
+    }),
   );

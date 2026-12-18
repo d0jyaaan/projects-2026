@@ -179,7 +179,10 @@ export function regionOf(q: Question): string {
 }
 
 export function optionText(v: Bilingual | string, lang: Lang): string {
-  return typeof v === "string" ? v : v[lang];
+  if (typeof v !== "string") return v[lang] || v.ms || v.en;
+  // Some papers print both languages in one option ("Graf A / Graph A").
+  const m = v.match(/^(.+?) \/ (.+)$/);
+  return m ? (lang === "ms" ? m[1] : m[2]) : v;
 }
 
 export function figureAsset(key: string | undefined) {

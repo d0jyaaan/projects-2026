@@ -271,7 +271,6 @@ function Scheme({
   attempts: number;
   correct: number;
 }) {
-  const src = q.answer_source === "skema" ? "From the trial paper's official skema." : "Not from the official skema. Unverified.";
   return (
     <View style={{ gap: 12, marginTop: 14 }}>
       {q.type === "mcq" && q.answer && q.options && (
@@ -281,7 +280,6 @@ function Scheme({
           </View>
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={styles.schemeAnswer}>{optionText(q.options[q.answer], lang).replace(/ \| /g, "\n")}</Text>
-            <Text style={styles.schemeSrc}>{src}</Text>
           </View>
         </View>
       )}
