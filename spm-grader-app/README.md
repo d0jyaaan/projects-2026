@@ -99,6 +99,44 @@ it. Grade it." instead of explaining the two input fields, "Nothing
 graded yet" instead of "No graded essays yet." No emojis anywhere;
 icons are `Feather` from `@expo/vector-icons`.
 
+## Practice tab (SPM question bank)
+
+Browse trial-paper questions, answer MCQs in the app, and build a custom
+paper as a PDF (with a separate answer scheme PDF).
+
+- **Data**: `src/practice/data/` and `assets/questionbank/` are generated
+  from the question bank folder by
+  `node scripts/build-questionbank.mjs "D:\Projects\Grading App\questionbank"`
+  (add `--approved-only` once questions are reviewed). Re-run it after
+  importing new papers, then commit.
+- **Screens** (`src/screens/practice/`): Practice home (smart drill, weak
+  topics, chapters), question browser (search, progress chips, and a
+  filter sheet for form, chapter, concept, year, state, paper, type,
+  diagram, sort), question viewer (BM/EN, figures, answer + skema,
+  footnotes, bookmark), paper builder (title, school line, Quick fill,
+  reorder, language, PDFs) and Progress.
+- **Tracking** (`src/practice/PracticeContext.tsx`, `skill.ts`): stored on
+  the device per user. Answering in the app records each attempt, updates
+  an Elo-style skill per chapter and puts missed questions on a review
+  schedule (1 day, then 2.5x). Downloading a question paper marks its
+  questions as done. Smart drill mixes about 50% due reviews, 35% weak
+  topics and 15% new questions.
+- **PDF**: `expo-print` + `expo-sharing` on iOS/Android (share sheet, save
+  to Files). On web the paper opens the browser's print dialog, where
+  "Save as PDF" downloads it.
+
+### Trying it on an iPhone
+
+The App Store Expo Go only runs the newest Expo SDK, and this app is on
+SDK 54 with native Google Sign-In, so use the web build over Wi-Fi:
+
+1. On the PC: `npx expo start --web` (PC and iPhone on the same Wi-Fi).
+2. Find the PC's IP (`ipconfig`, IPv4 address), then open
+   `http://<that IP>:8081` in Safari on the iPhone.
+3. On the sign-in screen tap **Try without signing in (dev only)**. That
+   link only exists in development builds.
+4. Share > Add to Home Screen gives it a full-screen icon.
+
 ## Structure
 
 ```

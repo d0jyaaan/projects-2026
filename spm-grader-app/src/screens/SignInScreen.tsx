@@ -8,7 +8,7 @@ import { withFontFamily, fontFamily } from "../theme/typography";
 
 export default function SignInScreen() {
   const { colors, isDark } = useTheme();
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, continueAsGuest } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -56,6 +56,14 @@ export default function SignInScreen() {
         </TouchableOpacity>
 
         {error && <Text style={styles.errorText}>{error}</Text>}
+
+        {__DEV__ && (
+          <TouchableOpacity onPress={continueAsGuest} style={{ marginTop: 18, padding: 10 }} accessibilityRole="button">
+            <Text style={{ color: colors.subtleText, fontSize: 14, textDecorationLine: "underline" }}>
+              Try without signing in (dev only)
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
     </SafeAreaView>
   );

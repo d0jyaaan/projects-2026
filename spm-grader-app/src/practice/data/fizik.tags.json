@@ -1,0 +1,1246 @@
+{
+ "subject": "fizik",
+ "syllabus": "KSSM Tingkatan 4-5",
+ "version": 1,
+ "tags": [
+  {
+   "id": "measurement",
+   "name": "Pengukuran",
+   "kind": "chapter",
+   "form": 4,
+   "aliases": [
+    "measurement"
+   ]
+  },
+  {
+   "id": "physical-quantities",
+   "name": "Kuantiti fizik",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "physical quantity",
+    "si unit",
+    "units",
+    "unit si",
+    "scalar",
+    "vector"
+   ]
+  },
+  {
+   "id": "scientific-investigation",
+   "name": "Penyiasatan saintifik",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "scientific investigation",
+    "experiment",
+    "graph analysis"
+   ]
+  },
+  {
+   "id": "force-motion-1",
+   "name": "Daya dan Gerakan I",
+   "kind": "chapter",
+   "form": 4,
+   "aliases": [
+    "force and motion 1",
+    "kinematics"
+   ]
+  },
+  {
+   "id": "linear-motion",
+   "name": "Gerakan linear",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "linear motion",
+    "velocity",
+    "acceleration",
+    "sesaran",
+    "halaju",
+    "pecutan"
+   ]
+  },
+  {
+   "id": "motion-graphs",
+   "name": "Graf gerakan linear",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "motion graphs",
+    "s-t graph",
+    "v-t graph"
+   ]
+  },
+  {
+   "id": "free-fall",
+   "name": "Gerakan jatuh bebas",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "free fall",
+    "gravitational acceleration"
+   ]
+  },
+  {
+   "id": "inertia",
+   "name": "Inersia",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "inertia",
+    "newton first law"
+   ]
+  },
+  {
+   "id": "momentum",
+   "name": "Momentum",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "momentum",
+    "conservation of momentum",
+    "collision",
+    "perlanggaran"
+   ]
+  },
+  {
+   "id": "force",
+   "name": "Daya",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "force",
+    "newton second law",
+    "f=ma"
+   ]
+  },
+  {
+   "id": "impulse",
+   "name": "Impuls dan daya impuls",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "impulse",
+    "impulsive force"
+   ]
+  },
+  {
+   "id": "weight",
+   "name": "Berat",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "weight",
+    "mass"
+   ]
+  },
+  {
+   "id": "gravitation",
+   "name": "Kegravitian",
+   "kind": "chapter",
+   "form": 4,
+   "aliases": [
+    "gravitation",
+    "gravity"
+   ]
+  },
+  {
+   "id": "newton-gravitation",
+   "name": "Hukum Kegravitian Semesta Newton",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "universal gravitation",
+    "newton law of gravitation",
+    "centripetal force"
+   ]
+  },
+  {
+   "id": "kepler-laws",
+   "name": "Hukum Kepler",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "kepler",
+    "orbit"
+   ]
+  },
+  {
+   "id": "satellites",
+   "name": "Satelit buatan manusia",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "satellite",
+    "escape velocity",
+    "halaju lepas",
+    "geostationary"
+   ]
+  },
+  {
+   "id": "heat",
+   "name": "Haba",
+   "kind": "chapter",
+   "form": 4,
+   "aliases": [
+    "heat",
+    "thermal"
+   ]
+  },
+  {
+   "id": "thermal-equilibrium",
+   "name": "Keseimbangan terma",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "thermal equilibrium",
+    "temperature"
+   ]
+  },
+  {
+   "id": "specific-heat-capacity",
+   "name": "Muatan haba tentu",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "specific heat capacity",
+    "shc"
+   ]
+  },
+  {
+   "id": "specific-latent-heat",
+   "name": "Haba pendam tentu",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "latent heat",
+    "specific latent heat",
+    "melting",
+    "boiling"
+   ]
+  },
+  {
+   "id": "gas-laws",
+   "name": "Hukum gas",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "gas laws",
+    "boyle",
+    "charles",
+    "gay-lussac",
+    "hukum boyle",
+    "hukum charles"
+   ]
+  },
+  {
+   "id": "waves",
+   "name": "Gelombang",
+   "kind": "chapter",
+   "form": 4,
+   "aliases": [
+    "waves"
+   ]
+  },
+  {
+   "id": "wave-basics",
+   "name": "Asas gelombang",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "wave basics",
+    "wavelength",
+    "frequency",
+    "amplitude",
+    "transverse",
+    "longitudinal"
+   ]
+  },
+  {
+   "id": "damping-resonance",
+   "name": "Pelembapan dan resonans",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "damping",
+    "resonance"
+   ]
+  },
+  {
+   "id": "wave-reflection",
+   "name": "Pantulan gelombang",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "reflection of waves"
+   ]
+  },
+  {
+   "id": "wave-refraction",
+   "name": "Pembiasan gelombang",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "refraction of waves"
+   ]
+  },
+  {
+   "id": "diffraction",
+   "name": "Pembelauan gelombang",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "diffraction"
+   ]
+  },
+  {
+   "id": "interference",
+   "name": "Interferens gelombang",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "interference",
+    "young double slit"
+   ]
+  },
+  {
+   "id": "em-waves",
+   "name": "Gelombang elektromagnet",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "electromagnetic waves",
+    "em spectrum",
+    "spektrum elektromagnet"
+   ]
+  },
+  {
+   "id": "light-optics",
+   "name": "Cahaya dan Optik",
+   "kind": "chapter",
+   "form": 4,
+   "aliases": [
+    "light and optics",
+    "optics"
+   ]
+  },
+  {
+   "id": "light-refraction",
+   "name": "Pembiasan cahaya",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "refraction of light",
+    "refractive index",
+    "snell"
+   ]
+  },
+  {
+   "id": "total-internal-reflection",
+   "name": "Pantulan dalam penuh",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "total internal reflection",
+    "critical angle",
+    "optical fibre"
+   ]
+  },
+  {
+   "id": "lens-images",
+   "name": "Pembentukan imej oleh kanta",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "lens",
+    "convex lens",
+    "concave lens",
+    "ray diagram"
+   ]
+  },
+  {
+   "id": "thin-lens-formula",
+   "name": "Formula kanta nipis",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "thin lens formula",
+    "lens equation"
+   ]
+  },
+  {
+   "id": "optical-instruments",
+   "name": "Peralatan optik",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "microscope",
+    "telescope",
+    "optical instruments"
+   ]
+  },
+  {
+   "id": "spherical-mirrors",
+   "name": "Pembentukan imej oleh cermin sfera",
+   "kind": "concept",
+   "form": 4,
+   "aliases": [
+    "spherical mirror",
+    "concave mirror",
+    "convex mirror"
+   ]
+  },
+  {
+   "id": "force-motion-2",
+   "name": "Daya dan Gerakan II",
+   "kind": "chapter",
+   "form": 5,
+   "aliases": [
+    "force and motion 2",
+    "statics"
+   ]
+  },
+  {
+   "id": "resultant-force",
+   "name": "Daya paduan",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "resultant force"
+   ]
+  },
+  {
+   "id": "resolution-of-forces",
+   "name": "Leraian daya",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "resolution of forces",
+    "components"
+   ]
+  },
+  {
+   "id": "forces-equilibrium",
+   "name": "Keseimbangan daya",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "equilibrium of forces",
+    "triangle of forces"
+   ]
+  },
+  {
+   "id": "elasticity",
+   "name": "Kekenyalan",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "elasticity",
+    "hooke law",
+    "spring",
+    "spring constant",
+    "hukum hooke"
+   ]
+  },
+  {
+   "id": "pressure",
+   "name": "Tekanan",
+   "kind": "chapter",
+   "form": 5,
+   "aliases": [
+    "pressure"
+   ]
+  },
+  {
+   "id": "liquid-pressure",
+   "name": "Tekanan dalam cecair",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "liquid pressure",
+    "pressure in liquids"
+   ]
+  },
+  {
+   "id": "atmospheric-pressure",
+   "name": "Tekanan atmosfera",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "atmospheric pressure",
+    "barometer"
+   ]
+  },
+  {
+   "id": "gas-pressure",
+   "name": "Tekanan gas",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "gas pressure",
+    "manometer"
+   ]
+  },
+  {
+   "id": "pascal-principle",
+   "name": "Prinsip Pascal",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "pascal",
+    "hydraulic"
+   ]
+  },
+  {
+   "id": "archimedes-principle",
+   "name": "Prinsip Archimedes",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "archimedes",
+    "buoyancy",
+    "daya apungan"
+   ]
+  },
+  {
+   "id": "bernoulli-principle",
+   "name": "Prinsip Bernoulli",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "bernoulli",
+    "lift",
+    "aerofoil"
+   ]
+  },
+  {
+   "id": "electricity",
+   "name": "Elektrik",
+   "kind": "chapter",
+   "form": 5,
+   "aliases": [
+    "electricity",
+    "current electricity"
+   ]
+  },
+  {
+   "id": "current-pd",
+   "name": "Arus dan beza keupayaan",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "current",
+    "potential difference",
+    "electric field",
+    "voltage"
+   ]
+  },
+  {
+   "id": "resistance",
+   "name": "Rintangan",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "resistance",
+    "ohm law",
+    "resistivity",
+    "series",
+    "parallel",
+    "hukum ohm"
+   ]
+  },
+  {
+   "id": "emf-internal-resistance",
+   "name": "Daya gerak elektrik dan rintangan dalam",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "emf",
+    "internal resistance",
+    "dge"
+   ]
+  },
+  {
+   "id": "electrical-energy-power",
+   "name": "Tenaga dan kuasa elektrik",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "electrical energy",
+    "electrical power",
+    "efficiency",
+    "kwh"
+   ]
+  },
+  {
+   "id": "electromagnetism",
+   "name": "Keelektromagnetan",
+   "kind": "chapter",
+   "form": 5,
+   "aliases": [
+    "electromagnetism",
+    "elektromagnet"
+   ]
+  },
+  {
+   "id": "force-on-conductor",
+   "name": "Daya ke atas konduktor pembawa arus dalam medan magnet",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "force on current-carrying conductor",
+    "motor effect",
+    "fleming left hand",
+    "dc motor",
+    "motor arus terus"
+   ]
+  },
+  {
+   "id": "em-induction",
+   "name": "Aruhan elektromagnet",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "electromagnetic induction",
+    "induction",
+    "faraday",
+    "lenz",
+    "generator",
+    "aruhan"
+   ]
+  },
+  {
+   "id": "transformer",
+   "name": "Transformer unggul",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "transformer",
+    "ideal transformer",
+    "step-up",
+    "step-down",
+    "transformer injak naik"
+   ]
+  },
+  {
+   "id": "electronics",
+   "name": "Elektronik",
+   "kind": "chapter",
+   "form": 5,
+   "aliases": [
+    "electronics"
+   ]
+  },
+  {
+   "id": "electrons",
+   "name": "Elektron",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "electron",
+    "thermionic emission",
+    "cathode ray",
+    "cro",
+    "sinar katod"
+   ]
+  },
+  {
+   "id": "semiconductor-diode",
+   "name": "Diod semikonduktor",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "diode",
+    "semiconductor",
+    "rectification",
+    "rektifikasi",
+    "doping"
+   ]
+  },
+  {
+   "id": "transistor",
+   "name": "Transistor",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "transistor",
+    "amplifier",
+    "switch",
+    "suis automatik"
+   ]
+  },
+  {
+   "id": "nuclear-physics",
+   "name": "Fizik Nuklear",
+   "kind": "chapter",
+   "form": 5,
+   "aliases": [
+    "nuclear physics"
+   ]
+  },
+  {
+   "id": "radioactive-decay",
+   "name": "Reputan radioaktif",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "radioactive decay",
+    "half-life",
+    "separuh hayat",
+    "alpha",
+    "beta",
+    "gamma"
+   ]
+  },
+  {
+   "id": "nuclear-energy",
+   "name": "Tenaga nuklear",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "nuclear energy",
+    "fission",
+    "fusion",
+    "mass defect",
+    "e=mc2",
+    "pembelahan",
+    "pelakuran"
+   ]
+  },
+  {
+   "id": "quantum-physics",
+   "name": "Fizik Kuantum",
+   "kind": "chapter",
+   "form": 5,
+   "aliases": [
+    "quantum physics"
+   ]
+  },
+  {
+   "id": "quantum-theory-light",
+   "name": "Teori kuantum cahaya",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "quantum theory",
+    "photon",
+    "planck",
+    "quantum of energy"
+   ]
+  },
+  {
+   "id": "photoelectric-effect",
+   "name": "Kesan fotoelektrik",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "photoelectric effect",
+    "threshold frequency"
+   ]
+  },
+  {
+   "id": "einstein-photoelectric",
+   "name": "Teori fotoelektrik Einstein",
+   "kind": "concept",
+   "form": 5,
+   "aliases": [
+    "einstein",
+    "work function",
+    "fungsi kerja"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "physical-quantities",
+   "to": "measurement",
+   "type": "part_of"
+  },
+  {
+   "from": "scientific-investigation",
+   "to": "measurement",
+   "type": "part_of"
+  },
+  {
+   "from": "linear-motion",
+   "to": "force-motion-1",
+   "type": "part_of"
+  },
+  {
+   "from": "motion-graphs",
+   "to": "force-motion-1",
+   "type": "part_of"
+  },
+  {
+   "from": "free-fall",
+   "to": "force-motion-1",
+   "type": "part_of"
+  },
+  {
+   "from": "inertia",
+   "to": "force-motion-1",
+   "type": "part_of"
+  },
+  {
+   "from": "momentum",
+   "to": "force-motion-1",
+   "type": "part_of"
+  },
+  {
+   "from": "force",
+   "to": "force-motion-1",
+   "type": "part_of"
+  },
+  {
+   "from": "impulse",
+   "to": "force-motion-1",
+   "type": "part_of"
+  },
+  {
+   "from": "weight",
+   "to": "force-motion-1",
+   "type": "part_of"
+  },
+  {
+   "from": "newton-gravitation",
+   "to": "gravitation",
+   "type": "part_of"
+  },
+  {
+   "from": "kepler-laws",
+   "to": "gravitation",
+   "type": "part_of"
+  },
+  {
+   "from": "satellites",
+   "to": "gravitation",
+   "type": "part_of"
+  },
+  {
+   "from": "thermal-equilibrium",
+   "to": "heat",
+   "type": "part_of"
+  },
+  {
+   "from": "specific-heat-capacity",
+   "to": "heat",
+   "type": "part_of"
+  },
+  {
+   "from": "specific-latent-heat",
+   "to": "heat",
+   "type": "part_of"
+  },
+  {
+   "from": "gas-laws",
+   "to": "heat",
+   "type": "part_of"
+  },
+  {
+   "from": "wave-basics",
+   "to": "waves",
+   "type": "part_of"
+  },
+  {
+   "from": "damping-resonance",
+   "to": "waves",
+   "type": "part_of"
+  },
+  {
+   "from": "wave-reflection",
+   "to": "waves",
+   "type": "part_of"
+  },
+  {
+   "from": "wave-refraction",
+   "to": "waves",
+   "type": "part_of"
+  },
+  {
+   "from": "diffraction",
+   "to": "waves",
+   "type": "part_of"
+  },
+  {
+   "from": "interference",
+   "to": "waves",
+   "type": "part_of"
+  },
+  {
+   "from": "em-waves",
+   "to": "waves",
+   "type": "part_of"
+  },
+  {
+   "from": "light-refraction",
+   "to": "light-optics",
+   "type": "part_of"
+  },
+  {
+   "from": "total-internal-reflection",
+   "to": "light-optics",
+   "type": "part_of"
+  },
+  {
+   "from": "lens-images",
+   "to": "light-optics",
+   "type": "part_of"
+  },
+  {
+   "from": "thin-lens-formula",
+   "to": "light-optics",
+   "type": "part_of"
+  },
+  {
+   "from": "optical-instruments",
+   "to": "light-optics",
+   "type": "part_of"
+  },
+  {
+   "from": "spherical-mirrors",
+   "to": "light-optics",
+   "type": "part_of"
+  },
+  {
+   "from": "resultant-force",
+   "to": "force-motion-2",
+   "type": "part_of"
+  },
+  {
+   "from": "resolution-of-forces",
+   "to": "force-motion-2",
+   "type": "part_of"
+  },
+  {
+   "from": "forces-equilibrium",
+   "to": "force-motion-2",
+   "type": "part_of"
+  },
+  {
+   "from": "elasticity",
+   "to": "force-motion-2",
+   "type": "part_of"
+  },
+  {
+   "from": "liquid-pressure",
+   "to": "pressure",
+   "type": "part_of"
+  },
+  {
+   "from": "atmospheric-pressure",
+   "to": "pressure",
+   "type": "part_of"
+  },
+  {
+   "from": "gas-pressure",
+   "to": "pressure",
+   "type": "part_of"
+  },
+  {
+   "from": "pascal-principle",
+   "to": "pressure",
+   "type": "part_of"
+  },
+  {
+   "from": "archimedes-principle",
+   "to": "pressure",
+   "type": "part_of"
+  },
+  {
+   "from": "bernoulli-principle",
+   "to": "pressure",
+   "type": "part_of"
+  },
+  {
+   "from": "current-pd",
+   "to": "electricity",
+   "type": "part_of"
+  },
+  {
+   "from": "resistance",
+   "to": "electricity",
+   "type": "part_of"
+  },
+  {
+   "from": "emf-internal-resistance",
+   "to": "electricity",
+   "type": "part_of"
+  },
+  {
+   "from": "electrical-energy-power",
+   "to": "electricity",
+   "type": "part_of"
+  },
+  {
+   "from": "force-on-conductor",
+   "to": "electromagnetism",
+   "type": "part_of"
+  },
+  {
+   "from": "em-induction",
+   "to": "electromagnetism",
+   "type": "part_of"
+  },
+  {
+   "from": "transformer",
+   "to": "electromagnetism",
+   "type": "part_of"
+  },
+  {
+   "from": "electrons",
+   "to": "electronics",
+   "type": "part_of"
+  },
+  {
+   "from": "semiconductor-diode",
+   "to": "electronics",
+   "type": "part_of"
+  },
+  {
+   "from": "transistor",
+   "to": "electronics",
+   "type": "part_of"
+  },
+  {
+   "from": "radioactive-decay",
+   "to": "nuclear-physics",
+   "type": "part_of"
+  },
+  {
+   "from": "nuclear-energy",
+   "to": "nuclear-physics",
+   "type": "part_of"
+  },
+  {
+   "from": "quantum-theory-light",
+   "to": "quantum-physics",
+   "type": "part_of"
+  },
+  {
+   "from": "photoelectric-effect",
+   "to": "quantum-physics",
+   "type": "part_of"
+  },
+  {
+   "from": "einstein-photoelectric",
+   "to": "quantum-physics",
+   "type": "part_of"
+  },
+  {
+   "from": "linear-motion",
+   "to": "physical-quantities",
+   "type": "requires"
+  },
+  {
+   "from": "motion-graphs",
+   "to": "linear-motion",
+   "type": "requires"
+  },
+  {
+   "from": "free-fall",
+   "to": "linear-motion",
+   "type": "requires"
+  },
+  {
+   "from": "force",
+   "to": "inertia",
+   "type": "requires"
+  },
+  {
+   "from": "impulse",
+   "to": "momentum",
+   "type": "requires"
+  },
+  {
+   "from": "impulse",
+   "to": "force",
+   "type": "related"
+  },
+  {
+   "from": "weight",
+   "to": "free-fall",
+   "type": "related"
+  },
+  {
+   "from": "newton-gravitation",
+   "to": "force",
+   "type": "requires"
+  },
+  {
+   "from": "satellites",
+   "to": "newton-gravitation",
+   "type": "requires"
+  },
+  {
+   "from": "kepler-laws",
+   "to": "newton-gravitation",
+   "type": "related"
+  },
+  {
+   "from": "specific-latent-heat",
+   "to": "specific-heat-capacity",
+   "type": "related"
+  },
+  {
+   "from": "gas-laws",
+   "to": "gas-pressure",
+   "type": "related"
+  },
+  {
+   "from": "wave-refraction",
+   "to": "light-refraction",
+   "type": "related"
+  },
+  {
+   "from": "light-refraction",
+   "to": "wave-basics",
+   "type": "requires"
+  },
+  {
+   "from": "interference",
+   "to": "diffraction",
+   "type": "related"
+  },
+  {
+   "from": "em-waves",
+   "to": "wave-basics",
+   "type": "requires"
+  },
+  {
+   "from": "total-internal-reflection",
+   "to": "light-refraction",
+   "type": "requires"
+  },
+  {
+   "from": "thin-lens-formula",
+   "to": "lens-images",
+   "type": "requires"
+  },
+  {
+   "from": "optical-instruments",
+   "to": "lens-images",
+   "type": "requires"
+  },
+  {
+   "from": "resultant-force",
+   "to": "force",
+   "type": "requires"
+  },
+  {
+   "from": "resolution-of-forces",
+   "to": "resultant-force",
+   "type": "requires"
+  },
+  {
+   "from": "forces-equilibrium",
+   "to": "resolution-of-forces",
+   "type": "requires"
+  },
+  {
+   "from": "elasticity",
+   "to": "force",
+   "type": "related"
+  },
+  {
+   "from": "pascal-principle",
+   "to": "liquid-pressure",
+   "type": "requires"
+  },
+  {
+   "from": "archimedes-principle",
+   "to": "liquid-pressure",
+   "type": "requires"
+  },
+  {
+   "from": "archimedes-principle",
+   "to": "weight",
+   "type": "related"
+  },
+  {
+   "from": "bernoulli-principle",
+   "to": "atmospheric-pressure",
+   "type": "related"
+  },
+  {
+   "from": "resistance",
+   "to": "current-pd",
+   "type": "requires"
+  },
+  {
+   "from": "emf-internal-resistance",
+   "to": "resistance",
+   "type": "requires"
+  },
+  {
+   "from": "electrical-energy-power",
+   "to": "current-pd",
+   "type": "requires"
+  },
+  {
+   "from": "force-on-conductor",
+   "to": "current-pd",
+   "type": "requires"
+  },
+  {
+   "from": "em-induction",
+   "to": "force-on-conductor",
+   "type": "related"
+  },
+  {
+   "from": "transformer",
+   "to": "em-induction",
+   "type": "requires"
+  },
+  {
+   "from": "transformer",
+   "to": "electrical-energy-power",
+   "type": "related"
+  },
+  {
+   "from": "semiconductor-diode",
+   "to": "current-pd",
+   "type": "requires"
+  },
+  {
+   "from": "transistor",
+   "to": "semiconductor-diode",
+   "type": "requires"
+  },
+  {
+   "from": "electrons",
+   "to": "current-pd",
+   "type": "related"
+  },
+  {
+   "from": "radioactive-decay",
+   "to": "electrons",
+   "type": "related"
+  },
+  {
+   "from": "nuclear-energy",
+   "to": "radioactive-decay",
+   "type": "requires"
+  },
+  {
+   "from": "photoelectric-effect",
+   "to": "quantum-theory-light",
+   "type": "requires"
+  },
+  {
+   "from": "einstein-photoelectric",
+   "to": "photoelectric-effect",
+   "type": "requires"
+  },
+  {
+   "from": "quantum-theory-light",
+   "to": "em-waves",
+   "type": "requires"
+  },
+  {
+   "from": "electrons",
+   "to": "photoelectric-effect",
+   "type": "related"
+  }
+ ]
+}

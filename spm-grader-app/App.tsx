@@ -30,6 +30,12 @@ import ResultsScreen from "./src/screens/ResultsScreen";
 import NotificationsScreen from "./src/screens/NotificationsScreen";
 import SignInScreen from "./src/screens/SignInScreen";
 import UpgradeScreen from "./src/screens/UpgradeScreen";
+import PracticeScreen from "./src/screens/practice/PracticeScreen";
+import QuestionBrowserScreen from "./src/screens/practice/QuestionBrowserScreen";
+import QuestionScreen from "./src/screens/practice/QuestionScreen";
+import PaperBuilderScreen from "./src/screens/practice/PaperBuilderScreen";
+import PracticeProgressScreen from "./src/screens/practice/PracticeProgressScreen";
+import { PracticeProvider } from "./src/practice/PracticeContext";
 import { RootStackParamList } from "./src/navigation/types";
 
 // Applies Nunito regular as the app-wide default so every Text/
@@ -55,6 +61,7 @@ function MainTabs() {
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Nilai Esei" component={GradeEssayScreen} />
+      <Tab.Screen name="Practice" component={PracticeScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );
@@ -63,7 +70,7 @@ function MainTabs() {
 // Renders SignInScreen in place of the whole nav tree until the user signs
 // in -- simpler than threading an auth check through every screen.
 function AuthGate({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isGuest } = useAuth();
   const { colors } = useTheme();
 
   if (isLoading) {
@@ -74,7 +81,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user) {
+  if (!user && !isGuest) {
     return <SignInScreen />;
   }
 
@@ -107,6 +114,7 @@ export default function App() {
           <AuthProvider>
             <NotificationProvider>
               <AuthGate>
+                <PracticeProvider>
                 <NavigationContainer>
                   <Stack.Navigator screenOptions={{ headerShown: false }}>
                     <Stack.Screen name="MainTabs" component={MainTabs} />
@@ -114,8 +122,13 @@ export default function App() {
                     <Stack.Screen name="Senarai" component={SenaraiScreen} />
                     <Stack.Screen name="Notifications" component={NotificationsScreen} />
                     <Stack.Screen name="Upgrade" component={UpgradeScreen} />
+                    <Stack.Screen name="QuestionBrowser" component={QuestionBrowserScreen} />
+                    <Stack.Screen name="Question" component={QuestionScreen} />
+                    <Stack.Screen name="PaperBuilder" component={PaperBuilderScreen} />
+                    <Stack.Screen name="PracticeProgress" component={PracticeProgressScreen} />
                   </Stack.Navigator>
                 </NavigationContainer>
+                </PracticeProvider>
               </AuthGate>
             </NotificationProvider>
           </AuthProvider>

@@ -17,6 +17,11 @@ GoogleSignin.configure({ webClientId: googleWebClientId });
 interface AuthContextValue {
   user: FirebaseUser | null;
   isLoading: boolean;
+  /** Dev-only: browsing without signing in, so the Practice tab can be
+   * tested on a phone browser or simulator with no Google sign-in set up.
+   * Never true in a production build. */
+  isGuest: boolean;
+  continueAsGuest: () => void;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   getIdToken: () => Promise<string | null>;
@@ -27,6 +32,10 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isGuest, setIsGuest] = useState(false);
+  const continueAsGuest = useCallback(() => {
+    if (__DEV__) setIsGuest(true);
+  }, []);
 
   useEffect(() => onIdTokenChanged(auth, (firebaseUser) => {
     setUser(firebaseUser);
@@ -49,11 +58,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     await GoogleSignin.signOut().catch(() => {});
     await firebaseSignOut(auth);
+    setIsGuest(false);
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, isLoading, signInWithGoogle, signOut, getIdToken }),
-    [user, isLoading, signInWithGoogle, signOut]
+    () => ({ user, isLoading, isGuest, continueAsGuest, signInWithGoogle, signOut, getIdToken }),
+    [user, isLoading, isGuest, continueAsGuest, signInWithGoogle, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
