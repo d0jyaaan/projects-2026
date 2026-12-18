@@ -8,7 +8,7 @@ import {
   signOut as firebaseSignOut,
   User as FirebaseUser,
 } from "firebase/auth";
-import { auth, getIdToken } from "../lib/firebase";
+import { auth, getIdToken, isFirebaseConfigured } from "../lib/firebase";
 
 const { googleWebClientId } = (Constants.expoConfig?.extra ?? {}) as { googleWebClientId?: string };
 
@@ -37,12 +37,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (__DEV__) setIsGuest(true);
   }, []);
 
-  useEffect(() => onIdTokenChanged(auth, (firebaseUser) => {
-    setUser(firebaseUser);
-    setIsLoading(false);
-  }), []);
+  useEffect(() => {
+    if (!auth) {
+      setIsLoading(false);
+      return;
+    }
+    return onIdTokenChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+      setIsLoading(false);
+    });
+  }, []);
 
   const signInWithGoogle = useCallback(async () => {
+    if (!auth || !isFirebaseConfigured) {
+      throw new Error("Sign-in isn't set up yet: the Firebase keys are missing from .env.");
+    }
     await GoogleSignin.hasPlayServices();
     const response = await GoogleSignin.signIn();
     if (response.type !== "success") return; // user cancelled -- not an error
@@ -57,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await GoogleSignin.signOut().catch(() => {});
-    await firebaseSignOut(auth);
+    if (auth) await firebaseSignOut(auth);
     setIsGuest(false);
   }, []);
 

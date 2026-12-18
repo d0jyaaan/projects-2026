@@ -23,18 +23,25 @@ const firebaseConfig = {
   appId: rawExtra.firebaseAppId,
 };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+/** True when the Firebase keys are in .env. Without them the app still
+ * starts (the dev-only guest mode works), but Google sign-in is off. */
+export const isFirebaseConfigured = !!firebaseConfig.apiKey;
 
 // initializeAuth() throws if called more than once against the same app
 // (e.g. during Fast Refresh in dev) -- fall back to the already-initialized
 // instance rather than crashing.
-let auth: Auth;
-try {
-  auth = initializeAuth(app, {
-    persistence: getReactNativePersistence(AsyncStorage),
-  });
-} catch {
-  auth = getAuth(app);
+let auth: Auth | null = null;
+if (isFirebaseConfigured) {
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  try {
+    auth = initializeAuth(app, {
+      persistence: getReactNativePersistence(AsyncStorage),
+    });
+  } catch {
+    auth = getAuth(app);
+  }
+} else {
+  console.warn("Firebase keys are missing from .env, so sign-in is off. See .env.example.");
 }
 
 export { auth };
@@ -44,7 +51,7 @@ export { auth };
  * rather than something threaded through React context, since the API
  * client is a set of module-level functions, not a component. */
 export async function getIdToken(): Promise<string | null> {
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user) return null;
   return user.getIdToken();
 }
