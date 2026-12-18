@@ -39,9 +39,9 @@ export const STATUS_LABEL: Record<StatusFilter, string> = {
   wrong: "Got wrong",
   correct: "Got right",
   due: "Due for review",
-  done: "Done in PDF",
-  notDone: "Fresh (not tried or printed)",
-  bookmarked: "Saved",
+  done: "Completed",
+  notDone: "Fresh (not tried or completed)",
+  bookmarked: "Flagged",
 };
 
 export const SORT_LABEL: Record<SortKey, string> = {

@@ -9,8 +9,9 @@ import { useTheme, ThemeColors } from "../../context/ThemeContext";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
 import { usePractice } from "../../practice/PracticeContext";
-import { FOOTNOTE_LABEL, getQuestion, optionText, relatedConcepts, sourceLabel, tagName } from "../../practice/bank";
-import { Figure, Header, Segmented } from "../../practice/ui";
+import { getQuestion, tagName } from "../../practice/bank";
+import { Header } from "../../practice/ui";
+import QuestionPanel from "../../practice/QuestionPanel";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -20,22 +21,17 @@ export default function QuestionScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const { params } = useRoute<RouteProp<RootStackParamList, "Question">>();
-  const { lang, setLang, recordAttempt, progress, toggleBookmark, paper, togglePaper } = usePractice();
+  const { recordAttempt, paper, togglePaper } = usePractice();
   const ids = params.ids;
   const [index, setIndex] = useState(params.index);
   const [chosen, setChosen] = useState<Record<string, string>>({});
-  const [peek, setPeek] = useState<Record<string, boolean>>({});
-  const [showParts, setShowParts] = useState(false);
   const started = useRef(Date.now());
-  const scrollRef = useRef<ScrollView>(null);
 
   const finished = params.mode === "drill" && index >= ids.length;
   const q = !finished ? getQuestion(ids[index]) : undefined;
 
   useEffect(() => {
     started.current = Date.now();
-    setShowParts(false);
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [index]);
 
   if (finished) {
@@ -92,17 +88,11 @@ export default function QuestionScreen() {
 
   if (!q) return null;
 
-  const choice = chosen[q.id];
-  const revealed = !!choice || !!peek[q.id];
-  const isRight = choice === q.answer;
-  const p = progress[q.id];
   const added = paper.ids.includes(q.id);
-  const stemFigs = q.figures.filter((f) => f.role === "stem");
-  const optFigs = q.figures.filter((f) => f.role === "options");
   const last = index === ids.length - 1;
 
   const pick = (k: string) => {
-    if (choice || peek[q.id] || !q.answer) return;
+    if (chosen[q.id] || !q.answer) return;
     setChosen((c) => ({ ...c, [q.id]: k }));
     recordAttempt(q.id, k, Date.now() - started.current);
   };
@@ -116,175 +106,23 @@ export default function QuestionScreen() {
     }
     setIndex(next);
   };
-
-  const missedConcepts = choice && !isRight ? q.tags.flatMap((t) => relatedConcepts(t)).slice(0, 3) : [];
+  const revealed = !!chosen[q.id];
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <Header
-        title={`${index + 1} / ${ids.length}`}
-        right={
-          <>
-            <Segmented
-              options={[
-                { value: "ms" as const, label: "BM" },
-                { value: "en" as const, label: "EN" },
-              ]}
-              value={lang}
-              onChange={setLang}
-              style={{ width: 96 }}
-            />
-            <TouchableOpacity
-              onPress={() => toggleBookmark(q.id)}
-              style={styles.iconBtn}
-              accessibilityRole="button"
-              accessibilityLabel={p?.bookmarked ? "Remove from saved" : "Save question"}
-            >
-              <Feather name="bookmark" size={20} color={p?.bookmarked ? colors.lavRing : colors.subtleText} />
-            </TouchableOpacity>
-          </>
-        }
-      />
+      <Header title={params.title ?? "Question"} />
       <View style={styles.progressTrack}>
         <View style={[styles.progressFill, { width: `${((index + 1) / ids.length) * 100}%` }]} />
       </View>
 
-      <ScrollView ref={scrollRef} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 110 }]}>
-        <View style={styles.metaRow}>
-          <View style={[styles.typePill, { backgroundColor: q.type === "mcq" ? colors.skyBg : colors.butterBg }]}>
-            <Text style={[styles.typeText, { color: q.type === "mcq" ? colors.skyDeep : colors.butterDeep }]}>
-              {q.type === "mcq" ? "Objektif" : "Struktur"}
-            </Text>
-          </View>
-          <Text style={styles.src}>{sourceLabel(q)}</Text>
-          {p?.attempts ? (
-            <Text style={styles.history}>
-              {p.correct}/{p.attempts} before
-            </Text>
-          ) : null}
-        </View>
-
-        <Text style={styles.stem}>{q.stem[lang]}</Text>
-        {stemFigs.map((f) => (
-          <Figure key={f.path} figKey={f.key} />
-        ))}
-        {optFigs.map((f) => (
-          <Figure key={f.path} figKey={f.key} maxHeight={420} />
-        ))}
-
-        {q.type === "mcq" && q.options && (
-          <View style={styles.options}>
-            {Object.entries(q.options).map(([k, v]) => {
-              const isAns = k === q.answer;
-              const isPick = k === choice;
-              let bg = colors.surface;
-              let border = colors.surface;
-              let keyBg = colors.panel;
-              let keyFg = colors.text;
-              if (revealed && isAns) {
-                bg = colors.mintBg;
-                border = colors.mintRing;
-                keyBg = colors.mintRing;
-                keyFg = colors.surface;
-              } else if (revealed && isPick) {
-                bg = colors.dangerBg;
-                border = colors.dangerRing;
-                keyBg = colors.dangerRing;
-                keyFg = colors.surface;
-              }
-              return (
-                <TouchableOpacity
-                  key={k}
-                  onPress={() => pick(k)}
-                  disabled={revealed}
-                  style={[styles.option, { backgroundColor: bg, borderColor: border }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Option ${k}: ${optionText(v, lang)}`}
-                  accessibilityState={{ selected: isPick, disabled: revealed }}
-                >
-                  <View style={[styles.optKey, { backgroundColor: keyBg }]}>
-                    <Text style={[styles.optKeyText, { color: keyFg }]}>{k}</Text>
-                  </View>
-                  <Text style={styles.optText}>{optionText(v, lang).replace(/ \| /g, "\n")}</Text>
-                  {revealed && isAns && <Feather name="check" size={18} color={colors.mintDeep} />}
-                  {revealed && isPick && !isAns && <Feather name="x" size={18} color={colors.dangerDeep} />}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-
-        {q.type === "mcq" && !revealed && (
-          <TouchableOpacity onPress={() => setPeek((x) => ({ ...x, [q.id]: true }))} style={styles.peek} hitSlop={6}>
-            <Text style={styles.peekText}>Show answer without answering</Text>
-          </TouchableOpacity>
-        )}
-
-        {q.type === "mcq" && revealed && (
-          <View style={[styles.result, { backgroundColor: choice ? (isRight ? colors.mintBg : colors.dangerBg) : colors.panel }]}>
-            <Text style={[styles.resultTitle, { color: choice ? (isRight ? colors.mintDeep : colors.dangerDeep) : colors.text }]}>
-              {choice ? (isRight ? "Correct" : "Not quite") : `Answer: ${q.answer}`}
-            </Text>
-            <Text style={[styles.resultSub, { color: choice ? (isRight ? colors.mintDeep : colors.dangerDeep) : colors.subtleText }]}>
-              {choice && !isRight ? `Answer is ${q.answer}. ` : ""}
-              {q.answer_source === "skema" ? "From the official skema." : "Unverified answer."}
-              {choice && !isRight ? " It comes back for review tomorrow." : ""}
-            </Text>
-            {q.explanation && <Text style={[styles.resultSub, { color: colors.text, marginTop: 6 }]}>{q.explanation[lang]}</Text>}
-          </View>
-        )}
-
-        {q.type === "structured" && q.parts && (
-          <View style={{ gap: 10, marginTop: 14 }}>
-            {q.parts.map((part) => (
-              <View key={part.label} style={styles.part}>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Text style={styles.partText}>
-                    <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{part.label} </Text>
-                    {part.stem[lang]}
-                  </Text>
-                  <Text style={styles.marks}>[{part.marks}]</Text>
-                </View>
-                {showParts && (
-                  <View style={styles.suggested}>
-                    <Text style={styles.suggestedLabel}>Suggested answer</Text>
-                    {(part.suggested_answer ?? []).map((a, i) => (
-                      <Text key={i} style={styles.suggestedText}>
-                        {typeof a === "string" ? a : a[lang]}
-                      </Text>
-                    ))}
-                  </View>
-                )}
-              </View>
-            ))}
-            <TouchableOpacity style={styles.secondaryBtn} onPress={() => setShowParts((x) => !x)}>
-              <Text style={styles.secondaryBtnText}>{showParts ? "Hide suggested answers" : "Show suggested answers"}</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {q.footnotes.map((f, i) => (
-          <View key={i} style={styles.footnote}>
-            <Feather name="info" size={16} color={colors.butterDeep} style={{ marginTop: 2 }} />
-            <Text style={styles.footnoteText}>
-              <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{FOOTNOTE_LABEL[f.type]?.[lang] ?? f.type}. </Text>
-              {f.text[lang]}
-            </Text>
-          </View>
-        ))}
-
-        <View style={styles.tagRow}>
-          {[q.topic, ...q.tags].map((t) => (
-            <View key={t} style={styles.tag}>
-              <Text style={styles.tagText}>{tagName(t)}</Text>
-            </View>
-          ))}
-        </View>
-        {missedConcepts.length > 0 && (
-          <Text style={styles.related}>Worth revising too: {missedConcepts.map((t) => t.name).join(", ")}</Text>
-        )}
-      </ScrollView>
+      <QuestionPanel
+        q={q}
+        choice={chosen[q.id]}
+        onPick={pick}
+        position={`${index + 1} / ${ids.length}`}
+        bottomInset={insets.bottom + 84}
+      />
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity

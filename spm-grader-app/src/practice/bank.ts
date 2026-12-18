@@ -207,3 +207,17 @@ export function countByChapter(): Record<string, number> {
   for (const q of QUESTIONS) out[q.topic] = (out[q.topic] ?? 0) + 1;
   return out;
 }
+
+/** Short paper code for list cards: "Kedah · K1 · 2025". */
+export function paperTag(q: Question): string {
+  const p = paperById.get(q.source.paper);
+  if (!p) return String(q.source.year);
+  const set = p.set ? ` set ${p.set}` : "";
+  return `${sourceName(p.source)}${set} · ${p.paper} · ${p.year}`;
+}
+
+/** "Bab 2 · Daya dan Gerakan I" */
+export function chapterLabel(topic: string): string {
+  const i = chapterIndex(topic);
+  return i >= 0 ? `Bab ${i + 1} · ${tagName(topic)}` : tagName(topic);
+}

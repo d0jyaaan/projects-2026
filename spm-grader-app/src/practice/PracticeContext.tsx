@@ -45,6 +45,8 @@ interface PracticeValue extends Stored {
   recordAttempt: (id: string, choice: string, ms: number) => boolean;
   markDone: (ids: string[]) => void;
   toggleBookmark: (id: string) => void;
+  /** The viewer's Complete button: marks or unmarks one question done. */
+  toggleDone: (id: string) => void;
   setLang: (l: Lang) => void;
   updatePaper: (patch: Partial<PaperDraft>) => void;
   togglePaper: (id: string) => void;
@@ -133,6 +135,17 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const toggleDone = useCallback((id: string) => {
+    setState((s) => {
+      const prev = s.progress[id] ?? { attempts: 0, correct: 0 };
+      const done = !prev.done;
+      return {
+        ...s,
+        progress: { ...s.progress, [id]: { ...prev, done, doneAt: done ? Date.now() : undefined } },
+      };
+    });
+  }, []);
+
   const setLang = useCallback((lang: Lang) => setState((s) => ({ ...s, lang })), []);
 
   const updatePaper = useCallback(
@@ -178,6 +191,7 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
       recordAttempt,
       markDone,
       toggleBookmark,
+      toggleDone,
       setLang,
       updatePaper,
       togglePaper,
@@ -186,7 +200,7 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
       clearPaper,
       resetProgress,
     }),
-    [state, ready, recordAttempt, markDone, toggleBookmark, setLang, updatePaper, togglePaper, addToPaper, movePaper, clearPaper, resetProgress]
+    [state, ready, recordAttempt, markDone, toggleBookmark, toggleDone, setLang, updatePaper, togglePaper, addToPaper, movePaper, clearPaper, resetProgress]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

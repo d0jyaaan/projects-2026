@@ -1,0 +1,388 @@
+/** One question, laid out like a page of the paper, with a toolbar:
+ * Question / Skema tabs, zoom, full screen, Flag and Complete. Used full
+ * screen on a phone (QuestionScreen) and as the right-hand pane of the
+ * split view on wider screens (QuestionBrowserScreen). */
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, StyleProp, ViewStyle } from "react-native";
+import { Feather } from "@expo/vector-icons";
+import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { withFontFamily, fontFamily } from "../theme/typography";
+import { usePractice } from "./PracticeContext";
+import { chapterLabel, FOOTNOTE_LABEL, optionText, Question, relatedConcepts, sourceLabel, tagName } from "./bank";
+import { Figure, Segmented } from "./ui";
+
+const ZOOMS = [0.85, 1, 1.15, 1.3, 1.5];
+
+export interface QuestionPanelProps {
+  q: Question;
+  /** The option picked this session, if any. */
+  choice?: string;
+  onPick: (key: string) => void;
+  /** Shown above the question, e.g. "3 / 10". */
+  position?: string;
+  /** Wide layout: labelled toolbar buttons and a full screen toggle. */
+  wide?: boolean;
+  fullScreen?: boolean;
+  onToggleFullScreen?: () => void;
+  bottomInset?: number;
+  style?: StyleProp<ViewStyle>;
+}
+
+export default function QuestionPanel({
+  q,
+  choice,
+  onPick,
+  position,
+  wide,
+  fullScreen,
+  onToggleFullScreen,
+  bottomInset = 0,
+  style,
+}: QuestionPanelProps) {
+  const { colors } = useTheme();
+  const { lang, setLang, progress, toggleBookmark, toggleDone } = usePractice();
+  const [tab, setTab] = useState<"question" | "scheme">("question");
+  const [zi, setZi] = useState(1);
+  const z = ZOOMS[zi];
+  const styles = useMemo(() => createStyles(colors, z), [colors, z]);
+  const scrollRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    setTab("question");
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [q.id]);
+
+  const p = progress[q.id];
+  const flagged = !!p?.bookmarked;
+  const done = !!p?.done;
+  const revealed = !!choice;
+  const isRight = choice === q.answer;
+  const stemFigs = q.figures.filter((f) => f.role === "stem");
+  const optFigs = q.figures.filter((f) => f.role === "options");
+  const related = choice && !isRight ? q.tags.flatMap((t) => relatedConcepts(t)).slice(0, 3) : [];
+
+  const toolBtn = (opts: {
+    icon: keyof typeof Feather.glyphMap;
+    label: string;
+    on?: boolean;
+    onPress: () => void;
+    tone?: "lav" | "mint";
+  }) => {
+    const onBg = opts.tone === "lav" ? colors.lavBg : colors.mintBg;
+    const onFg = opts.tone === "lav" ? colors.lavDeep : colors.mintDeep;
+    return (
+      <TouchableOpacity
+        onPress={opts.onPress}
+        style={[styles.tool, opts.on && { backgroundColor: onBg, borderColor: onBg }]}
+        accessibilityRole="button"
+        accessibilityLabel={opts.label}
+        accessibilityState={{ selected: !!opts.on }}
+      >
+        <Feather name={opts.icon} size={16} color={opts.on ? onFg : colors.text} />
+        {wide && <Text style={[styles.toolText, opts.on && { color: onFg }]}>{opts.label}</Text>}
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View style={[{ flex: 1 }, style]}>
+      <View style={styles.toolbar}>
+        <Segmented
+          options={[
+            { value: "question" as const, label: "Question" },
+            { value: "scheme" as const, label: "Skema" },
+          ]}
+          value={tab}
+          onChange={setTab}
+          style={{ width: wide ? 220 : 160 }}
+        />
+        <View style={{ flex: 1 }} />
+        {wide && onToggleFullScreen &&
+          toolBtn({ icon: fullScreen ? "minimize-2" : "maximize-2", label: fullScreen ? "Exit full screen" : "Full screen", onPress: onToggleFullScreen })}
+        <View style={styles.zoom}>
+          <TouchableOpacity
+            onPress={() => setZi((i) => Math.max(0, i - 1))}
+            disabled={zi === 0}
+            style={styles.zoomBtn}
+            accessibilityLabel="Zoom out"
+          >
+            <Feather name="zoom-out" size={16} color={zi === 0 ? colors.faintText : colors.text} />
+          </TouchableOpacity>
+          {wide && <Text style={styles.zoomText}>{Math.round(z * 100)}%</Text>}
+          <TouchableOpacity
+            onPress={() => setZi((i) => Math.min(ZOOMS.length - 1, i + 1))}
+            disabled={zi === ZOOMS.length - 1}
+            style={styles.zoomBtn}
+            accessibilityLabel="Zoom in"
+          >
+            <Feather name="zoom-in" size={16} color={zi === ZOOMS.length - 1 ? colors.faintText : colors.text} />
+          </TouchableOpacity>
+        </View>
+        {toolBtn({ icon: "flag", label: "Flag", on: flagged, tone: "lav", onPress: () => toggleBookmark(q.id) })}
+        {toolBtn({ icon: "check-circle", label: done ? "Completed" : "Complete", on: done, onPress: () => toggleDone(q.id) })}
+      </View>
+
+      <ScrollView ref={scrollRef} contentContainerStyle={[styles.scroll, { paddingBottom: bottomInset + 24 }]}>
+        <View style={styles.page}>
+          <View style={styles.metaRow}>
+            {position ? <Text style={styles.position}>{position}</Text> : null}
+            <Text style={styles.src}>{sourceLabel(q)}</Text>
+            <View style={{ flex: 1 }} />
+            <Segmented
+              options={[
+                { value: "ms" as const, label: "BM" },
+                { value: "en" as const, label: "EN" },
+              ]}
+              value={lang}
+              onChange={setLang}
+              style={{ width: 92 }}
+            />
+          </View>
+          <View style={styles.tagRow}>
+            <View style={[styles.tag, { backgroundColor: colors.mintBg }]}>
+              <Text style={[styles.tagText, { color: colors.mintDeep }]}>{chapterLabel(q.topic)}</Text>
+            </View>
+            {q.tags.map((t) => (
+              <View key={t} style={[styles.tag, { backgroundColor: colors.lavBg }]}>
+                <Text style={[styles.tagText, { color: colors.lavDeep }]}>{tagName(t)}</Text>
+              </View>
+            ))}
+          </View>
+
+          {tab === "question" ? (
+            <>
+              <View style={styles.stemRow}>
+                <Text style={styles.qnum}>{q.source.number}</Text>
+                <Text style={styles.stem}>{q.stem[lang]}</Text>
+              </View>
+              {stemFigs.map((f) => (
+                <Figure key={f.path} figKey={f.key} maxHeight={260 * z} />
+              ))}
+              {optFigs.map((f) => (
+                <Figure key={f.path} figKey={f.key} maxHeight={420 * z} />
+              ))}
+
+              {q.type === "mcq" && q.options && (
+                <View style={styles.options}>
+                  {Object.entries(q.options).map(([k, v]) => {
+                    const isAns = k === q.answer;
+                    const isPick = k === choice;
+                    let bg = colors.background;
+                    let border = colors.border;
+                    let keyBg = colors.panel;
+                    let keyFg = colors.text;
+                    if (revealed && isAns) {
+                      bg = colors.mintBg;
+                      border = colors.mintRing;
+                      keyBg = colors.mintRing;
+                      keyFg = colors.surface;
+                    } else if (revealed && isPick) {
+                      bg = colors.dangerBg;
+                      border = colors.dangerRing;
+                      keyBg = colors.dangerRing;
+                      keyFg = colors.surface;
+                    }
+                    const text = optionText(v, lang).replace(/ \| /g, "\n");
+                    return (
+                      <TouchableOpacity
+                        key={k}
+                        onPress={() => onPick(k)}
+                        disabled={revealed || !q.answer}
+                        style={[styles.option, { backgroundColor: bg, borderColor: border }]}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Option ${k}: ${text}`}
+                        accessibilityState={{ selected: isPick, disabled: revealed }}
+                      >
+                        <View style={[styles.optKey, { backgroundColor: keyBg }]}>
+                          <Text style={[styles.optKeyText, { color: keyFg }]}>{k}</Text>
+                        </View>
+                        <Text style={styles.optText}>{text}</Text>
+                        {revealed && isAns && <Feather name="check" size={18} color={colors.mintDeep} />}
+                        {revealed && isPick && !isAns && <Feather name="x" size={18} color={colors.dangerDeep} />}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+
+              {q.type === "structured" &&
+                (q.parts ?? []).map((part) => (
+                  <View key={part.label} style={styles.part}>
+                    <Text style={styles.partText}>
+                      <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{part.label} </Text>
+                      {part.stem[lang]}
+                    </Text>
+                    <Text style={styles.marks}>[{part.marks}]</Text>
+                  </View>
+                ))}
+
+              {q.type === "mcq" && revealed && (
+                <View style={[styles.result, { backgroundColor: isRight ? colors.mintBg : colors.dangerBg }]}>
+                  <Text style={[styles.resultTitle, { color: isRight ? colors.mintDeep : colors.dangerDeep }]}>
+                    {isRight ? "Correct" : `Not quite. The answer is ${q.answer}.`}
+                  </Text>
+                  {!isRight && (
+                    <Text style={[styles.resultSub, { color: colors.dangerDeep }]}>It comes back for review tomorrow.</Text>
+                  )}
+                  {related.length > 0 && (
+                    <Text style={[styles.resultSub, { color: colors.dangerDeep }]}>
+                      Worth revising too: {related.map((t) => t.name).join(", ")}
+                    </Text>
+                  )}
+                </View>
+              )}
+              {q.type === "mcq" && !revealed && (
+                <TouchableOpacity onPress={() => setTab("scheme")} style={styles.peek} hitSlop={6}>
+                  <Text style={styles.peekText}>Stuck? Open the Skema tab (doesn't count as an answer)</Text>
+                </TouchableOpacity>
+              )}
+            </>
+          ) : (
+            <Scheme q={q} styles={styles} colors={colors} lang={lang} attempts={p?.attempts ?? 0} correct={p?.correct ?? 0} />
+          )}
+
+          {q.footnotes.map((f, i) => (
+            <View key={i} style={styles.footnote}>
+              <Feather name="info" size={16} color={colors.butterDeep} style={{ marginTop: 2 }} />
+              <Text style={styles.footnoteText}>
+                <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{FOOTNOTE_LABEL[f.type]?.[lang] ?? f.type}. </Text>
+                {f.text[lang]}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function Scheme({
+  q,
+  styles,
+  colors,
+  lang,
+  attempts,
+  correct,
+}: {
+  q: Question;
+  styles: ReturnType<typeof createStyles>;
+  colors: ThemeColors;
+  lang: "ms" | "en";
+  attempts: number;
+  correct: number;
+}) {
+  const src = q.answer_source === "skema" ? "From the trial paper's official skema." : "Not from the official skema. Unverified.";
+  return (
+    <View style={{ gap: 12, marginTop: 14 }}>
+      {q.type === "mcq" && q.answer && q.options && (
+        <View style={styles.schemeCard}>
+          <View style={styles.schemeKey}>
+            <Text style={styles.schemeKeyText}>{q.answer}</Text>
+          </View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={styles.schemeAnswer}>{optionText(q.options[q.answer], lang).replace(/ \| /g, "\n")}</Text>
+            <Text style={styles.schemeSrc}>{src}</Text>
+          </View>
+        </View>
+      )}
+      {q.type === "structured" &&
+        (q.parts ?? []).map((part) => (
+          <View key={part.label} style={styles.schemePart}>
+            <Text style={styles.partText}>
+              <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{part.label} </Text>
+              {part.stem[lang]} <Text style={styles.marks}>[{part.marks}]</Text>
+            </Text>
+            {(part.suggested_answer ?? []).map((a, i) => (
+              <Text key={i} style={[styles.partText, { color: colors.mintDeep }]}>
+                • {typeof a === "string" ? a : a[lang]}
+              </Text>
+            ))}
+          </View>
+        ))}
+      {q.explanation && <Text style={styles.partText}>{q.explanation[lang]}</Text>}
+      <Text style={styles.schemeSrc}>
+        {attempts ? `You've answered this ${attempts} ${attempts === 1 ? "time" : "times"}, ${correct} right.` : "You haven't answered this yet."}
+      </Text>
+    </View>
+  );
+}
+
+const createStyles = (colors: ThemeColors, z: number) =>
+  StyleSheet.create(
+    withFontFamily({
+      toolbar: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        flexWrap: "wrap",
+      },
+      tool: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        minHeight: 40,
+        minWidth: 40,
+        paddingHorizontal: 10,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
+        justifyContent: "center",
+      },
+      toolText: { fontSize: 13.5, color: colors.text, fontWeight: "800" },
+      zoom: {
+        flexDirection: "row",
+        alignItems: "center",
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
+        minHeight: 40,
+      },
+      zoomBtn: { width: 36, height: 40, alignItems: "center", justifyContent: "center" },
+      zoomText: { fontSize: 12.5, color: colors.subtleText, fontWeight: "800", minWidth: 40, textAlign: "center" },
+      scroll: { paddingHorizontal: 16, paddingTop: 4 },
+      page: { backgroundColor: colors.surface, borderRadius: 20, padding: 18 },
+      metaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+      position: { fontSize: 13, color: colors.text, fontWeight: "800" },
+      src: { fontSize: 13, color: colors.subtleText, fontWeight: "800", flexShrink: 1 },
+      tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
+      tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+      tagText: { fontSize: 12, fontWeight: "800" },
+      stemRow: { flexDirection: "row", gap: 10, marginTop: 16 },
+      qnum: { fontSize: 17 * z, lineHeight: 25 * z, color: colors.text, fontFamily: fontFamily.quicksand.bold, minWidth: 22 },
+      stem: { flex: 1, fontSize: 17 * z, lineHeight: 25 * z, color: colors.text, fontWeight: "600" },
+      options: { gap: 10, marginTop: 16 },
+      option: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        minHeight: 54,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 16,
+        borderWidth: 1.5,
+      },
+      optKey: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+      optKeyText: { fontSize: 14, fontWeight: "800" },
+      optText: { flex: 1, fontSize: 15 * z, lineHeight: 21 * z, color: colors.text },
+      part: { flexDirection: "row", gap: 8, marginTop: 12 },
+      partText: { flex: 1, fontSize: 15 * z, lineHeight: 21 * z, color: colors.text },
+      marks: { fontSize: 12.5, color: colors.subtleText, fontWeight: "800" },
+      result: { borderRadius: 16, padding: 14, marginTop: 14, gap: 3 },
+      resultTitle: { fontSize: 16, fontFamily: fontFamily.quicksand.bold },
+      resultSub: { fontSize: 13.5, lineHeight: 19 },
+      peek: { alignSelf: "center", marginTop: 14, paddingVertical: 6 },
+      peekText: { fontSize: 13, color: colors.subtleText, fontWeight: "700", textAlign: "center" },
+      schemeCard: { flexDirection: "row", gap: 14, alignItems: "center", backgroundColor: colors.mintBg, borderRadius: 16, padding: 16 },
+      schemeKey: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.mintRing, alignItems: "center", justifyContent: "center" },
+      schemeKeyText: { fontSize: 22, color: colors.surface, fontFamily: fontFamily.quicksand.bold },
+      schemeAnswer: { fontSize: 15 * z, lineHeight: 21 * z, color: colors.mintDeep, fontWeight: "700" },
+      schemeSrc: { fontSize: 12.5, color: colors.subtleText },
+      schemePart: { backgroundColor: colors.background, borderRadius: 14, padding: 12, gap: 4 },
+      footnote: { flexDirection: "row", gap: 10, backgroundColor: colors.butterBg, borderRadius: 14, padding: 12, marginTop: 14 },
+      footnoteText: { flex: 1, fontSize: 13.5, lineHeight: 19, color: colors.butterDeep },
+    })
+  );
