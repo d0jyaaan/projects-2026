@@ -22,26 +22,37 @@ export interface QuestionPart {
   answer_source?: string;
 }
 
-export interface Question {
+/** What the app keeps for every question: enough to filter, sort, drill,
+ * score and label it. Downloaded once as a small index (~350 bytes each). */
+export interface QuestionMeta {
   id: string;
   subject: string;
   type: "mcq" | "structured";
   topic: string;
   tags: string[];
   difficulty: number | null;
-  stem: Bilingual;
-  options: Record<string, Bilingual | string> | null;
   answer: string | null;
   answer_source: "skema" | "claude" | string | null;
+  source: { paper: string; year: number; number: string; page: number };
+  fingerprint: string;
+  status: string;
+  has_figure: boolean;
+  /** 1 for MCQ, total of part marks for structured. */
+  marks: number;
+  updated_at: string;
+}
+
+/** The full record, fetched from Supabase when a question is opened
+ * (see remote.tsx: useFullQuestion / loadFull). */
+export interface Question extends QuestionMeta {
+  stem: Bilingual;
+  options: Record<string, Bilingual | string> | null;
   explanation: Bilingual | null;
   parts: QuestionPart[] | null;
   /** path is the Storage object path ("fizik/FZ-000002-1.png"); w/h are
    * pixel sizes so the layout doesn't jump while the image loads. */
   figures: { path: string; role: "stem" | "options"; key?: string; w?: number; h?: number }[];
-  source: { paper: string; year: number; number: string; page: number };
-  fingerprint: string;
   footnotes: Footnote[];
-  status: string;
 }
 
 export interface Paper {
@@ -70,7 +81,7 @@ export interface TagEdge {
 }
 
 export interface BankData {
-  questions: Question[];
+  questions: QuestionMeta[];
   tags: Tag[];
   edges: TagEdge[];
   papers: Paper[];
@@ -82,12 +93,12 @@ export interface FigureAsset {
   h: number;
 }
 
-export const QUESTIONS: Question[] = [];
+export const QUESTIONS: QuestionMeta[] = [];
 export const PAPERS: Paper[] = [];
 const TAGS: Tag[] = [];
 const EDGES: TagEdge[] = [];
 
-const byId = new Map<string, Question>();
+const byId = new Map<string, QuestionMeta>();
 const tagById = new Map<string, Tag>();
 const paperById = new Map<string, Paper>();
 const FIGURES = new Map<string, FigureAsset>();
@@ -97,7 +108,14 @@ function refill<T>(arr: T[], items: T[]) {
   arr.push(...items);
 }
 
-/** Swaps in a new copy of the bank. Called by remote.ts. */
+/** Makes a full question's figures available to figureAsset(). */
+export function registerFigures(q: Question) {
+  for (const f of q.figures ?? []) {
+    if (f.key && f.w && f.h) FIGURES.set(f.key, { uri: publicObjectUrl("figures", f.path), w: f.w, h: f.h });
+  }
+}
+
+/** Swaps in a new copy of the bank index. Called by remote.ts. */
 export function setBank(data: BankData) {
   refill(QUESTIONS, data.questions);
   refill(PAPERS, data.papers);
@@ -107,12 +125,7 @@ export function setBank(data: BankData) {
   tagById.clear();
   paperById.clear();
   FIGURES.clear();
-  for (const q of QUESTIONS) {
-    byId.set(q.id, q);
-    for (const f of q.figures ?? []) {
-      if (f.key && f.w && f.h) FIGURES.set(f.key, { uri: publicObjectUrl("figures", f.path), w: f.w, h: f.h });
-    }
-  }
+  for (const q of QUESTIONS) byId.set(q.id, q);
   for (const t of TAGS) tagById.set(t.id, t);
   for (const p of PAPERS) paperById.set(p.paper_id, p);
   refill(CHAPTERS, TAGS.filter((t) => t.kind === "chapter"));
@@ -121,7 +134,7 @@ export function setBank(data: BankData) {
   refill(PAPER_CODES, Array.from(new Set(QUESTIONS.map(paperCode))).filter(Boolean).sort());
 }
 
-export function getQuestion(id: string): Question | undefined {
+export function getQuestion(id: string): QuestionMeta | undefined {
   return byId.get(id);
 }
 
@@ -231,18 +244,18 @@ export function sourceName(source: string): string {
 }
 
 /** "Kedah 2025 · K1 · S12" */
-export function sourceLabel(q: Question): string {
+export function sourceLabel(q: QuestionMeta): string {
   const p = paperById.get(q.source.paper);
   if (!p) return `${q.source.year} · S${q.source.number}`;
   const set = p.set ? ` set ${p.set}` : "";
   return `${sourceName(p.source)}${set} ${p.year} · ${p.paper} · S${q.source.number}`;
 }
 
-export function paperCode(q: Question): string {
+export function paperCode(q: QuestionMeta): string {
   return paperById.get(q.source.paper)?.paper ?? "";
 }
 
-export function regionOf(q: Question): string {
+export function regionOf(q: QuestionMeta): string {
   return paperById.get(q.source.paper)?.source ?? "";
 }
 
@@ -257,9 +270,8 @@ export function figureAsset(key: string | undefined): FigureAsset | undefined {
   return key ? FIGURES.get(key) : undefined;
 }
 
-export function questionMarks(q: Question): number {
-  if (q.type === "mcq") return 1;
-  return (q.parts ?? []).reduce((s, p) => s + (p.marks || 0), 0);
+export function questionMarks(q: QuestionMeta): number {
+  return q.type === "mcq" ? 1 : q.marks || 0;
 }
 
 export const FOOTNOTE_LABEL: Record<string, Bilingual> = {
@@ -280,7 +292,7 @@ export function countByChapter(): Record<string, number> {
 }
 
 /** Short paper code for list cards: "Kedah · K1 · 2025". */
-export function paperTag(q: Question): string {
+export function paperTag(q: QuestionMeta): string {
   const p = paperById.get(q.source.paper);
   if (!p) return String(q.source.year);
   const set = p.set ? ` set ${p.set}` : "";
@@ -295,7 +307,7 @@ export function chapterLabel(topic: string, lang: Lang = "ms"): string {
 }
 
 /** "Kedah · Paper 1 · 2025 · Q12" (or "Kertas 1" / "S12" in BM). */
-export function questionMeta(q: Question, lang: Lang = "ms"): string {
+export function questionMeta(q: QuestionMeta, lang: Lang = "ms"): string {
   const p = paperById.get(q.source.paper);
   const code = p ? (p.paper === "K1" ? (lang === "en" ? "Paper 1" : "Kertas 1") : p.paper === "K2" ? (lang === "en" ? "Paper 2" : "Kertas 2") : p.paper) : "";
   const where = p ? `${sourceName(p.source)}${p.set ? ` set ${p.set}` : ""}` : "";

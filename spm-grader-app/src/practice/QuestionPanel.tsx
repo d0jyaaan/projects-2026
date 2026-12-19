@@ -3,18 +3,20 @@
  * screen on a phone (QuestionScreen) and as the right-hand pane of the
  * split view on wider screens (QuestionBrowserScreen). */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, StyleProp, ViewStyle } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View, StyleProp, ViewStyle } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import { usePractice } from "./PracticeContext";
-import { chapterLabel, FOOTNOTE_LABEL, optionText, Question, relatedConcepts, questionMeta, tagName } from "./bank";
+import { chapterLabel, FOOTNOTE_LABEL, optionText, Question, QuestionMeta, relatedConcepts, questionMeta, tagName } from "./bank";
+import { useFullQuestion } from "./remote";
 import { Figure, Segmented } from "./ui";
 
 const ZOOMS = [0.85, 1, 1.15, 1.3, 1.5];
 
 export interface QuestionPanelProps {
-  q: Question;
+  /** The index entry; the full text is fetched (or read from cache) here. */
+  q: QuestionMeta;
   /** The option picked this session, if any. */
   choice?: string;
   onPick: (key: string) => void;
@@ -28,7 +30,32 @@ export interface QuestionPanelProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export default function QuestionPanel({
+/** Fetches the full question, then renders it. */
+export default function QuestionPanel(props: QuestionPanelProps) {
+  const { colors } = useTheme();
+  const { q, error, retry } = useFullQuestion(props.q);
+  if (q) return <QuestionPanelBody {...props} q={q} />;
+  return (
+    <View style={[{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 }, props.style]}>
+      {error ? (
+        <>
+          <Text style={{ color: colors.subtleText, textAlign: "center" }}>{error}</Text>
+          <TouchableOpacity
+            onPress={retry}
+            accessibilityRole="button"
+            style={{ backgroundColor: colors.heroRing, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9 }}
+          >
+            <Text style={{ color: colors.surface, fontFamily: fontFamily.nunito.bold }}>Try again</Text>
+          </TouchableOpacity>
+        </>
+      ) : (
+        <ActivityIndicator color={colors.heroRing} />
+      )}
+    </View>
+  );
+}
+
+function QuestionPanelBody({
   q,
   choice,
   onPick,
@@ -38,7 +65,7 @@ export default function QuestionPanel({
   onToggleFullScreen,
   bottomInset = 0,
   style,
-}: QuestionPanelProps) {
+}: Omit<QuestionPanelProps, "q"> & { q: Question }) {
   const { colors } = useTheme();
   const { lang, progress, toggleBookmark, toggleDone } = usePractice();
   // Both languages show; the Settings language comes first.

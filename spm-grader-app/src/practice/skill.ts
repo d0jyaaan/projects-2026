@@ -2,7 +2,7 @@
  * schedule for missed questions, and the smart-drill picker
  * (about 50% due reviews, 35% weak topics, 15% new). Pure functions, so
  * they can move to the backend unchanged once attempts sync to Supabase. */
-import { Question, QUESTIONS } from "./bank";
+import { QuestionMeta as Question, QUESTIONS } from "./bank";
 
 export interface QProgress {
   attempts: number;

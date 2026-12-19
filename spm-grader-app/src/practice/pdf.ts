@@ -17,6 +17,7 @@ import {
   tagName,
 } from "./bank";
 import { PaperDraft, PaperLang } from "./PracticeContext";
+import { loadFull } from "./remote";
 
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -34,11 +35,23 @@ async function imageSrc(key: string): Promise<string | null> {
   } else {
     // WebView-based printing can't always fetch remote images in time, so
     // download each figure once and inline it.
-    const local = `${FileSystem.cacheDirectory}qbank-${key}.png`;
-    const info = await FileSystem.getInfoAsync(local);
-    if (!info.exists) await FileSystem.downloadAsync(fig.uri, local);
-    const b64 = await FileSystem.readAsStringAsync(local, { encoding: FileSystem.EncodingType.Base64 });
-    src = `data:image/png;base64,${b64}`;
+    // A failed download (offline, bad file) leaves that figure out of the
+    // PDF instead of failing the whole paper.
+    try {
+      const local = `${FileSystem.cacheDirectory}qbank-${key}.png`;
+      const info = await FileSystem.getInfoAsync(local);
+      if (!info.exists) {
+        const res = await FileSystem.downloadAsync(fig.uri, local);
+        if (res.status !== 200) {
+          await FileSystem.deleteAsync(local, { idempotent: true });
+          return null;
+        }
+      }
+      const b64 = await FileSystem.readAsStringAsync(local, { encoding: FileSystem.EncodingType.Base64 });
+      src = `data:image/png;base64,${b64}`;
+    } catch {
+      return null;
+    }
   }
   imageCache.set(key, src);
   return src;
@@ -112,7 +125,9 @@ function header(paper: PaperDraft, qs: Question[], heading: string): string {
 }
 
 export async function questionPaperHtml(paper: PaperDraft): Promise<string> {
-  const qs = paper.ids.map(getQuestion).filter((q): q is Question => !!q);
+  // Full records (text, options, figures) come from Supabase or the cache.
+  const full = await loadFull(paper.ids, getQuestion);
+  const qs = paper.ids.map((id) => full[id]).filter((q): q is Question => !!q);
   const lang = paper.lang;
   const blocks: string[] = [];
   for (let i = 0; i < qs.length; i++) {
@@ -174,8 +189,10 @@ export async function questionPaperHtml(paper: PaperDraft): Promise<string> {
   </body></html>`;
 }
 
-export function answerSchemeHtml(paper: PaperDraft): string {
-  const qs = paper.ids.map(getQuestion).filter((q): q is Question => !!q);
+export async function answerSchemeHtml(paper: PaperDraft): Promise<string> {
+  // Full records (text, options, figures) come from Supabase or the cache.
+  const full = await loadFull(paper.ids, getQuestion);
+  const qs = paper.ids.map((id) => full[id]).filter((q): q is Question => !!q);
   const lang: "ms" | "en" = paper.lang === "en" ? "en" : "ms";
   const quick = qs
     .map((q, i) => `<div><b>${i + 1}.</b> ${q.type === "mcq" ? esc(q.answer ?? "–") : "*"}</div>`)

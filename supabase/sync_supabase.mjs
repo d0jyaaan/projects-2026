@@ -145,6 +145,7 @@ const questions = records.map((q) => {
     year: source?.year ?? null,
     number: source?.number != null ? String(source.number) : null,
     page: source?.page ?? null,
+    marks: rest.type === "mcq" ? 1 : (rest.parts ?? []).reduce((n, p) => n + (p.marks || 0), 0),
     fingerprint: rest.fingerprint ?? null,
     footnotes: rest.footnotes ?? [],
     status: rest.status ?? "draft",

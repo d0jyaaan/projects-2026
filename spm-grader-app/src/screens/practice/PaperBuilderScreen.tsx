@@ -10,7 +10,7 @@ import { useAppAlert } from "../../context/AppAlertContext";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
 import { PaperLang, usePractice } from "../../practice/PracticeContext";
-import { getQuestion, Question, questionMarks, chapterIndex, chapterLabel, questionMeta } from "../../practice/bank";
+import { getQuestion, QuestionMeta, questionMarks, chapterIndex, chapterLabel, questionMeta } from "../../practice/bank";
 import { topicStats } from "../../practice/skill";
 import { answerSchemeHtml, exportPdf, questionPaperHtml } from "../../practice/pdf";
 import { Chip, Header, Segmented, Toggle } from "../../practice/ui";
@@ -47,7 +47,7 @@ export default function PaperBuilderScreen() {
   const [qfWeak, setQfWeak] = useState(false);
   const [busy, setBusy] = useState<null | "paper" | "scheme">(null);
 
-  const qs = paper.ids.map(getQuestion).filter((q): q is Question => !!q);
+  const qs = paper.ids.map(getQuestion).filter((q): q is QuestionMeta => !!q);
   const marks = qs.reduce((s, q) => s + questionMarks(q), 0);
 
   const quickFill = () => {
@@ -80,7 +80,7 @@ export default function PaperBuilderScreen() {
         markDone(paper.ids);
         showAlert("Paper ready", `${paper.ids.length} questions marked as done.`, undefined, "success");
       } else {
-        await exportPdf(answerSchemeHtml(paper), `${paper.title || "Latihan Fizik"} - Skema`);
+        await exportPdf(await answerSchemeHtml(paper), `${paper.title || "Latihan Fizik"} - Skema`);
       }
     } catch (e) {
       showAlert("Couldn't make the PDF", e instanceof Error ? e.message : "Try again.", undefined, "error");

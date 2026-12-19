@@ -27,7 +27,7 @@ import {
   questionMeta,
   PAPER_CODES,
   paperTag,
-  Question,
+  QuestionMeta,
   REGIONS,
   sourceName,
   tagName,
@@ -45,7 +45,7 @@ import {
 import { Header, Segmented } from "../../practice/ui";
 import FilterPanel from "../../practice/FilterPanel";
 import QuestionPanel from "../../practice/QuestionPanel";
-import { useBank } from "../../practice/remote";
+import { searchText, useBank } from "../../practice/remote";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -77,9 +77,22 @@ export default function QuestionBrowserScreen() {
   const [fullScreen, setFullScreen] = useState(false);
   const [openedAt, setOpenedAt] = useState(Date.now());
 
+  // Question text isn't on the phone, so text search runs on Supabase.
+  const [textIds, setTextIds] = useState<Set<string>>();
+  useEffect(() => {
+    let alive = true;
+    setTextIds(undefined);
+    if (filter.text.trim())
+      searchText(filter.text)
+        .then((ids) => alive && setTextIds(ids))
+        .catch(() => {}); // offline: falls back to id/tag matches
+    return () => {
+      alive = false;
+    };
+  }, [filter.text]);
   const results = useMemo(
-    () => applyFilter(filter, progress),
-    [filter, progress, bankVersion],
+    () => applyFilter(filter, progress, Date.now(), textIds),
+    [filter, progress, bankVersion, textIds],
   );
   const inPaper = useMemo(() => new Set(paper.ids), [paper.ids]);
   const edit = (patch: Partial<QuestionFilter>) =>
@@ -112,7 +125,7 @@ export default function QuestionBrowserScreen() {
     split && selected ? results.find((q) => q.id === selected) : undefined;
   const currentIndex = current ? results.indexOf(current) : -1;
 
-  const open = (q: Question, index: number) => {
+  const open = (q: QuestionMeta, index: number) => {
     if (split) {
       setSelected(q.id);
       setOpenedAt(Date.now());
@@ -140,7 +153,7 @@ export default function QuestionBrowserScreen() {
     setPage(Math.floor((currentIndex + d) / PAGE_SIZE));
   };
 
-  const renderItem = ({ item, index }: { item: Question; index: number }) => {
+  const renderItem = ({ item, index }: { item: QuestionMeta; index: number }) => {
     const p = progress[item.id];
     const accent = p?.done
       ? colors.skyRing
@@ -178,7 +191,7 @@ export default function QuestionBrowserScreen() {
                 ? ` · ${p.correct}/${p.attempts} ${lang === "ms" ? "betul" : "right"}`
                 : ""}
             </Text>
-            {item.figures.length > 0 && (
+            {item.has_figure && (
               <Feather name="image" size={13} color={colors.subtleText} />
             )}
             {p?.bookmarked && (
@@ -440,7 +453,7 @@ export default function QuestionBrowserScreen() {
 }
 
 type L = "ms" | "en";
-const cardMeta = (q: Question, lang: L) => questionMeta(q, lang);
+const cardMeta = (q: QuestionMeta, lang: L) => questionMeta(q, lang);
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create(
