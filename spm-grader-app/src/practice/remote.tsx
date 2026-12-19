@@ -257,12 +257,13 @@ export function useFullQuestion(meta: QuestionMeta | undefined): { q?: Question;
 /** Ids whose question text contains `text` (BM or EN), searched on the
  * server so the text never has to be on the phone. */
 export async function searchText(text: string): Promise<Set<string>> {
-  // Drop PostgREST's list syntax and escape ILIKE wildcards (%, _ and backslash) so
-  // they match literally.
-  const t = text.replace(/[(),*]/g, " ").trim();
+  // Escape ILIKE wildcards (%, _ and backslash) so they match literally,
+  // then double-quote the value so commas and brackets ("1,5", "(kinetic)")
+  // don't break PostgREST's or=() list. "*" is PostgREST's wildcard, so drop it.
+  const t = text.replace(/\*/g, " ").trim();
   if (!t) return new Set();
   const lit = t.replace(/[\\%_]/g, (c) => `\\${c}`);
-  const pat = encodeURIComponent(`*${lit}*`);
+  const pat = encodeURIComponent(`"*${lit.replace(/[\\"]/g, (c) => `\\${c}`)}*"`);
   const rows = await selectAll<{ id: string }>(
     "questions",
     `select=id&subject=eq.${SUBJECT}&or=(stem->>ms.ilike.${pat},stem->>en.ilike.${pat})`
