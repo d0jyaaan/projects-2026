@@ -114,8 +114,11 @@ export default function QuestionBrowserScreen() {
   // Split view: keep a question open, defaulting to the first result.
   useEffect(() => {
     if (!split) return;
-    if (!selected || !results.some((q) => q.id === selected))
+    if (!selected || !results.some((q) => q.id === selected)) {
       setSelected(results[0]?.id ?? null);
+      // Start the answer timer when the question is shown, not on mount.
+      setOpenedAt(Date.now());
+    }
   }, [split, results, selected]);
   useEffect(() => {
     if (page > pages - 1) setPage(pages - 1);

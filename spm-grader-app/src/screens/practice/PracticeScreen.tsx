@@ -191,10 +191,10 @@ export default function PracticeScreen() {
         >
           <Feather name="file-text" size={18} color={colors.surface} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.basketTitle} numberOfLines={1}>{paper.title || "Your paper"}</Text>
-            <Text style={styles.basketSub}>{paper.ids.length} questions</Text>
+            <Text style={styles.basketTitle} numberOfLines={1}>{paper.title || t("Your paper", "Kertas anda")}</Text>
+            <Text style={styles.basketSub}>{t(`${paper.ids.length} questions`, `${paper.ids.length} soalan`)}</Text>
           </View>
-          <Text style={styles.basketTitle}>Build</Text>
+          <Text style={styles.basketTitle}>{t("Build", "Bina")}</Text>
           <Feather name="chevron-right" size={18} color={colors.surface} />
         </TouchableOpacity>
       )}

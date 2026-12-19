@@ -134,7 +134,7 @@ function QuestionPanelBody({
             onPress={() => setZi((i) => Math.max(0, i - 1))}
             disabled={zi === 0}
             style={styles.zoomBtn}
-            accessibilityLabel="Zoom out"
+            accessibilityLabel={t("Zoom out", "Zum keluar")}
           >
             <Feather name="zoom-out" size={16} color={zi === 0 ? colors.faintText : colors.text} />
           </TouchableOpacity>
@@ -143,7 +143,7 @@ function QuestionPanelBody({
             onPress={() => setZi((i) => Math.min(ZOOMS.length - 1, i + 1))}
             disabled={zi === ZOOMS.length - 1}
             style={styles.zoomBtn}
-            accessibilityLabel="Zoom in"
+            accessibilityLabel={t("Zoom in", "Zum masuk")}
           >
             <Feather name="zoom-in" size={16} color={zi === ZOOMS.length - 1 ? colors.faintText : colors.text} />
           </TouchableOpacity>
@@ -214,7 +214,7 @@ function QuestionPanelBody({
                         disabled={revealed || !q.answer}
                         style={[styles.option, { backgroundColor: bg, borderColor: border }]}
                         accessibilityRole="button"
-                        accessibilityLabel={`Option ${k}: ${text}`}
+                        accessibilityLabel={`${t("Option", "Pilihan")} ${k}: ${text}`}
                         accessibilityState={{ selected: isPick, disabled: revealed }}
                       >
                         <View style={[styles.optKey, { backgroundColor: keyBg }]}>
