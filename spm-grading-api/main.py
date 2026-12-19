@@ -25,6 +25,16 @@ EFFORT = "low"
 OCR_MAX_TOKENS = 4000
 GRADE_MAX_TOKENS = 16000
 
+# Cemerlang gate (Format_Output_Pemarkahan.md). Computed here, not by the
+# model, so the score always matches the error list. Cemerlang needs zero
+# language errors AND "luas" vocabulary.
+CEMERLANG_MAX_ERRORS = 0      # <= this many (and "luas" vocab) -> no cap
+HEAVY_ERROR_THRESHOLD = 4     # >= this many -> heavy cap
+LIGHT_CAP = 0.8               # "umum" vocab, or 1-3 errors
+HEAVY_CAP = 0.6               # 4+ errors
+BAND_CEMERLANG = 0.90
+BAND_SEDERHANA = 0.7286
+
 # Reads ANTHROPIC_API_KEY from the environment.
 client = anthropic.Anthropic()
 
@@ -329,6 +339,7 @@ class Soalan(BaseModel):
 class KesalahanEjaan(BaseModel):
     kesalahan: str
     pembetulan: str
+    kategori: str | None = None
     konteks: str
     penerangan_ringkas: str
 
@@ -374,6 +385,16 @@ class GradeResponse(BaseModel):
     peribahasa_cadangan: list[PeribahasaCadangan]
     idea_tambahan: list[IdeaTambahan]
     langkah_seterusnya: list[str]
+    contoh_penambahbaikan: "ContohPenambahbaikan | None" = None
+
+
+class ContohPenambahbaikan(BaseModel):
+    perenggan_asal: str
+    perenggan_baharu: str
+    apa_berubah: list[str]
+
+
+GradeResponse.model_rebuild()
 
 
 # --- English (1119/2 Paper 2) response models -------------------------------
@@ -586,6 +607,10 @@ def _image_media_type(raw_uri: str) -> tuple[str, str]:
 def _call_claude_for_json(
     *, system: list[dict], messages: list[dict], schema: dict, max_tokens: int
 ) -> dict:
+    # Cache the static system prompt (spec + rubric + checklist, ~10k
+    # tokens): repeat calls within 5 min read it at ~0.1x input price.
+    # Prompts under the model's cacheable minimum are simply not cached.
+    system = [*system[:-1], {**system[-1], "cache_control": {"type": "ephemeral"}}]
     try:
         response = client.messages.create(
             model=MODEL,
@@ -725,8 +750,94 @@ def grade(
     return _grade_bm(question, essay)
 
 
+def _count_words(text: str) -> int:
+    return len(text.split())
+
+
+def _gerbang_cemerlang(errors: list[dict], tahap_kosa_kata: str) -> dict:
+    # Same mistake repeated counts once, as an examiner would.
+    n = len({(e["kesalahan"].strip().lower(), e["pembetulan"].strip().lower()) for e in errors})
+    caps = []
+    if tahap_kosa_kata != "luas":
+        caps.append(LIGHT_CAP)
+    if n >= HEAVY_ERROR_THRESHOLD:
+        caps.append(HEAVY_CAP)
+    elif n > CEMERLANG_MAX_ERRORS:
+        caps.append(LIGHT_CAP)
+    cap = min(caps) if caps else None
+    if cap is None:
+        penerangan = f"{n} kesalahan bahasa dan kosa kata luas; layak Cemerlang."
+    else:
+        penerangan = (
+            f"{n} kesalahan bahasa dan kosa kata {tahap_kosa_kata}; "
+            f"markah dihadkan pada {round(cap * 100)}%."
+        )
+    return {
+        "bilangan_kesalahan_bahasa": n,
+        "tahap_kosa_kata": tahap_kosa_kata,
+        "layak_cemerlang": cap is None,
+        "had_markah_peratus": cap,
+        "penerangan": penerangan,
+    }
+
+
+def _assemble_bm(data: dict, word_count: int) -> dict:
+    """Turn the model's judgement into the app's GradeResponse shape. All
+    arithmetic (totals, scaling, cap, band) happens here so it is exact."""
+    soalan = {**data["soalan"], "bilangan_perkataan": word_count}
+    markah_penuh = 30 if soalan["bahagian"] == "A" else 70
+
+    kriteria = {}
+    for key, k in data["kriteria"].items():
+        kriteria[key] = {
+            "markah": max(0, min(10, int(k["markah"]))),
+            "markah_penuh": 10,
+            "kekuatan": k["kekuatan"],
+            "boleh_ditambah_baik": k["boleh_ditambah_baik"],
+        }
+    jumlah = sum(k["markah"] for k in kriteria.values())
+    berskala = round(jumlah / 40 * markah_penuh)
+
+    gerbang = _gerbang_cemerlang(data["kesalahan_ejaan"], data["tahap_kosa_kata"])
+    cap = gerbang["had_markah_peratus"]
+    akhir = min(berskala, int(cap * markah_penuh)) if cap is not None else berskala
+    frac = akhir / markah_penuh
+    if frac >= BAND_CEMERLANG and gerbang["layak_cemerlang"]:
+        band = "Cemerlang"
+    elif frac >= BAND_SEDERHANA:
+        band = "Sederhana"
+    else:
+        band = "Lemah"
+
+    return {
+        "soalan": soalan,
+        "pemarkahan": {
+            "kriteria": kriteria,
+            "isi_wajib_dipenuhi": data["isi_wajib_dipenuhi"],
+            "gerbang_cemerlang": gerbang,
+            "jumlah_kriteria": jumlah,
+            "jumlah_kriteria_penuh": 40,
+            "markah_berskala": berskala,
+            "markah_akhir": akhir,
+            "markah_penuh": markah_penuh,
+            "band_prestasi": band,
+        },
+        "kesalahan_ejaan": data["kesalahan_ejaan"],
+        "kesalahan_struktur": data["kesalahan_struktur"],
+        "kosa_kata_cadangan": data["kosa_kata_cadangan"],
+        "peribahasa_cadangan": data["peribahasa_cadangan"],
+        "idea_tambahan": data["idea_tambahan"],
+        "langkah_seterusnya": data["langkah_seterusnya"],
+        "contoh_penambahbaikan": data["contoh_penambahbaikan"],
+    }
+
+
 def _grade_bm(question: str, essay: str) -> GradeResponse:
-    user_content = f"Soalan peperiksaan:\n{question}\n\nEsei pelajar:\n{essay}"
+    word_count = _count_words(essay)
+    user_content = (
+        f"Soalan peperiksaan:\n{question}\n\n"
+        f"Esei pelajar ({word_count} patah perkataan, dikira oleh sistem):\n{essay}"
+    )
 
     known_errors = _prefilter_known_errors(essay)
     if known_errors:
@@ -735,12 +846,9 @@ def _grade_bm(question: str, essay: str) -> GradeResponse:
             for e in known_errors
         )
         user_content += (
-            "\n\nAutomated dictionary pre-check found these candidate mistakes "
-            "in the essay text (exact string match against a known-error list). "
-            "Verify each is a genuine mistake in this context (not a coincidental "
-            "substring match) and include the genuine ones in kesalahan_ejaan "
-            "with a short explanation. Don't include any that turn out to be "
-            "false positives:\n" + hints
+            "\n\nDictionary pre-check candidates (exact string matches). "
+            "Include the genuine ones in kesalahan_ejaan; drop false positives:\n"
+            + hints
         )
 
     data = _call_claude_for_json(
@@ -750,8 +858,8 @@ def _grade_bm(question: str, essay: str) -> GradeResponse:
         max_tokens=GRADE_MAX_TOKENS,
     )
     try:
-        return GradeResponse.model_validate(data)
-    except ValidationError as e:
+        return GradeResponse.model_validate(_assemble_bm(data, word_count))
+    except (ValidationError, KeyError, TypeError, ValueError) as e:
         raise HTTPException(
             status_code=502, detail=f"Model returned invalid grading JSON: {e}"
         ) from e

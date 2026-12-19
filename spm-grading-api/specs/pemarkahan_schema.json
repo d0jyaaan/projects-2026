@@ -1,247 +1,354 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/schemas/pemarkahan-1103-1.json",
-  "title": "Essay grading output schema - BM 1103/1",
-  "description": "Grading output schema. Field names and all generated text values must be Bahasa Melayu. Full grading rules live in Format_Output_Pemarkahan.md, sent alongside this schema -- apply those rules; this schema only constrains output shape.",
+  "title": "BM 1103/1 grading (model output)",
+  "description": "All text values in Bahasa Melayu. Rules: Format_Output_Pemarkahan.md. Totals, caps, band and word count are computed by the server.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "soalan", "pemarkahan", "kesalahan_ejaan", "kesalahan_struktur",
-    "kosa_kata_cadangan", "peribahasa_cadangan", "idea_tambahan", "langkah_seterusnya"
+    "soalan",
+    "kesalahan_ejaan",
+    "kesalahan_struktur",
+    "isi_wajib_dipenuhi",
+    "kriteria",
+    "tahap_kosa_kata",
+    "contoh_penambahbaikan",
+    "kosa_kata_cadangan",
+    "peribahasa_cadangan",
+    "idea_tambahan",
+    "langkah_seterusnya"
   ],
   "properties": {
     "soalan": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["bahagian", "nombor_soalan", "tajuk_ringkas", "tugasan_ringkas", "isi_wajib", "bilangan_perkataan", "julat_perkataan_diperlukan"],
+      "required": [
+        "bahagian",
+        "nombor_soalan",
+        "tajuk_ringkas",
+        "tugasan_ringkas",
+        "isi_wajib",
+        "julat_perkataan_diperlukan"
+      ],
       "properties": {
         "bahagian": {
           "type": "string",
-          "enum": ["A", "B"],
-          "description": "A = compulsory, B = chosen from 4."
+          "enum": [
+            "A",
+            "B"
+          ]
         },
         "nombor_soalan": {
-          "type": "integer",
-          "description": "Question number as printed."
+          "type": "integer"
         },
         "tajuk_ringkas": {
           "type": "string",
-          "description": "A short title (Malay, 3-8 words, title case) naming what the question asks for, e.g. 'Faktor Kemalangan Jalan Raya' or 'Kepentingan Menjaga Alam Sekitar'. Used as the essay's label in list views -- must be short enough to read at a glance, not a full sentence."
+          "description": "3-8 word topic label, e.g. 'Faktor Kemalangan Jalan Raya'."
         },
         "tugasan_ringkas": {
           "type": "string",
-          "description": "One-sentence task summary (Malay)."
+          "description": "One-sentence task summary."
         },
         "isi_wajib": {
           "type": "array",
-          "description": "Required points stated in the question (Malay). Empty [] if open-ended -- never invent points.",
-          "items": { "type": "string" }
-        },
-        "bilangan_perkataan": {
-          "type": "integer",
-          "description": "Essay's actual word count."
+          "items": {
+            "type": "string"
+          },
+          "description": "Points the question explicitly requires; [] if open-ended."
         },
         "julat_perkataan_diperlukan": {
           "type": "string",
-          "description": "Required word range, e.g. '150-200'."
-        }
-      }
-    },
-    "pemarkahan": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "kriteria", "isi_wajib_dipenuhi", "gerbang_cemerlang", "jumlah_kriteria", "jumlah_kriteria_penuh",
-        "markah_berskala", "markah_akhir", "markah_penuh", "band_prestasi"
-      ],
-      "properties": {
-        "kriteria": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["isi_kandungan", "bahasa", "gaya_penulisan", "format_struktur"],
-          "properties": {
-            "isi_kandungan": { "$ref": "#/$defs/kriteriaSkor" },
-            "bahasa": { "$ref": "#/$defs/kriteriaSkor" },
-            "gaya_penulisan": { "$ref": "#/$defs/kriteriaSkor" },
-            "format_struktur": { "$ref": "#/$defs/kriteriaSkor" }
-          }
-        },
-        "isi_wajib_dipenuhi": {
-          "type": "array",
-          "description": "One entry per soalan.isi_wajib item, same order. Empty [] if isi_wajib is empty.",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["isi", "dipenuhi", "nota"],
-            "properties": {
-              "isi": { "type": "string", "description": "Copied from soalan.isi_wajib." },
-              "dipenuhi": { "type": "boolean" },
-              "nota": { "type": "string", "description": "Short clause (Malay) on how addressed, or missing." }
-            }
-          }
-        },
-        "gerbang_cemerlang": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["bilangan_kesalahan_bahasa", "tahap_kosa_kata", "layak_cemerlang", "had_markah_peratus", "penerangan"],
-          "description": "See Format_Output_Pemarkahan.md Section 1.5 for the full formula.",
-          "properties": {
-            "bilangan_kesalahan_bahasa": {
-              "type": "integer",
-              "description": "= length of kesalahan_ejaan array."
-            },
-            "tahap_kosa_kata": {
-              "type": "string",
-              "enum": ["luas", "umum"]
-            },
-            "layak_cemerlang": {
-              "type": "boolean",
-              "description": "true only if 0 errors AND tahap_kosa_kata == luas."
-            },
-            "had_markah_peratus": {
-              "type": ["number", "null"],
-              "description": "Cap as fraction of markah_penuh; null only when layak_cemerlang is true."
-            },
-            "penerangan": {
-              "type": "string",
-              "description": "One short sentence (Malay) stating error count, vocab tier, cap."
-            }
-          }
-        },
-        "jumlah_kriteria": {
-          "type": "integer",
-          "description": "Sum of the 4 criteria scores (0-40)."
-        },
-        "jumlah_kriteria_penuh": {
-          "type": "integer",
-          "const": 40
-        },
-        "markah_berskala": {
-          "type": "integer",
-          "description": "round(jumlah_kriteria / 40 * markah_penuh), before the gerbang_cemerlang cap."
-        },
-        "markah_akhir": {
-          "type": "integer",
-          "description": "Final score after the gerbang_cemerlang cap is applied."
-        },
-        "markah_penuh": {
-          "type": "integer",
-          "description": "30 for Bahagian A, 70 for Bahagian B."
-        },
-        "band_prestasi": {
-          "type": "string",
-          "enum": ["Cemerlang", "Sederhana", "Lemah"],
-          "description": "Never Cemerlang if gerbang_cemerlang.layak_cemerlang is false."
+          "description": "e.g. '150-200'."
         }
       }
     },
     "kesalahan_ejaan": {
       "type": "array",
-      "description": "Every spelling/affixation/grammar mistake found. Empty [] if none -- don't omit the field.",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kesalahan", "pembetulan", "konteks", "penerangan_ringkas"],
+        "required": [
+          "kesalahan",
+          "pembetulan",
+          "kategori",
+          "konteks",
+          "penerangan_ringkas"
+        ],
         "properties": {
-          "kesalahan": { "type": "string", "description": "Wrong word/phrase as written (Malay)." },
-          "pembetulan": { "type": "string", "description": "Correct form (Malay)." },
-          "konteks": { "type": "string", "description": "Short quote from the essay containing the mistake." },
-          "penerangan_ringkas": { "type": "string", "description": "One short sentence (Malay) on why it's wrong." }
+          "kesalahan": {
+            "type": "string",
+            "description": "As written."
+          },
+          "pembetulan": {
+            "type": "string"
+          },
+          "kategori": {
+            "type": "string",
+            "enum": [
+              "ejaan",
+              "imbuhan",
+              "tanda_baca",
+              "kosa_kata",
+              "frasa",
+              "struktur_ayat"
+            ]
+          },
+          "konteks": {
+            "type": "string",
+            "description": "Verbatim quote from the essay."
+          },
+          "penerangan_ringkas": {
+            "type": "string",
+            "description": "The rule, one sentence."
+          }
         }
-      }
+      },
+      "description": "Every genuine error, one per instance; [] if none."
     },
     "kesalahan_struktur": {
       "type": "array",
-      "description": "Structural/paragraphing/discourse issues. Empty [] if none found.",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["jenis", "lokasi", "konteks", "penerangan", "cadangan"],
+        "required": [
+          "jenis",
+          "lokasi",
+          "konteks",
+          "penerangan",
+          "cadangan"
+        ],
         "properties": {
-          "jenis": { "type": "string", "description": "Issue category, Malay snake_case." },
-          "lokasi": { "type": "string", "description": "e.g. 'Perenggan 3'. Use 'Keseluruhan' for an issue that applies to the essay as a whole (e.g. word-count over/under the required range) rather than one paragraph or sentence." },
-          "konteks": { "type": "string", "description": "Exact quoted sentence/clause from the essay this issue refers to -- must appear verbatim in the essay text so the app can highlight it. Leave as an empty string when lokasi is 'Keseluruhan': a whole-essay issue has no single span to quote or highlight." },
-          "penerangan": { "type": "string", "description": "One short sentence (Malay), constructive tone." },
-          "cadangan": { "type": "string", "description": "One short, actionable fix (Malay)." }
+          "jenis": {
+            "type": "string",
+            "description": "snake_case category."
+          },
+          "lokasi": {
+            "type": "string",
+            "description": "e.g. 'Perenggan 3' or 'Keseluruhan'."
+          },
+          "konteks": {
+            "type": "string",
+            "description": "Verbatim quote; '' when lokasi is Keseluruhan."
+          },
+          "penerangan": {
+            "type": "string"
+          },
+          "cadangan": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "[] if none."
+    },
+    "isi_wajib_dipenuhi": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "isi",
+          "dipenuhi",
+          "nota"
+        ],
+        "properties": {
+          "isi": {
+            "type": "string"
+          },
+          "dipenuhi": {
+            "type": "boolean"
+          },
+          "nota": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "One per soalan.isi_wajib item, same order."
+    },
+    "kriteria": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isi_kandungan",
+        "bahasa",
+        "gaya_penulisan",
+        "format_struktur"
+      ],
+      "properties": {
+        "isi_kandungan": {
+          "$ref": "#/$defs/kriteria"
+        },
+        "bahasa": {
+          "$ref": "#/$defs/kriteria"
+        },
+        "gaya_penulisan": {
+          "$ref": "#/$defs/kriteria"
+        },
+        "format_struktur": {
+          "$ref": "#/$defs/kriteria"
+        }
+      }
+    },
+    "tahap_kosa_kata": {
+      "type": "string",
+      "enum": [
+        "luas",
+        "umum"
+      ]
+    },
+    "contoh_penambahbaikan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "perenggan_asal",
+        "perenggan_baharu",
+        "apa_berubah"
+      ],
+      "properties": {
+        "perenggan_asal": {
+          "type": "string",
+          "description": "Weakest body paragraph, verbatim."
+        },
+        "perenggan_baharu": {
+          "type": "string",
+          "description": "Cemerlang-level rewrite of the same idea."
+        },
+        "apa_berubah": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "2-3 items."
         }
       }
     },
     "kosa_kata_cadangan": {
       "type": "array",
-      "description": "Vocabulary upgrade suggestions: ordinary-but-correct words the student used that have a higher-register Malay synonym suited to SPM-level writing. 5-10 items, be generous; empty [] only if the essay's vocabulary is already varied/advanced throughout.",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["asal", "cadangan", "konteks"],
+        "required": [
+          "asal",
+          "cadangan",
+          "konteks"
+        ],
         "properties": {
-          "asal": { "type": "string", "description": "The ordinary word/phrase as written (Malay). Must be correct as used -- this is not for errors, see kesalahan_ejaan for those." },
-          "cadangan": { "type": "string", "description": "A higher-register synonym (Malay) that fits the same meaning and context." },
-          "konteks": { "type": "string", "description": "Short quote from the essay containing asal." }
+          "asal": {
+            "type": "string"
+          },
+          "cadangan": {
+            "type": "string"
+          },
+          "konteks": {
+            "type": "string",
+            "description": "Verbatim quote."
+          }
         }
-      }
+      },
+      "description": "4-8 items."
     },
     "peribahasa_cadangan": {
       "type": "array",
-      "description": "2-4 essay-specific spots where a Malay peribahasa/ungkapan would elevate the writing (new placements only -- a misused existing peribahasa goes in kesalahan_struktur instead). Empty [] if the essay already uses peribahasa well throughout.",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["konteks", "cadangan", "penerangan"],
+        "required": [
+          "konteks",
+          "cadangan",
+          "penerangan"
+        ],
         "properties": {
-          "konteks": { "type": "string", "description": "Exact quote from the essay where this peribahasa would fit." },
-          "cadangan": { "type": "string", "description": "The suggested peribahasa/ungkapan (Malay)." },
-          "penerangan": { "type": "string", "description": "One short sentence (Malay) on why it fits here." }
+          "konteks": {
+            "type": "string",
+            "description": "Verbatim quote."
+          },
+          "cadangan": {
+            "type": "string"
+          },
+          "penerangan": {
+            "type": "string"
+          }
         }
-      }
+      },
+      "description": "0-3 items."
     },
     "idea_tambahan": {
       "type": "array",
-      "description": "Enrichment ideas for future attempts, specific to the topic. Minimum 3 items; include 1-2 peribahasa_ungkapan when a fitting one exists.",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["jenis", "cadangan", "kegunaan"],
+        "required": [
+          "jenis",
+          "cadangan",
+          "kegunaan"
+        ],
         "properties": {
           "jenis": {
             "type": "string",
-            "enum": ["isi_hujah_tambahan", "peribahasa_ungkapan", "fakta_data", "kutipan_tokoh", "contoh_konkrit"]
+            "enum": [
+              "isi_hujah_tambahan",
+              "fakta_data",
+              "kutipan_tokoh",
+              "contoh_konkrit"
+            ]
           },
-          "cadangan": { "type": "string", "description": "The suggested content (Malay), brief." },
-          "kegunaan": { "type": "string", "description": "Short clause (Malay) on where/how to use it." }
+          "cadangan": {
+            "type": "string"
+          },
+          "kegunaan": {
+            "type": "string"
+          }
         }
-      }
+      },
+      "description": "Exactly 3."
     },
     "langkah_seterusnya": {
       "type": "array",
-      "description": "3-5 specific next-practice steps (Malay), priority order.",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      },
+      "description": "Exactly 3, priority order."
     }
   },
   "$defs": {
-    "kriteriaSkor": {
+    "kriteria": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["markah", "markah_penuh", "kekuatan", "boleh_ditambah_baik"],
+      "required": [
+        "kekuatan",
+        "boleh_ditambah_baik",
+        "markah"
+      ],
       "properties": {
-        "markah": { "type": "integer" },
-        "markah_penuh": { "type": "integer", "const": 10 },
         "kekuatan": {
           "type": "array",
-          "description": "1-3 genuine, specific things the student did well (Malay), each one short sentence. At least 1 item required even at low scores -- find something real, even if small.",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          },
+          "description": "1-3 items."
         },
         "boleh_ditambah_baik": {
           "type": "array",
-          "description": "1-3 concrete improvements (Malay), scaled to genuine issue count.",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["fokus", "cadangan"],
+            "required": [
+              "fokus",
+              "cadangan"
+            ],
             "properties": {
-              "fokus": { "type": "string", "description": "Short 1-3 word category (Malay), e.g. 'Kata Hubung', 'Ejaan', 'Peribahasa'. Must appear verbatim inside cadangan's text somewhere, so the app can highlight it." },
-              "cadangan": { "type": "string", "description": "The improvement point itself (Malay), one short sentence." }
+              "fokus": {
+                "type": "string",
+                "description": "1-3 words, appears verbatim in cadangan."
+              },
+              "cadangan": {
+                "type": "string"
+              }
             }
-          }
+          },
+          "description": "1-3 items."
+        },
+        "markah": {
+          "type": "integer",
+          "description": "0-10, decided after the two lists above."
         }
       }
     }
