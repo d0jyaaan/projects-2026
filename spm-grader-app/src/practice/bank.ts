@@ -124,7 +124,8 @@ export function setBank(data: BankData) {
   byId.clear();
   tagById.clear();
   paperById.clear();
-  FIGURES.clear();
+  // FIGURES is kept: it holds figures of full questions already loaded,
+  // which stay valid across index updates (registerFigures overwrites).
   for (const q of QUESTIONS) byId.set(q.id, q);
   for (const t of TAGS) tagById.set(t.id, t);
   for (const p of PAPERS) paperById.set(p.paper_id, p);

@@ -159,21 +159,25 @@ export function useBank(): BankValue {
 
 /** id -> full record, most recently used last. */
 const full = new Map<string, Question>();
-let fullLoaded = false;
+let fullLoading: Promise<void> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-async function loadFullCache() {
-  if (fullLoaded) return;
-  fullLoaded = true;
-  try {
-    const raw = await AsyncStorage.getItem(FULL_KEY);
-    for (const q of raw ? (JSON.parse(raw) as Question[]) : []) {
-      full.set(q.id, q);
-      registerFigures(q);
+/** Reads the device cache once; concurrent callers share the same read. */
+function loadFullCache(): Promise<void> {
+  fullLoading ??= (async () => {
+    try {
+      const raw = await AsyncStorage.getItem(FULL_KEY);
+      for (const q of raw ? (JSON.parse(raw) as Question[]) : []) {
+        // Anything fetched while the read was running is newer; keep it.
+        if (full.has(q.id)) continue;
+        full.set(q.id, q);
+        registerFigures(q);
+      }
+    } catch {
+      // A broken cache only costs a re-download.
     }
-  } catch {
-    // A broken cache only costs a re-download.
-  }
+  })();
+  return fullLoading;
 }
 
 function remember(q: Question) {
@@ -253,9 +257,12 @@ export function useFullQuestion(meta: QuestionMeta | undefined): { q?: Question;
 /** Ids whose question text contains `text` (BM or EN), searched on the
  * server so the text never has to be on the phone. */
 export async function searchText(text: string): Promise<Set<string>> {
+  // Drop PostgREST's list syntax and escape ILIKE wildcards (%, _ and backslash) so
+  // they match literally.
   const t = text.replace(/[(),*]/g, " ").trim();
   if (!t) return new Set();
-  const pat = encodeURIComponent(`*${t}*`);
+  const lit = t.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const pat = encodeURIComponent(`*${lit}*`);
   const rows = await selectAll<{ id: string }>(
     "questions",
     `select=id&subject=eq.${SUBJECT}&or=(stem->>ms.ilike.${pat},stem->>en.ilike.${pat})`
