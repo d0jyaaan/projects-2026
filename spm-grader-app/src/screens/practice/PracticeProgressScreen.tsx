@@ -9,9 +9,10 @@ import { useAppAlert } from "../../context/AppAlertContext";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
 import { usePractice } from "../../practice/PracticeContext";
-import { CHAPTERS, englishName, QUESTIONS } from "../../practice/bank";
+import { CHAPTERS, QUESTIONS, tagName } from "../../practice/bank";
 import { START_RATING, topicStats } from "../../practice/skill";
 import { Header } from "../../practice/ui";
+import { useBank } from "../../practice/remote";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -26,12 +27,14 @@ function level(skill: number, attempts: number): { label: string; tone: "danger"
 const DAY = 24 * 60 * 60 * 1000;
 
 export default function PracticeProgressScreen() {
+  const { version: bankVersion } = useBank(); // re-render when a new copy of the bank arrives
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<Nav>();
   const { showAlert } = useAppAlert();
-  const { progress, skill, log, resetProgress } = usePractice();
-  const stats = useMemo(() => topicStats(progress, skill), [progress, skill]);
+  const { progress, skill, log, resetProgress, lang } = usePractice();
+  const alt = lang === "ms" ? "en" : "ms";
+  const stats = useMemo(() => topicStats(progress, skill), [progress, skill, bankVersion]);
 
   // Answers per day, last 7 days (oldest first).
   const week = useMemo(() => {
@@ -101,13 +104,13 @@ export default function PracticeProgressScreen() {
             <TouchableOpacity
               key={c.id}
               style={styles.row}
-              onPress={() => navigation.navigate("QuestionBrowser", { filter: { chapters: [c.id] }, title: c.name })}
+              onPress={() => navigation.navigate("QuestionBrowser", { filter: { chapters: [c.id] }, title: tagName(c.id, lang) })}
               accessibilityRole="button"
             >
               <View style={{ flex: 1, gap: 3 }}>
-                <Text style={styles.rowTitle}>{c.name}</Text>
+                <Text style={styles.rowTitle}>{tagName(c.id, lang)}</Text>
                 <Text style={styles.rowSub}>
-                  {englishName(c)} · {st.answered}/{st.total} answered
+                  {tagName(c.id, alt)} · {st.answered}/{st.total} {lang === "ms" ? "dijawab" : "answered"}
                   {printedHere ? ` · ${printedHere} printed` : ""}
                   {st.attempts ? ` · ${Math.round(st.accuracy * 100)}% right` : ""}
                 </Text>

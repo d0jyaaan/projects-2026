@@ -8,7 +8,7 @@ import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import { usePractice } from "./PracticeContext";
-import { chapterLabel, FOOTNOTE_LABEL, optionText, Question, relatedConcepts, sourceLabel, tagName } from "./bank";
+import { chapterLabel, FOOTNOTE_LABEL, optionText, Question, relatedConcepts, questionMeta, tagName } from "./bank";
 import { Figure, Segmented } from "./ui";
 
 const ZOOMS = [0.85, 1, 1.15, 1.3, 1.5];
@@ -40,7 +40,10 @@ export default function QuestionPanel({
   style,
 }: QuestionPanelProps) {
   const { colors } = useTheme();
-  const { lang, setLang, progress, toggleBookmark, toggleDone } = usePractice();
+  const { lang, progress, toggleBookmark, toggleDone } = usePractice();
+  // Both languages show; the Settings language comes first.
+  const alt: "ms" | "en" = lang === "en" ? "ms" : "en";
+  const t = (en: string, ms: string) => (lang === "ms" ? ms : en);
   const [tab, setTab] = useState<"question" | "scheme">("question");
   const [zi, setZi] = useState(1);
   const z = ZOOMS[zi];
@@ -89,8 +92,8 @@ export default function QuestionPanel({
       <View style={styles.toolbar}>
         <Segmented
           options={[
-            { value: "question" as const, label: "Question" },
-            { value: "scheme" as const, label: "Skema" },
+            { value: "question" as const, label: t("Question", "Soalan") },
+            { value: "scheme" as const, label: t("Answer", "Skema") },
           ]}
           value={tab}
           onChange={setTab}
@@ -98,7 +101,7 @@ export default function QuestionPanel({
         />
         <View style={{ flex: 1 }} />
         {wide && onToggleFullScreen &&
-          toolBtn({ icon: fullScreen ? "minimize-2" : "maximize-2", label: fullScreen ? "Exit full screen" : "Full screen", onPress: onToggleFullScreen })}
+          toolBtn({ icon: fullScreen ? "minimize-2" : "maximize-2", label: fullScreen ? t("Exit full screen", "Keluar skrin penuh") : t("Full screen", "Skrin penuh"), onPress: onToggleFullScreen })}
         <View style={styles.zoom}>
           <TouchableOpacity
             onPress={() => setZi((i) => Math.max(0, i - 1))}
@@ -118,33 +121,23 @@ export default function QuestionPanel({
             <Feather name="zoom-in" size={16} color={zi === ZOOMS.length - 1 ? colors.faintText : colors.text} />
           </TouchableOpacity>
         </View>
-        {toolBtn({ icon: "flag", label: "Flag", on: flagged, tone: "lav", onPress: () => toggleBookmark(q.id) })}
-        {toolBtn({ icon: "check-circle", label: done ? "Completed" : "Complete", on: done, onPress: () => toggleDone(q.id) })}
+        {toolBtn({ icon: "flag", label: t("Flag", "Tanda"), on: flagged, tone: "lav", onPress: () => toggleBookmark(q.id) })}
+        {toolBtn({ icon: "check-circle", label: done ? t("Completed", "Selesai") : t("Complete", "Tandakan selesai"), on: done, onPress: () => toggleDone(q.id) })}
       </View>
 
       <ScrollView ref={scrollRef} contentContainerStyle={[styles.scroll, { paddingBottom: bottomInset + 24 }]}>
         <View style={styles.page}>
           <View style={styles.metaRow}>
             {position ? <Text style={styles.position}>{position}</Text> : null}
-            <Text style={styles.src}>{sourceLabel(q)}</Text>
-            <View style={{ flex: 1 }} />
-            <Segmented
-              options={[
-                { value: "ms" as const, label: "BM" },
-                { value: "en" as const, label: "EN" },
-              ]}
-              value={lang}
-              onChange={setLang}
-              style={{ width: 92 }}
-            />
+            <Text style={styles.src}>{questionMeta(q, lang)}</Text>
           </View>
           <View style={styles.tagRow}>
             <View style={[styles.tag, { backgroundColor: colors.mintBg }]}>
-              <Text style={[styles.tagText, { color: colors.mintDeep }]}>{chapterLabel(q.topic)}</Text>
+              <Text style={[styles.tagText, { color: colors.mintDeep }]}>{chapterLabel(q.topic, lang)}</Text>
             </View>
             {q.tags.map((t) => (
               <View key={t} style={[styles.tag, { backgroundColor: colors.lavBg }]}>
-                <Text style={[styles.tagText, { color: colors.lavDeep }]}>{tagName(t)}</Text>
+                <Text style={[styles.tagText, { color: colors.lavDeep }]}>{tagName(t, lang)}</Text>
               </View>
             ))}
           </View>
@@ -153,7 +146,10 @@ export default function QuestionPanel({
             <>
               <View style={styles.stemRow}>
                 <Text style={styles.qnum}>{q.source.number}</Text>
-                <Text style={styles.stem}>{q.stem[lang]}</Text>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Text style={styles.stem}>{q.stem[lang]}</Text>
+                  {!!q.stem[alt] && q.stem[alt] !== q.stem[lang] && <Text style={styles.stemAlt}>{q.stem[alt]}</Text>}
+                </View>
               </View>
               {stemFigs.map((f) => (
                 <Figure key={f.path} figKey={f.key} maxHeight={260 * z} />
@@ -183,6 +179,7 @@ export default function QuestionPanel({
                       keyFg = colors.surface;
                     }
                     const text = optionText(v, lang).replace(/ \| /g, "\n");
+                    const altText = optionText(v, alt).replace(/ \| /g, "\n");
                     return (
                       <TouchableOpacity
                         key={k}
@@ -196,7 +193,10 @@ export default function QuestionPanel({
                         <View style={[styles.optKey, { backgroundColor: keyBg }]}>
                           <Text style={[styles.optKeyText, { color: keyFg }]}>{k}</Text>
                         </View>
-                        <Text style={styles.optText}>{text}</Text>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text style={styles.optText}>{text}</Text>
+                          {altText !== text && <Text style={styles.optAlt}>{altText}</Text>}
+                        </View>
                         {revealed && isAns && <Feather name="check" size={18} color={colors.mintDeep} />}
                         {revealed && isPick && !isAns && <Feather name="x" size={18} color={colors.dangerDeep} />}
                       </TouchableOpacity>
@@ -211,6 +211,7 @@ export default function QuestionPanel({
                     <Text style={styles.partText}>
                       <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{part.label} </Text>
                       {part.stem[lang]}
+                      {part.stem[alt] && part.stem[alt] !== part.stem[lang] ? `\n${part.stem[alt]}` : ""}
                     </Text>
                     <Text style={styles.marks}>[{part.marks}]</Text>
                   </View>
@@ -219,21 +220,24 @@ export default function QuestionPanel({
               {q.type === "mcq" && revealed && (
                 <View style={[styles.result, { backgroundColor: isRight ? colors.mintBg : colors.dangerBg }]}>
                   <Text style={[styles.resultTitle, { color: isRight ? colors.mintDeep : colors.dangerDeep }]}>
-                    {isRight ? "Correct" : `Not quite. The answer is ${q.answer}.`}
+                    {isRight ? t("Correct", "Betul") : t(`Not quite. The answer is ${q.answer}.`, `Belum tepat. Jawapannya ${q.answer}.`)}
                   </Text>
                   {!isRight && (
-                    <Text style={[styles.resultSub, { color: colors.dangerDeep }]}>It comes back for review tomorrow.</Text>
+                    <Text style={[styles.resultSub, { color: colors.dangerDeep }]}>{t("It comes back for review tomorrow.", "Soalan ini akan diulang esok.")}</Text>
                   )}
                   {related.length > 0 && (
                     <Text style={[styles.resultSub, { color: colors.dangerDeep }]}>
-                      Worth revising too: {related.map((t) => t.name).join(", ")}
+                      {t("Worth revising too: ", "Ulang kaji juga: ")}
+                      {related.map((r) => tagName(r.id, lang)).join(", ")}
                     </Text>
                   )}
                 </View>
               )}
               {q.type === "mcq" && !revealed && (
                 <TouchableOpacity onPress={() => setTab("scheme")} style={styles.peek} hitSlop={6}>
-                  <Text style={styles.peekText}>Stuck? Open the Skema tab (doesn't count as an answer)</Text>
+                  <Text style={styles.peekText}>
+                    {t("Stuck? Open the Answer tab (doesn't count as an answer)", "Buntu? Buka tab Skema (tidak dikira sebagai jawapan)")}
+                  </Text>
                 </TouchableOpacity>
               )}
             </>
@@ -247,6 +251,7 @@ export default function QuestionPanel({
               <Text style={styles.footnoteText}>
                 <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{FOOTNOTE_LABEL[f.type]?.[lang] ?? f.type}. </Text>
                 {f.text[lang]}
+                {f.text[alt] && f.text[alt] !== f.text[lang] ? <Text style={styles.footAlt}>{`\n${f.text[alt]}`}</Text> : null}
               </Text>
             </View>
           ))}
@@ -280,6 +285,9 @@ function Scheme({
           </View>
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={styles.schemeAnswer}>{optionText(q.options[q.answer], lang).replace(/ \| /g, "\n")}</Text>
+            {optionText(q.options[q.answer], lang === "en" ? "ms" : "en") !== optionText(q.options[q.answer], lang) && (
+              <Text style={styles.optAlt}>{optionText(q.options[q.answer], lang === "en" ? "ms" : "en").replace(/ \| /g, "\n")}</Text>
+            )}
           </View>
         </View>
       )}
@@ -299,7 +307,13 @@ function Scheme({
         ))}
       {q.explanation && <Text style={styles.partText}>{q.explanation[lang]}</Text>}
       <Text style={styles.schemeSrc}>
-        {attempts ? `You've answered this ${attempts} ${attempts === 1 ? "time" : "times"}, ${correct} right.` : "You haven't answered this yet."}
+        {lang === "ms"
+          ? attempts
+            ? `Anda telah menjawab soalan ini ${attempts} kali, ${correct} betul.`
+            : "Anda belum menjawab soalan ini."
+          : attempts
+            ? `You've answered this ${attempts} ${attempts === 1 ? "time" : "times"}, ${correct} right.`
+            : "You haven't answered this yet."}
       </Text>
     </View>
   );
@@ -365,7 +379,10 @@ const createStyles = (colors: ThemeColors, z: number) =>
       },
       optKey: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center" },
       optKeyText: { fontSize: 14, fontWeight: "800" },
-      optText: { flex: 1, fontSize: 15 * z, lineHeight: 21 * z, color: colors.text },
+      stemAlt: { fontSize: 15 * z, lineHeight: 22 * z, color: colors.subtleText, fontStyle: "italic" },
+      optAlt: { fontSize: 13.5 * z, lineHeight: 19 * z, color: colors.subtleText, fontStyle: "italic" },
+      footAlt: { fontStyle: "italic", color: colors.subtleText },
+      optText: { fontSize: 15 * z, lineHeight: 21 * z, color: colors.text },
       part: { flexDirection: "row", gap: 8, marginTop: 12 },
       partText: { flex: 1, fontSize: 15 * z, lineHeight: 21 * z, color: colors.text },
       marks: { fontSize: 12.5, color: colors.subtleText, fontWeight: "800" },

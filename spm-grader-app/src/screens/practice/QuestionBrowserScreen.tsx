@@ -24,6 +24,7 @@ import {
   CHAPTERS,
   conceptsOf,
   getTag,
+  questionMeta,
   PAPER_CODES,
   paperTag,
   Question,
@@ -42,8 +43,9 @@ import {
   StatusFilter,
 } from "../../practice/filters";
 import { Header, Segmented } from "../../practice/ui";
-import { Dropdown, DropdownOption } from "../../practice/Dropdown";
+import FilterPanel from "../../practice/FilterPanel";
 import QuestionPanel from "../../practice/QuestionPanel";
+import { useBank } from "../../practice/remote";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -52,6 +54,7 @@ const PAGE_SIZE = 10;
 const SPLIT_AT = 860;
 
 export default function QuestionBrowserScreen() {
+  const { version: bankVersion } = useBank(); // re-render when a new copy of the bank arrives
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<Nav>();
@@ -59,8 +62,9 @@ export default function QuestionBrowserScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const split = width >= SPLIT_AT;
-  const { progress, paper, togglePaper, addToPaper, recordAttempt } =
+  const { progress, paper, togglePaper, addToPaper, recordAttempt, lang } =
     usePractice();
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [filter, setFilter] = useState<QuestionFilter>({
     ...EMPTY_FILTER,
     ...(route.params?.filter ?? {}),
@@ -75,7 +79,7 @@ export default function QuestionBrowserScreen() {
 
   const results = useMemo(
     () => applyFilter(filter, progress),
-    [filter, progress],
+    [filter, progress, bankVersion],
   );
   const inPaper = useMemo(() => new Set(paper.ids), [paper.ids]);
   const edit = (patch: Partial<QuestionFilter>) =>
@@ -147,7 +151,6 @@ export default function QuestionBrowserScreen() {
         : colors.border;
     const added = inPaper.has(item.id);
     const active = split && item.id === selected;
-    const form = getTag(item.topic)?.form;
     return (
       <View
         style={[
@@ -163,54 +166,28 @@ export default function QuestionBrowserScreen() {
           style={styles.cardBody}
           onPress={() => open(item, page * PAGE_SIZE + index)}
           accessibilityRole="button"
-          accessibilityLabel={`Question ${item.source.number}, ${paperTag(item)}, ${tagName(item.topic)}`}
+          accessibilityLabel={`${cardMeta(item, lang)}, ${tagName(item.topic, lang)}`}
         >
-          <View style={styles.cardTop}>
-            <Text style={styles.qno}>S{item.source.number}</Text>
-            <View
-              style={{ flexDirection: "row", gap: 6, alignItems: "center" }}
-            >
-              {item.figures.length > 0 && (
-                <Feather name="image" size={13} color={colors.subtleText} />
-              )}
-              {p?.bookmarked && (
-                <Feather name="flag" size={13} color={colors.lavRing} />
-              )}
-              {p?.done && (
-                <Feather name="check-circle" size={13} color={colors.skyRing} />
-              )}
-            </View>
-            <View style={{ flex: 1 }} />
-            <Text style={styles.code}>{paperTag(item)}</Text>
-          </View>
-          <View style={styles.pills}>
-            <View style={[styles.pill, { borderColor: colors.mintRing }]}>
-              <Text
-                style={[styles.pillText, { color: colors.mintDeep }]}
-                numberOfLines={1}
-              >
-                {chapterLabel(item.topic)}
-              </Text>
-            </View>
-            {item.tags.map((t) => (
-              <View
-                key={t}
-                style={[styles.pill, { borderColor: colors.lavRing }]}
-              >
-                <Text
-                  style={[styles.pillText, { color: colors.lavDeep }]}
-                  numberOfLines={1}
-                >
-                  {tagName(t)}
-                </Text>
-              </View>
-            ))}
-          </View>
-          <Text style={styles.cardMeta}>
-            {item.type === "mcq" ? "Objektif" : "Struktur"}
-            {form ? ` · T${form}` : ""}
-            {p?.attempts ? ` · ${p.correct}/${p.attempts} right` : ""}
+          <Text style={styles.cardTitle} numberOfLines={1}>
+            {chapterLabel(item.topic, lang)}
           </Text>
+          <View style={styles.cardTop}>
+            <Text style={styles.cardMeta} numberOfLines={1}>
+              {cardMeta(item, lang)}
+              {p?.attempts
+                ? ` · ${p.correct}/${p.attempts} ${lang === "ms" ? "betul" : "right"}`
+                : ""}
+            </Text>
+            {item.figures.length > 0 && (
+              <Feather name="image" size={13} color={colors.subtleText} />
+            )}
+            {p?.bookmarked && (
+              <Feather name="flag" size={13} color={colors.lavRing} />
+            )}
+            {p?.done && (
+              <Feather name="check-circle" size={13} color={colors.skyRing} />
+            )}
+          </View>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => togglePaper(item.id)}
@@ -240,10 +217,13 @@ export default function QuestionBrowserScreen() {
   const filters = (
     <FilterPanel
       draft={draft}
+      applied={filter}
+      lang={lang}
+      open={filtersOpen}
+      onToggle={() => setFiltersOpen((x) => !x)}
       edit={edit}
       onApply={() => apply()}
       dirty={dirty}
-      styles={styles}
       wide={split}
     />
   );
@@ -252,7 +232,9 @@ export default function QuestionBrowserScreen() {
     <View style={split ? styles.listPaneSplit : styles.listPane}>
       {!split && filters}
       <View style={styles.countRow}>
-        <Text style={styles.count}>{results.length} questions</Text>
+        <Text style={styles.count}>
+          {results.length} {lang === "ms" ? "soalan" : "questions"}
+        </Text>
         <View style={{ flexDirection: "row", gap: 14 }}>
           <TouchableOpacity
             disabled={!mcqIds.length}
@@ -267,7 +249,7 @@ export default function QuestionBrowserScreen() {
             hitSlop={8}
           >
             <Text style={[styles.link, !mcqIds.length && { opacity: 0.4 }]}>
-              Practise all
+              {lang === "ms" ? "Latih semua" : "Practise all"}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -277,8 +259,12 @@ export default function QuestionBrowserScreen() {
           >
             <Text style={[styles.link, !notInPaper.length && { opacity: 0.4 }]}>
               {notInPaper.length
-                ? `Add ${notInPaper.length} to paper`
-                : "All in paper"}
+                ? lang === "ms"
+                  ? `Tambah ${notInPaper.length} ke kertas`
+                  : `Add ${notInPaper.length} to paper`
+                : lang === "ms"
+                  ? "Semua dalam kertas"
+                  : "All in paper"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -292,15 +278,19 @@ export default function QuestionBrowserScreen() {
         style={{ flex: 1 }}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Nothing matches</Text>
+            <Text style={styles.emptyTitle}>
+              {lang === "ms" ? "Tiada padanan" : "Nothing matches"}
+            </Text>
             <Text style={styles.emptySub}>
-              Loosen a filter or clear the search.
+              {lang === "ms" ? "Longgarkan penapis." : "Loosen a filter."}
             </Text>
             <TouchableOpacity
               onPress={() => apply({ ...EMPTY_FILTER })}
               style={{ marginTop: 10 }}
             >
-              <Text style={styles.link}>Clear filters</Text>
+              <Text style={styles.link}>
+                {lang === "ms" ? "Kosongkan penapis" : "Clear filters"}
+              </Text>
             </TouchableOpacity>
           </View>
         }
@@ -321,7 +311,9 @@ export default function QuestionBrowserScreen() {
           <Feather name="chevron-left" size={18} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.pageText}>
-          Page {page + 1} of {pages}
+          {lang === "ms"
+            ? `Halaman ${page + 1} / ${pages}`
+            : `Page ${page + 1} of ${pages}`}
         </Text>
         <TouchableOpacity
           onPress={() => setPage((x) => Math.min(pages - 1, x + 1))}
@@ -339,7 +331,7 @@ export default function QuestionBrowserScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <Header
-        title={route.params?.title ?? "Questions"}
+        title={route.params?.title ?? (lang === "ms" ? "Soalan" : "Questions")}
         right={
           <TouchableOpacity
             style={styles.paperBtn}
@@ -347,7 +339,9 @@ export default function QuestionBrowserScreen() {
             accessibilityRole="button"
           >
             <Feather name="file-text" size={15} color={colors.surface} />
-            <Text style={styles.paperBtnText}>Paper · {paper.ids.length}</Text>
+            <Text style={styles.paperBtnText}>
+              {lang === "ms" ? "Kertas" : "Paper"} · {paper.ids.length}
+            </Text>
           </TouchableOpacity>
         }
       />
@@ -402,7 +396,13 @@ export default function QuestionBrowserScreen() {
                       color={colors.mintDeep}
                     />
                     <Text style={styles.navAddText}>
-                      {inPaper.has(current.id) ? "In paper" : "Add to paper"}
+                      {inPaper.has(current.id)
+                        ? lang === "ms"
+                          ? "Dalam kertas"
+                          : "In paper"
+                        : lang === "ms"
+                          ? "Tambah ke kertas"
+                          : "Add to paper"}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -425,7 +425,9 @@ export default function QuestionBrowserScreen() {
               </>
             ) : (
               <View style={styles.empty}>
-                <Text style={styles.emptyTitle}>Pick a question</Text>
+                <Text style={styles.emptyTitle}>
+                  {lang === "ms" ? "Pilih soalan" : "Pick a question"}
+                </Text>
               </View>
             )}
           </View>
@@ -437,216 +439,8 @@ export default function QuestionBrowserScreen() {
   );
 }
 
-const FORM_OPTS: DropdownOption<0 | 4 | 5>[] = [
-  { value: 0, label: "Both forms" },
-  { value: 4, label: "Tingkatan 4" },
-  { value: 5, label: "Tingkatan 5" },
-];
-const SUBJECT_OPTS: DropdownOption<string>[] = [
-  { value: "fizik", label: "Fizik" },
-];
-const PAPER_OPTS: DropdownOption<string>[] = [
-  { value: "", label: "All papers" },
-  ...PAPER_CODES.map((p) => ({
-    value: p,
-    label:
-      p === "K1"
-        ? "Kertas 1 (Objektif)"
-        : p === "K2"
-          ? "Kertas 2 (Struktur)"
-          : p,
-  })),
-];
-const YEAR_OPTS: DropdownOption<number>[] = [
-  { value: 0, label: "All years" },
-  ...YEARS.map((y) => ({ value: y, label: String(y) })),
-];
-const SOURCE_OPTS: DropdownOption<string>[] = [
-  { value: "", label: "All states" },
-  ...REGIONS.map((r) => ({ value: r, label: sourceName(r) })),
-];
-const STATUS_OPTS: DropdownOption<StatusFilter>[] = (
-  Object.keys(STATUS_LABEL) as StatusFilter[]
-).map((k) => ({
-  value: k,
-  label: k === "all" ? "Any progress" : STATUS_LABEL[k],
-}));
-const SORT_OPTS: DropdownOption<SortKey>[] = (
-  Object.keys(SORT_LABEL) as SortKey[]
-).map((k) => ({ value: k, label: `Sort: ${SORT_LABEL[k]}` }));
-
-/** Topic value: "" for all, "c:<chapter>" or "k:<concept>". */
-function topicValue(f: QuestionFilter): string {
-  if (f.concepts[0]) return `k:${f.concepts[0]}`;
-  if (f.chapters[0]) return `c:${f.chapters[0]}`;
-  return "";
-}
-
-function FilterPanel({
-  draft,
-  edit,
-  onApply,
-  dirty,
-  styles,
-  wide,
-}: {
-  draft: QuestionFilter;
-  edit: (p: Partial<QuestionFilter>) => void;
-  onApply: () => void;
-  dirty: boolean;
-  styles: ReturnType<typeof createStyles>;
-  wide: boolean;
-}) {
-  const { colors } = useTheme();
-  const [more, setMore] = useState(false);
-  const extra =
-    (draft.regions.length ? 1 : 0) +
-    (draft.status !== "all" ? 1 : 0) +
-    (draft.sort !== EMPTY_FILTER.sort ? 1 : 0);
-  const showExtra = wide || more;
-  const topicOpts = useMemo<DropdownOption<string>[]>(() => {
-    const out: DropdownOption<string>[] = [{ value: "", label: "All topics" }];
-    for (const c of CHAPTERS) {
-      if (draft.form && c.form !== draft.form) continue;
-      out.push({ value: `c:${c.id}`, label: chapterLabel(c.id) });
-      for (const k of conceptsOf(c.id))
-        out.push({ value: `k:${k.id}`, label: k.name, sub: true });
-    }
-    return out;
-  }, [draft.form]);
-
-  const setTopic = (v: string) => {
-    if (!v) return edit({ chapters: [], concepts: [] });
-    const [kind, id] = [v.slice(0, 1), v.slice(2)];
-    if (kind === "c") edit({ chapters: [id], concepts: [] });
-    else edit({ chapters: [], concepts: [id] });
-  };
-
-  const actions = (
-    <View
-      style={[styles.fActions, wide && { width: "40%", paddingHorizontal: 5 }]}
-    >
-      <TouchableOpacity
-        style={[
-          styles.getBtn,
-          dirty && {
-            backgroundColor: colors.heroRing,
-            borderColor: colors.heroRing,
-          },
-        ]}
-        onPress={onApply}
-        accessibilityRole="button"
-      >
-        <Feather
-          name="search"
-          size={16}
-          color={dirty ? colors.surface : colors.text}
-        />
-        <Text style={[styles.getBtnText, dirty && { color: colors.surface }]}>
-          Get Questions
-        </Text>
-      </TouchableOpacity>
-      {!wide && (
-        <TouchableOpacity
-          onPress={() => setMore((x) => !x)}
-          hitSlop={8}
-          accessibilityRole="button"
-        >
-          <Text style={styles.moreLink}>
-            {more
-              ? "Fewer filters"
-              : extra
-                ? `More filters (${extra})`
-                : "More filters"}
-          </Text>
-        </TouchableOpacity>
-      )}
-    </View>
-  );
-  const row = wide ? styles.fRowWide : styles.fRow;
-  const cell = wide ? styles.fCellWide : styles.fCell;
-  return (
-    <View style={styles.fPanel}>
-      <View style={row}>
-        <View style={cell}>
-          <Dropdown
-            label="Level"
-            placeholder="Level"
-            value={draft.form}
-            options={FORM_OPTS}
-            onChange={(form) => edit({ form, chapters: [], concepts: [] })}
-          />
-        </View>
-        {wide && (
-          <View style={cell}>
-            <Dropdown
-              label="Subject"
-              value="fizik"
-              options={SUBJECT_OPTS}
-              onChange={() => {}}
-            />
-          </View>
-        )}
-        <View style={cell}>
-          <Dropdown
-            label="Component"
-            placeholder="Component"
-            value={draft.papers[0] ?? ""}
-            options={PAPER_OPTS}
-            onChange={(p) => edit({ papers: p ? [p] : [] })}
-          />
-        </View>
-        <View style={cell}>
-          <Dropdown
-            label="Topic"
-            placeholder="Topic"
-            value={topicValue(draft)}
-            options={topicOpts}
-            onChange={setTopic}
-          />
-        </View>
-        <View style={cell}>
-          <Dropdown
-            label="Year"
-            value={draft.years[0] ?? 0}
-            options={YEAR_OPTS}
-            onChange={(y) => edit({ years: y ? [y] : [] })}
-          />
-        </View>
-        {showExtra && (
-          <>
-            <View style={cell}>
-              <Dropdown
-                label="State"
-                value={draft.regions[0] ?? ""}
-                options={SOURCE_OPTS}
-                onChange={(r) => edit({ regions: r ? [r] : [] })}
-              />
-            </View>
-            <View style={cell}>
-              <Dropdown
-                label="Progress"
-                value={draft.status}
-                options={STATUS_OPTS}
-                onChange={(status) => edit({ status })}
-              />
-            </View>
-            <View style={cell}>
-              <Dropdown
-                label="Sort"
-                value={draft.sort}
-                options={SORT_OPTS}
-                onChange={(sort) => edit({ sort })}
-              />
-            </View>
-          </>
-        )}
-        {wide && actions}
-      </View>
-      {!wide && actions}
-    </View>
-  );
-}
+type L = "ms" | "en";
+const cardMeta = (q: Question, lang: L) => questionMeta(q, lang);
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create(
@@ -661,45 +455,7 @@ const createStyles = (colors: ThemeColors) =>
         borderRightColor: colors.border,
       },
       detailPane: { flex: 1, paddingTop: 4 },
-      fPanel: {
-        marginHorizontal: 16,
-        marginTop: 4,
-        marginBottom: 8,
-        padding: 12,
-        gap: 10,
-        backgroundColor: colors.surface,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: colors.border,
-      },
-      fRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        marginHorizontal: -4,
-        rowGap: 8,
-      },
-      fRowWide: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        marginHorizontal: -5,
-        rowGap: 10,
-      },
-      fCell: { width: "50%", paddingHorizontal: 4, flexDirection: "row" },
-      fCellWide: { width: "20%", paddingHorizontal: 5, flexDirection: "row" },
-      fActions: { flexDirection: "row", alignItems: "center", gap: 10 },
-      getBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: 12,
-        paddingHorizontal: 16,
-        minHeight: 44,
-        backgroundColor: colors.background,
-      },
-      moreLink: { fontSize: 14, color: colors.mintDeep, fontWeight: "800" },
-      getBtnText: { fontSize: 14.5, color: colors.text, fontWeight: "800" },
+      cardTitle: { fontSize: 15, color: colors.text, fontFamily: fontFamily.quicksand.bold },
       countRow: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -740,7 +496,7 @@ const createStyles = (colors: ThemeColors) =>
         maxWidth: "100%",
       },
       pillText: { fontSize: 12, fontWeight: "800" },
-      cardMeta: { fontSize: 12, color: colors.subtleText },
+      cardMeta: { flexShrink: 1, fontSize: 13, color: colors.subtleText },
       add: {
         width: 40,
         height: 40,

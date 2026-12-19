@@ -130,7 +130,7 @@ export function Figure({ figKey, maxHeight = 260 }: { figKey?: string; maxHeight
   return (
     <View style={[s.figure, { backgroundColor: "#ffffff", borderColor: colors.border }]}>
       <Image
-        source={fig.src}
+        source={{ uri: fig.uri }}
         style={{ width: "100%", aspectRatio: ratio, maxHeight }}
         resizeMode="contain"
         accessibilityLabel="Question diagram"

@@ -104,11 +104,16 @@ icons are `Feather` from `@expo/vector-icons`.
 Browse trial-paper questions, answer MCQs in the app, and build a custom
 paper as a PDF (with a separate answer scheme PDF).
 
-- **Data**: `src/practice/data/` and `assets/questionbank/` are generated
-  from the question bank folder by
-  `node scripts/build-questionbank.mjs "D:\Projects\Grading App\questionbank"`
-  (add `--approved-only` once questions are reviewed). Re-run it after
-  importing new papers, then commit.
+- **Data**: questions, tags and papers live in Supabase Postgres, figures
+  in the public `figures` Storage bucket (schema in `/supabase/migrations`).
+  `src/practice/remote.tsx` downloads the bank on first launch, caches it
+  on the device, and re-downloads only when `bank_versions` changes, so
+  new papers arrive without an app update. Set `SUPABASE_URL` and
+  `SUPABASE_KEY` (the publishable key) in `.env`.
+- **Adding papers**: import on the PC, then run
+  `node tools\sync_supabase.mjs` in the question bank folder (a copy is in
+  `/supabase/sync_supabase.mjs`; add `--approved-only` once questions are
+  reviewed, `--dry-run` to check first). Nothing in the app repo changes.
 - **Screens** (`src/screens/practice/`): Practice home (smart drill, weak
   topics, chapters), question browser (search, progress chips, and a
   filter sheet for form, chapter, concept, year, state, paper, type,

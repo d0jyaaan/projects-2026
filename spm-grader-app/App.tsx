@@ -17,6 +17,7 @@ import {
   Nunito_800ExtraBold,
 } from "@expo-google-fonts/nunito";
 import { ThemeProvider, useTheme } from "./src/context/ThemeContext";
+import { LanguageProvider } from "./src/context/LanguageContext";
 import { AppAlertProvider } from "./src/context/AppAlertContext";
 import { NotificationProvider } from "./src/context/NotificationContext";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
@@ -36,6 +37,7 @@ import QuestionScreen from "./src/screens/practice/QuestionScreen";
 import PaperBuilderScreen from "./src/screens/practice/PaperBuilderScreen";
 import PracticeProgressScreen from "./src/screens/practice/PracticeProgressScreen";
 import { PracticeProvider } from "./src/practice/PracticeContext";
+import { BankProvider } from "./src/practice/remote";
 import { RootStackParamList } from "./src/navigation/types";
 
 // Applies Nunito regular as the app-wide default so every Text/
@@ -110,10 +112,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
+      <LanguageProvider>
         <AppAlertProvider>
           <AuthProvider>
             <NotificationProvider>
               <AuthGate>
+                <BankProvider>
                 <PracticeProvider>
                 <NavigationContainer>
                   <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -129,10 +133,12 @@ export default function App() {
                   </Stack.Navigator>
                 </NavigationContainer>
                 </PracticeProvider>
+                </BankProvider>
               </AuthGate>
             </NotificationProvider>
           </AuthProvider>
         </AppAlertProvider>
+      </LanguageProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

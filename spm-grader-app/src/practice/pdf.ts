@@ -5,7 +5,6 @@
 import { Platform } from "react-native";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { Asset } from "expo-asset";
 import * as FileSystem from "expo-file-system/legacy";
 import {
   figureAsset,
@@ -29,16 +28,16 @@ async function imageSrc(key: string): Promise<string | null> {
   const fig = figureAsset(key);
   if (!fig) return null;
   if (imageCache.has(key)) return imageCache.get(key)!;
-  const asset = Asset.fromModule(fig.src);
-  await asset.downloadAsync();
   let src: string;
   if (Platform.OS === "web") {
-    src = asset.uri;
+    src = fig.uri;
   } else {
-    // WebView-based printing can't read bundle files, so inline them.
-    const b64 = await FileSystem.readAsStringAsync(asset.localUri ?? asset.uri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
+    // WebView-based printing can't always fetch remote images in time, so
+    // download each figure once and inline it.
+    const local = `${FileSystem.cacheDirectory}qbank-${key}.png`;
+    const info = await FileSystem.getInfoAsync(local);
+    if (!info.exists) await FileSystem.downloadAsync(fig.uri, local);
+    const b64 = await FileSystem.readAsStringAsync(local, { encoding: FileSystem.EncodingType.Base64 });
     src = `data:image/png;base64,${b64}`;
   }
   imageCache.set(key, src);
@@ -198,7 +197,7 @@ export function answerSchemeHtml(paper: PaperDraft): string {
         answer = `${esc(q.answer)}`;
         const detail = t ? optionText(t, lang) : "";
         return `<tr><td>${i + 1}</td><td class="ans">${answer}</td><td>${esc(detail)}${notes}</td><td>${esc(
-          tagName(q.topic)
+          tagName(q.topic, lang)
         )}<div class="src">${esc(sourceLabel(q))}</div></td></tr>`;
       }
       const parts = (q.parts ?? [])
@@ -211,7 +210,7 @@ export function answerSchemeHtml(paper: PaperDraft): string {
         })
         .join("");
       return `<tr><td>${i + 1}</td><td class="ans">*</td><td>${parts}${notes}</td><td>${esc(
-        tagName(q.topic)
+        tagName(q.topic, lang)
       )}<div class="src">${esc(sourceLabel(q))}</div></td></tr>`;
     })
     .join("");

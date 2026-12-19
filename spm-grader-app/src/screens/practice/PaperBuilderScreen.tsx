@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
@@ -10,10 +10,13 @@ import { useAppAlert } from "../../context/AppAlertContext";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
 import { PaperLang, usePractice } from "../../practice/PracticeContext";
-import { CHAPTERS, getQuestion, Question, questionMarks, QUESTIONS, sourceLabel, chapterIndex } from "../../practice/bank";
+import { getQuestion, Question, questionMarks, chapterIndex, chapterLabel, questionMeta } from "../../practice/bank";
 import { topicStats } from "../../practice/skill";
 import { answerSchemeHtml, exportPdf, questionPaperHtml } from "../../practice/pdf";
 import { Chip, Header, Segmented, Toggle } from "../../practice/ui";
+import { useBank } from "../../practice/remote";
+import FilterPanel from "../../practice/FilterPanel";
+import { applyFilter, EMPTY_FILTER, QuestionFilter } from "../../practice/filters";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -27,34 +30,39 @@ function shuffle<T>(xs: T[]): T[] {
 }
 
 export default function PaperBuilderScreen() {
+  useBank(); // re-render when a new copy of the bank arrives
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const { showAlert } = useAppAlert();
   const { paper, updatePaper, togglePaper, movePaper, clearPaper, addToPaper, markDone, progress, skill, lang } = usePractice();
-  const [qfChapters, setQfChapters] = useState<string[]>([]);
+  const { width } = useWindowDimensions();
+  const t = (en: string, ms: string) => (lang === "ms" ? ms : en);
+  // Step 1 picks the questions; step 2 sets the title and layout and makes the PDFs.
+  const [stage, setStage] = useState<"pick" | "setup">("pick");
+  const [qf, setQf] = useState<QuestionFilter>({ ...EMPTY_FILTER, status: "notDone" });
+  const [qfOpen, setQfOpen] = useState(true);
   const [qfCount, setQfCount] = useState(10);
-  const [qfFresh, setQfFresh] = useState(true);
   const [qfWeak, setQfWeak] = useState(false);
   const [busy, setBusy] = useState<null | "paper" | "scheme">(null);
 
   const qs = paper.ids.map(getQuestion).filter((q): q is Question => !!q);
   const marks = qs.reduce((s, q) => s + questionMarks(q), 0);
-  const withQuestions = CHAPTERS.filter((c) => QUESTIONS.some((q) => q.topic === c.id));
 
   const quickFill = () => {
     const have = new Set(paper.ids);
-    let pool = QUESTIONS.filter((q) => !have.has(q.id) && (!qfChapters.length || qfChapters.includes(q.topic)));
-    if (qfFresh) pool = pool.filter((q) => !progress[q.id]?.done && !progress[q.id]?.attempts);
-    pool = shuffle(pool);
+    let pool = shuffle(applyFilter(qf, progress).filter((q) => !have.has(q.id)));
     if (qfWeak) {
       const st = topicStats(progress, skill);
       pool.sort((a, b) => (st[a.topic]?.skill ?? 1000) - (st[b.topic]?.skill ?? 1000));
     }
     const pick = pool.slice(0, qfCount);
     if (!pick.length) {
-      showAlert("Nothing new to add", qfFresh ? "Every question there is done or tried. Turn off \u201cFresh only\u201d to reuse them." : "Those chapters have no more questions yet.");
+      showAlert(
+        t("Nothing new to add", "Tiada soalan baharu"),
+        t("No more questions match these filters. Try loosening one, e.g. set Progress to Any.", "Tiada lagi soalan yang sepadan. Cuba longgarkan penapis.")
+      );
       return;
     }
     // Keep the paper in syllabus order, like a real trial paper.
@@ -85,7 +93,7 @@ export default function PaperBuilderScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <Header
-        title="Build a paper"
+        title={stage === "pick" ? t("Pick questions", "Pilih soalan") : t("Build paper", "Bina kertas")}
         right={
           qs.length > 0 ? (
             <TouchableOpacity
@@ -97,84 +105,62 @@ export default function PaperBuilderScreen() {
               }
               hitSlop={8}
             >
-              <Text style={styles.danger}>Clear</Text>
+              <Text style={styles.danger}>{t("Clear", "Kosongkan")}</Text>
             </TouchableOpacity>
           ) : undefined
         }
       />
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 150 }]} keyboardShouldPersistTaps="handled">
-        <View style={styles.card}>
-          <Text style={styles.label}>Title</Text>
-          <TextInput
-            value={paper.title}
-            onChangeText={(title) => updatePaper({ title })}
-            placeholder="Latihan Fizik"
-            placeholderTextColor={colors.faintText}
-            style={styles.input}
-            accessibilityLabel="Paper title"
-          />
-          <Text style={[styles.label, { marginTop: 12 }]}>School or class (optional)</Text>
-          <TextInput
-            value={paper.subtitle}
-            onChangeText={(subtitle) => updatePaper({ subtitle })}
-            placeholder="e.g. SMK Taman Desa · 5 Sains 1"
-            placeholderTextColor={colors.faintText}
-            style={styles.input}
-            accessibilityLabel="School or class"
-          />
-        </View>
-
-        <View style={[styles.card, { backgroundColor: colors.lavBg }]}>
-          <View style={styles.cardHead}>
-            <Feather name="zap" size={17} color={colors.lavDeep} />
-            <Text style={[styles.cardTitle, { color: colors.lavDeep }]}>Quick fill</Text>
-          </View>
-          <Text style={[styles.hint, { color: colors.lavDeep }]}>Pick chapters (or none for all) and a count.</Text>
-          <View style={styles.chips}>
-            {withQuestions.map((c) => (
-              <Chip
-                key={c.id}
-                small
-                tone="lav"
-                label={c.name}
-                active={qfChapters.includes(c.id)}
-                onPress={() => setQfChapters((xs) => (xs.includes(c.id) ? xs.filter((x) => x !== c.id) : [...xs, c.id]))}
-              />
-            ))}
-          </View>
-          <Segmented
-            options={[5, 10, 20, 40].map((n) => ({ value: n, label: String(n) }))}
-            value={qfCount}
-            onChange={setQfCount}
-            style={{ marginTop: 12 }}
-          />
-          <Toggle label="Fresh only" hint="Skip questions you've answered or printed" value={qfFresh} onChange={setQfFresh} />
-          <Toggle label="Weak topics first" hint="Uses your in-app answers" value={qfWeak} onChange={setQfWeak} />
-          <TouchableOpacity style={[styles.btn, { backgroundColor: colors.lavDeep }]} onPress={quickFill} accessibilityRole="button">
-            <Text style={styles.btnText}>Add {qfCount} questions</Text>
-          </TouchableOpacity>
-        </View>
+      {stage === "pick" ? (
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 110 }]} keyboardShouldPersistTaps="handled">
+          <FilterPanel
+            draft={qf}
+            applied={qf}
+            edit={(patch) => setQf((f) => ({ ...f, ...patch }))}
+            onApply={quickFill}
+            dirty
+            wide={width >= 860}
+            lang={lang}
+            open={qfOpen}
+            onToggle={() => setQfOpen((x) => !x)}
+            title={t("Quick fill", "Isi pantas")}
+            applyLabel={t(`Add ${qfCount} questions`, `Tambah ${qfCount} soalan`)}
+            showSort={false}
+            tone="lav"
+            style={{ marginHorizontal: 0, marginTop: 0 }}
+          >
+            <Segmented
+              options={[5, 10, 20, 40].map((n) => ({ value: n, label: String(n) }))}
+              value={qfCount}
+              onChange={setQfCount}
+            />
+            <Toggle
+              label={t("Weak topics first", "Topik lemah dahulu")}
+              hint={t("Uses your in-app answers", "Berdasarkan jawapan anda dalam aplikasi")}
+              value={qfWeak}
+              onChange={setQfWeak}
+            />
+          </FilterPanel>
 
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>
-            {qs.length} questions · {marks} marks
+            {t(`${qs.length} questions · ${marks} marks`, `${qs.length} soalan · ${marks} markah`)}
           </Text>
           <View style={{ flexDirection: "row", gap: 14 }}>
             {qs.length > 1 && (
               <TouchableOpacity onPress={() => updatePaper({ ids: shuffle(paper.ids) })} hitSlop={8}>
-                <Text style={styles.link}>Shuffle</Text>
+                <Text style={styles.link}>{t("Shuffle", "Kocok")}</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity onPress={() => navigation.navigate("QuestionBrowser")} hitSlop={8}>
-              <Text style={styles.link}>Browse</Text>
+              <Text style={styles.link}>{t("Browse", "Cari")}</Text>
             </TouchableOpacity>
           </View>
         </View>
 
         {qs.length === 0 && (
           <View style={[styles.card, { alignItems: "center", paddingVertical: 26 }]}>
-            <Text style={styles.emptyTitle}>No questions yet</Text>
-            <Text style={styles.hint}>Use Quick fill, or tap + on any question.</Text>
+            <Text style={styles.emptyTitle}>{t("No questions yet", "Belum ada soalan")}</Text>
+            <Text style={styles.hint}>{t("Use Quick fill, or tap + on any question in Browse.", "Guna Isi pantas, atau tekan + pada soalan.")}</Text>
           </View>
         )}
 
@@ -185,12 +171,12 @@ export default function PaperBuilderScreen() {
               style={{ flex: 1, gap: 2 }}
               onPress={() => navigation.navigate("Question", { ids: paper.ids, index: i, mode: "browse", title: paper.title })}
             >
-              <Text style={styles.itemStem} numberOfLines={2}>
-                {q.stem[lang]}
+              <Text style={styles.itemStem} numberOfLines={1}>
+                {chapterLabel(q.topic, lang)}
               </Text>
               <Text style={styles.itemMeta}>
-                {sourceLabel(q)}
-                {progress[q.id]?.done ? " · printed" : ""}
+                {questionMeta(q, lang)}
+                {progress[q.id]?.done ? (lang === "ms" ? " · sudah dicetak" : " · printed before") : ""}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => movePaper(i, i - 1)} disabled={i === 0} style={styles.iconBtn} accessibilityLabel="Move up">
@@ -210,46 +196,106 @@ export default function PaperBuilderScreen() {
           </View>
         ))}
 
-        <Text style={[styles.sectionTitle, { marginTop: 20, marginBottom: 10 }]}>Layout</Text>
-        <View style={styles.card}>
-          <Text style={styles.label}>Language</Text>
-          <Segmented<PaperLang>
-            options={[
-              { value: "ms", label: "BM" },
-              { value: "en", label: "English" },
-              { value: "both", label: "Both" },
-            ]}
-            value={paper.lang}
-            onChange={(l) => updatePaper({ lang: l })}
-            style={{ marginTop: 6, marginBottom: 4 }}
-          />
-          <Toggle label="Instructions" hint="“Jawab semua soalan” line at the top" value={paper.instructions} onChange={(v) => updatePaper({ instructions: v })} />
-          <Toggle label="Show sources" hint="Small “Kedah 2025 · K1 · S12” under each question" value={paper.showSources} onChange={(v) => updatePaper({ showSources: v })} />
-        </View>
-        <Text style={[styles.hint, { marginTop: 10 }]}>
-          Downloading the question paper marks its questions as done in your progress.
-        </Text>
-      </ScrollView>
+        </ScrollView>
+      ) : (
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 150 }]} keyboardShouldPersistTaps="handled">
+          <TouchableOpacity onPress={() => setStage("pick")} hitSlop={8} style={styles.backLink} accessibilityRole="button">
+            <Feather name="chevron-left" size={16} color={colors.mintDeep} />
+            <Text style={styles.link}>
+              {t(`Questions (${qs.length})`, `Soalan (${qs.length})`)}
+            </Text>
+          </TouchableOpacity>
+          <View style={styles.card}>
+            <Text style={styles.label}>{t("Title", "Tajuk")}</Text>
+            <TextInput
+              value={paper.title}
+              onChangeText={(title) => updatePaper({ title })}
+              placeholder="Latihan Fizik"
+              placeholderTextColor={colors.faintText}
+              style={styles.input}
+              accessibilityLabel="Paper title"
+            />
+            <Text style={[styles.label, { marginTop: 12 }]}>{t("School or class (optional)", "Sekolah atau kelas (pilihan)")}</Text>
+            <TextInput
+              value={paper.subtitle}
+              onChangeText={(subtitle) => updatePaper({ subtitle })}
+              placeholder="e.g. SMK Taman Desa · 5 Sains 1"
+              placeholderTextColor={colors.faintText}
+              style={styles.input}
+              accessibilityLabel="School or class"
+            />
+          </View>
+
+          <Text style={[styles.sectionTitle, { marginTop: 8 }]}>{t("Layout", "Susun atur")}</Text>
+          <View style={styles.card}>
+            <Text style={styles.label}>{t("Paper language", "Bahasa kertas")}</Text>
+            <Segmented<PaperLang>
+              options={[
+                { value: "en", label: "English" },
+                { value: "ms", label: "BM" },
+                { value: "both", label: t("Both", "Kedua-dua") },
+              ]}
+              value={paper.lang}
+              onChange={(l) => updatePaper({ lang: l })}
+              style={{ marginTop: 6, marginBottom: 4 }}
+            />
+            <Toggle
+              label={t("Instructions", "Arahan")}
+              hint={t("\u201cAnswer all questions\u201d line at the top", "Baris \u201cJawab semua soalan\u201d di atas")}
+              value={paper.instructions}
+              onChange={(v) => updatePaper({ instructions: v })}
+            />
+            <Toggle
+              label={t("Show sources", "Tunjuk sumber")}
+              hint={t("Small \u201cKedah 2025 · K1 · S12\u201d under each question", "\u201cKedah 2025 · K1 · S12\u201d kecil di bawah setiap soalan")}
+              value={paper.showSources}
+              onChange={(v) => updatePaper({ showSources: v })}
+            />
+          </View>
+          <Text style={[styles.hint, { marginTop: 10 }]}>
+            {t(
+              "Downloading the question paper marks its questions as printed in your progress.",
+              "Memuat turun kertas soalan menandakan soalannya sebagai sudah dicetak."
+            )}
+          </Text>
+        </ScrollView>
+      )}
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
-        <TouchableOpacity
-          style={[styles.bottomBtn, { backgroundColor: colors.surface }, !qs.length && { opacity: 0.5 }]}
-          disabled={!qs.length || !!busy}
-          onPress={() => generate("scheme")}
-          accessibilityRole="button"
-        >
-          {busy === "scheme" ? <ActivityIndicator color={colors.text} /> : <Feather name="check-square" size={17} color={colors.text} />}
-          <Text style={[styles.bottomText, { color: colors.text }]}>Answer scheme</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.bottomBtn, { backgroundColor: colors.heroRing, flex: 1.3 }, !qs.length && { opacity: 0.5 }]}
-          disabled={!qs.length || !!busy}
-          onPress={() => generate("paper")}
-          accessibilityRole="button"
-        >
-          {busy === "paper" ? <ActivityIndicator color={colors.surface} /> : <Feather name="download" size={17} color={colors.surface} />}
-          <Text style={[styles.bottomText, { color: colors.surface }]}>Question paper</Text>
-        </TouchableOpacity>
+        {stage === "pick" ? (
+          <TouchableOpacity
+            style={[styles.bottomBtn, { backgroundColor: colors.heroRing }, !qs.length && { opacity: 0.5 }]}
+            disabled={!qs.length}
+            onPress={() => setStage("setup")}
+            accessibilityRole="button"
+          >
+            <Feather name="file-text" size={17} color={colors.surface} />
+            <Text style={[styles.bottomText, { color: colors.surface }]}>
+              {t(`Build paper (${qs.length})`, `Bina kertas (${qs.length})`)}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <>
+            <TouchableOpacity
+              style={[styles.bottomBtn, { backgroundColor: colors.surface }, !qs.length && { opacity: 0.5 }]}
+              disabled={!qs.length || !!busy}
+              onPress={() => generate("scheme")}
+              accessibilityRole="button"
+            >
+              {busy === "scheme" ? <ActivityIndicator color={colors.text} /> : <Feather name="check-square" size={17} color={colors.text} />}
+              <Text style={[styles.bottomText, { color: colors.text }]}>{t("Answer scheme", "Skema jawapan")}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.bottomBtn, { backgroundColor: colors.heroRing, flex: 1.3 }, !qs.length && { opacity: 0.5 }]}
+              disabled={!qs.length || !!busy}
+              onPress={() => generate("paper")}
+              accessibilityRole="button"
+            >
+              {busy === "paper" ? <ActivityIndicator color={colors.surface} /> : <Feather name="download" size={17} color={colors.surface} />}
+              <Text style={[styles.bottomText, { color: colors.surface }]}>{t("Question paper", "Kertas soalan")}</Text>
+            </TouchableOpacity>
+          </>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -285,6 +331,7 @@ const createStyles = (colors: ThemeColors) =>
       itemNum: { width: 24, fontSize: 16, color: colors.mintDeep, fontFamily: fontFamily.quicksand.bold },
       itemStem: { fontSize: 14, lineHeight: 19, color: colors.text },
       itemMeta: { fontSize: 12, color: colors.subtleText },
+      backLink: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
       iconBtn: { width: 32, height: 40, alignItems: "center", justifyContent: "center" },
       bottomBar: {
         position: "absolute",

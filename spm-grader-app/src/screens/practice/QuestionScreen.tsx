@@ -12,16 +12,19 @@ import { usePractice } from "../../practice/PracticeContext";
 import { getQuestion, tagName } from "../../practice/bank";
 import { Header } from "../../practice/ui";
 import QuestionPanel from "../../practice/QuestionPanel";
+import { useBank } from "../../practice/remote";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export default function QuestionScreen() {
+  useBank(); // re-render when a new copy of the bank arrives
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const { params } = useRoute<RouteProp<RootStackParamList, "Question">>();
-  const { recordAttempt, paper, togglePaper } = usePractice();
+  const { recordAttempt, paper, togglePaper, lang } = usePractice();
+  const t = (en: string, ms: string) => (lang === "ms" ? ms : en);
   const ids = params.ids;
   const [index, setIndex] = useState(params.index);
   const [chosen, setChosen] = useState<Record<string, string>>({});
@@ -48,7 +51,7 @@ export default function QuestionScreen() {
     return (
       <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         <StatusBar style={isDark ? "light" : "dark"} />
-        <Header title={params.title ?? "Practice"} />
+        <Header title={params.title ?? t("Practice", "Latihan")} />
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
           <View style={[styles.summary, { backgroundColor: colors.mintBg }]}>
             <Text style={[styles.summaryBig, { color: colors.mintDeep }]}>
@@ -56,15 +59,18 @@ export default function QuestionScreen() {
             </Text>
             <Text style={[styles.summaryText, { color: colors.mintDeep }]}>
               {answered.length === 0
-                ? "No questions answered."
+                ? t("No questions answered.", "Tiada soalan dijawab.")
                 : right.length === answered.length
-                  ? "Clean sweep."
-                  : `${missed.length} to look at again. They come back for review tomorrow.`}
+                  ? t("Clean sweep.", "Semua betul.")
+                  : t(
+                      `${missed.length} to look at again. They come back for review tomorrow.`,
+                      `${missed.length} untuk dilihat semula. Soalan ini akan diulang esok.`
+                    )}
             </Text>
           </View>
           {Object.entries(byTopic).map(([t, v]) => (
             <View key={t} style={styles.topicRow}>
-              <Text style={styles.topicName}>{tagName(t)}</Text>
+              <Text style={styles.topicName}>{tagName(t, lang)}</Text>
               <Text style={styles.topicScore}>
                 {v.r}/{v.n}
               </Text>
@@ -73,13 +79,13 @@ export default function QuestionScreen() {
           {missed.length > 0 && (
             <TouchableOpacity
               style={styles.primaryBtn}
-              onPress={() => navigation.replace("Question", { ids: missed, index: 0, mode: "drill", title: "Missed questions" })}
+              onPress={() => navigation.replace("Question", { ids: missed, index: 0, mode: "drill", title: t("Missed questions", "Soalan yang salah") })}
             >
-              <Text style={styles.primaryBtnText}>Try the missed ones again</Text>
+              <Text style={styles.primaryBtnText}>{t("Try the missed ones again", "Cuba semula yang salah")}</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.secondaryBtn} onPress={() => navigation.goBack()}>
-            <Text style={styles.secondaryBtnText}>Done</Text>
+            <Text style={styles.secondaryBtnText}>{t("Done", "Selesai")}</Text>
           </TouchableOpacity>
         </ScrollView>
       </SafeAreaView>
@@ -111,7 +117,7 @@ export default function QuestionScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <Header title={params.title ?? "Question"} />
+      <Header title={params.title ?? t("Question", "Soalan")} />
       <View style={styles.progressTrack}>
         <View style={[styles.progressFill, { width: `${((index + 1) / ids.length) * 100}%` }]} />
       </View>
@@ -140,7 +146,7 @@ export default function QuestionScreen() {
           accessibilityRole="button"
         >
           <Feather name={added ? "check" : "plus"} size={17} color={colors.mintDeep} />
-          <Text style={[styles.addText, { color: colors.mintDeep }]}>{added ? "In paper" : "Add to paper"}</Text>
+          <Text style={[styles.addText, { color: colors.mintDeep }]}>{added ? t("In paper", "Dalam kertas") : t("Add to paper", "Tambah ke kertas")}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => go(1)}

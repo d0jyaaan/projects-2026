@@ -8,6 +8,8 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { useAppAlert } from "../context/AppAlertContext";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
+import { Segmented } from "../practice/ui";
 import { RootStackParamList } from "../navigation/types";
 import { addHistoryItem, clearHistory, loadHistory } from "../../services/historyStorage";
 import { getMe, MeResponse } from "../../services/billingApi";
@@ -29,6 +31,7 @@ export default function SettingsScreen() {
   const { colors, isDark, toggleDarkMode } = useTheme();
   const { showAlert } = useAppAlert();
   const { user, signOut } = useAuth();
+  const { lang, setLang } = useLanguage();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -188,6 +191,26 @@ export default function SettingsScreen() {
               </View>
             )}
           </TouchableOpacity>
+        </View>
+
+        <View style={styles.row}>
+          <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
+            <Feather name="globe" size={15} color={colors.skyDeep} />
+          </View>
+          <View style={styles.rowTextGroup}>
+            <Text style={styles.rowLabel}>Language</Text>
+            <Text style={styles.rowSubtext}>Questions and topics show in this language first.</Text>
+          </View>
+          <View style={{ width: 132 }}>
+            <Segmented
+              options={[
+                { value: "en" as const, label: "English" },
+                { value: "ms" as const, label: "BM" },
+              ]}
+              value={lang}
+              onChange={setLang}
+            />
+          </View>
         </View>
 
         <Text style={styles.sectionLabel}>Data</Text>

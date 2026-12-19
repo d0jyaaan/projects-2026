@@ -40,7 +40,7 @@ export const STATUS_LABEL: Record<StatusFilter, string> = {
   correct: "Got right",
   due: "Due for review",
   done: "Completed",
-  notDone: "Fresh (not tried or completed)",
+  notDone: "Fresh (not tried or printed)",
   bookmarked: "Flagged",
 };
 

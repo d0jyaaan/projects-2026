@@ -9,22 +9,26 @@ import { useTheme, ThemeColors } from "../../context/ThemeContext";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
 import { usePractice } from "../../practice/PracticeContext";
-import { CHAPTERS, englishName, PAPERS, QUESTIONS, tagName } from "../../practice/bank";
+import { CHAPTERS, PAPERS, QUESTIONS, tagName } from "../../practice/bank";
 import { buildDrill, dueIds, topicStats, weakTopics } from "../../practice/skill";
 import { Segmented } from "../../practice/ui";
+import { useBank } from "../../practice/remote";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export default function PracticeScreen() {
+  const { version: bankVersion } = useBank(); // re-render when a new copy of the bank arrives
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
-  const { progress, skill, paper } = usePractice();
+  const { progress, skill, paper, lang } = usePractice();
+  const t = (en: string, ms: string) => (lang === "ms" ? ms : en);
+  const alt = lang === "ms" ? "en" : "ms";
   const [form, setForm] = useState<4 | 5>(4);
 
   const now = Date.now();
-  const stats = useMemo(() => topicStats(progress, skill), [progress, skill]);
+  const stats = useMemo(() => topicStats(progress, skill), [progress, skill, bankVersion]);
   const due = useMemo(() => dueIds(progress, now), [progress]); // eslint-disable-line react-hooks/exhaustive-deps
   const weak = useMemo(() => weakTopics(stats, 3), [stats]);
 
@@ -35,11 +39,11 @@ export default function PracticeScreen() {
 
   const startDrill = () => {
     const ids = buildDrill(progress, skill, 10);
-    if (ids.length) navigation.navigate("Question", { ids, index: 0, mode: "drill", title: "Smart drill" });
+    if (ids.length) navigation.navigate("Question", { ids, index: 0, mode: "drill", title: t("Smart drill", "Latihan pintar") });
   };
   const practiseTopic = (topic: string) => {
     const ids = QUESTIONS.filter((q) => q.topic === topic && q.type === "mcq").map((q) => q.id);
-    navigation.navigate("Question", { ids, index: 0, mode: "drill", title: tagName(topic) });
+    navigation.navigate("Question", { ids, index: 0, mode: "drill", title: tagName(topic, lang) });
   };
 
   const chapters = CHAPTERS.filter((c) => c.form === form);
@@ -48,23 +52,26 @@ export default function PracticeScreen() {
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (paper.ids.length ? 190 : 120) }]}>
-        <Text style={styles.eyebrow}>Practice · Fizik</Text>
-        <Text style={styles.title}>Every trial question. One place.</Text>
+        <Text style={styles.eyebrow}>{t("Practice · Physics", "Latihan · Fizik")}</Text>
+        <Text style={styles.title}>{t("Every trial question. One place.", "Semua soalan percubaan. Satu tempat.")}</Text>
         <Text style={styles.sub}>
-          {QUESTIONS.length} questions from {PAPERS.length} trial {PAPERS.length === 1 ? "paper" : "papers"}. More are on the way.
+          {t(
+            `${QUESTIONS.length} questions from ${PAPERS.length} trial ${PAPERS.length === 1 ? "paper" : "papers"}. More are on the way.`,
+            `${QUESTIONS.length} soalan daripada ${PAPERS.length} kertas percubaan. Lagi akan datang.`
+          )}
         </Text>
 
         <View style={styles.statsRow}>
-          <Stat colors={colors} label="Answered" value={`${answered}/${QUESTIONS.length}`} bg={colors.mintBg} fg={colors.mintDeep} />
-          <Stat colors={colors} label="Accuracy" value={accuracy == null ? "–" : `${accuracy}%`} bg={colors.skyBg} fg={colors.skyDeep} />
-          <Stat colors={colors} label="In PDFs" value={String(done)} bg={colors.butterBg} fg={colors.butterDeep} />
+          <Stat colors={colors} label={t("Answered", "Dijawab")} value={`${answered}/${QUESTIONS.length}`} bg={colors.mintBg} fg={colors.mintDeep} />
+          <Stat colors={colors} label={t("Accuracy", "Ketepatan")} value={accuracy == null ? "–" : `${accuracy}%`} bg={colors.skyBg} fg={colors.skyDeep} />
+          <Stat colors={colors} label={t("Printed", "Dicetak")} value={String(done)} bg={colors.butterBg} fg={colors.butterDeep} />
         </View>
 
         <TouchableOpacity style={styles.primary} onPress={startDrill} accessibilityRole="button">
           <Feather name="zap" size={18} color={colors.surface} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.primaryText}>Smart drill</Text>
-            <Text style={styles.primarySub}>10 questions picked for you</Text>
+            <Text style={styles.primaryText}>{t("Smart drill", "Latihan pintar")}</Text>
+            <Text style={styles.primarySub}>{t("10 questions picked for you", "10 soalan dipilih untuk anda")}</Text>
           </View>
           <Feather name="chevron-right" size={20} color={colors.surface} />
         </TouchableOpacity>
@@ -72,23 +79,26 @@ export default function PracticeScreen() {
         <View style={styles.actionRow}>
           <TouchableOpacity style={styles.action} onPress={() => navigation.navigate("QuestionBrowser")} accessibilityRole="button">
             <Feather name="search" size={18} color={colors.text} />
-            <Text style={styles.actionText}>Browse questions</Text>
+            <Text style={styles.actionText}>{t("Browse questions", "Cari soalan")}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.action} onPress={() => navigation.navigate("PaperBuilder")} accessibilityRole="button">
             <Feather name="file-text" size={18} color={colors.text} />
-            <Text style={styles.actionText}>Build a paper</Text>
+            <Text style={styles.actionText}>{t("Build a paper", "Bina kertas")}</Text>
           </TouchableOpacity>
         </View>
 
         {due.length > 0 && (
           <TouchableOpacity
             style={[styles.banner, { backgroundColor: colors.pinkBg }]}
-            onPress={() => navigation.navigate("Question", { ids: due, index: 0, mode: "drill", title: "Review" })}
+            onPress={() => navigation.navigate("Question", { ids: due, index: 0, mode: "drill", title: t("Review", "Ulang kaji") })}
             accessibilityRole="button"
           >
             <Feather name="rotate-ccw" size={18} color={colors.pinkDeep} />
             <Text style={[styles.bannerText, { color: colors.pinkDeep }]}>
-              {due.length} missed {due.length === 1 ? "question is" : "questions are"} due for review
+              {t(
+                `${due.length} missed ${due.length === 1 ? "question is" : "questions are"} due for review`,
+                `${due.length} soalan yang salah perlu diulang kaji`
+              )}
             </Text>
             <Feather name="chevron-right" size={18} color={colors.pinkDeep} />
           </TouchableOpacity>
@@ -97,20 +107,23 @@ export default function PracticeScreen() {
         {weak.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle}>Work on these</Text>
+              <Text style={styles.sectionTitle}>{t("Work on these", "Perlu diperbaiki")}</Text>
               <TouchableOpacity onPress={() => navigation.navigate("PracticeProgress")} hitSlop={8}>
-                <Text style={styles.link}>All progress</Text>
+                <Text style={styles.link}>{t("All progress", "Semua kemajuan")}</Text>
               </TouchableOpacity>
             </View>
             {weak.map((w) => (
               <TouchableOpacity key={w.topic} style={styles.weakRow} onPress={() => practiseTopic(w.topic)} accessibilityRole="button">
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>{tagName(w.topic)}</Text>
+                  <Text style={styles.rowTitle}>{tagName(w.topic, lang)}</Text>
                   <Text style={styles.rowSub}>
-                    {Math.round(w.accuracy * 100)}% right over {w.attempts} {w.attempts === 1 ? "try" : "tries"}
+                    {t(
+                      `${Math.round(w.accuracy * 100)}% right over ${w.attempts} ${w.attempts === 1 ? "try" : "tries"}`,
+                      `${Math.round(w.accuracy * 100)}% betul dalam ${w.attempts} cubaan`
+                    )}
                   </Text>
                 </View>
-                <Text style={styles.link}>Practise</Text>
+                <Text style={styles.link}>{t("Practise", "Latih")}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -118,17 +131,17 @@ export default function PracticeScreen() {
 
         <View style={styles.section}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>Chapters</Text>
+            <Text style={styles.sectionTitle}>{t("Chapters", "Bab")}</Text>
             {weak.length === 0 && (
               <TouchableOpacity onPress={() => navigation.navigate("PracticeProgress")} hitSlop={8}>
-                <Text style={styles.link}>Progress</Text>
+                <Text style={styles.link}>{t("Progress", "Kemajuan")}</Text>
               </TouchableOpacity>
             )}
           </View>
           <Segmented
             options={[
-              { value: 4 as const, label: "Tingkatan 4" },
-              { value: 5 as const, label: "Tingkatan 5" },
+              { value: 4 as const, label: t("Form 4", "Tingkatan 4") },
+              { value: 5 as const, label: t("Form 5", "Tingkatan 5") },
             ]}
             value={form}
             onChange={setForm}
@@ -144,17 +157,18 @@ export default function PracticeScreen() {
                 key={c.id}
                 style={styles.chapter}
                 disabled={!total}
-                onPress={() => navigation.navigate("QuestionBrowser", { filter: { chapters: [c.id] }, title: c.name })}
+                onPress={() => navigation.navigate("QuestionBrowser", { filter: { chapters: [c.id] }, title: tagName(c.id, lang) })}
                 accessibilityRole="button"
-                accessibilityLabel={`${c.name}, ${total} questions`}
+                accessibilityLabel={`${tagName(c.id, lang)}, ${total}`}
               >
                 <View style={[styles.badge, { backgroundColor: PASTEL(colors, n).bg }]}>
                   <Text style={[styles.badgeText, { color: PASTEL(colors, n).fg }]}>{n}</Text>
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.rowTitle}>{c.name}</Text>
+                  <Text style={styles.rowTitle}>{tagName(c.id, lang)}</Text>
                   <Text style={styles.rowSub}>
-                    {englishName(c)} · {total ? `${st.answered}/${total} answered` : "no questions yet"}
+                    {tagName(c.id, alt)} ·{" "}
+                    {total ? t(`${st.answered}/${total} answered`, `${st.answered}/${total} dijawab`) : t("no questions yet", "belum ada soalan")}
                   </Text>
                   {total > 0 && (
                     <View style={styles.bar}>

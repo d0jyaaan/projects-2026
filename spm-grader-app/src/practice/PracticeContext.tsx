@@ -5,6 +5,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { getQuestion, Lang } from "./bank";
 import { Attempt, QProgress, schedule, START_RATING, updateSkill } from "./skill";
 
@@ -25,7 +26,6 @@ interface Stored {
   skill: Record<string, number>;
   log: Attempt[];
   paper: PaperDraft;
-  lang: Lang;
 }
 
 const DEFAULT_PAPER: PaperDraft = {
@@ -37,11 +37,13 @@ const DEFAULT_PAPER: PaperDraft = {
   instructions: true,
 };
 
-const EMPTY: Stored = { v: 1, progress: {}, skill: {}, log: [], paper: DEFAULT_PAPER, lang: "ms" };
+const EMPTY: Stored = { v: 1, progress: {}, skill: {}, log: [], paper: DEFAULT_PAPER };
 const MAX_LOG = 1000;
 
 interface PracticeValue extends Stored {
   ready: boolean;
+  /** The app language from Settings. */
+  lang: Lang;
   recordAttempt: (id: string, choice: string, ms: number) => boolean;
   markDone: (ids: string[]) => void;
   toggleBookmark: (id: string) => void;
@@ -72,7 +74,7 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
       .then((raw) => {
         if (!alive) return;
         if (raw) {
-          const parsed = JSON.parse(raw) as Stored;
+          const { lang: _old, ...parsed } = JSON.parse(raw) as Stored & { lang?: string };
           setState({ ...EMPTY, ...parsed, paper: { ...DEFAULT_PAPER, ...parsed.paper } });
         } else {
           setState(EMPTY);
@@ -146,7 +148,7 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const setLang = useCallback((lang: Lang) => setState((s) => ({ ...s, lang })), []);
+  const { lang, setLang } = useLanguage();
 
   const updatePaper = useCallback(
     (patch: Partial<PaperDraft>) => setState((s) => ({ ...s, paper: { ...s.paper, ...patch } })),
@@ -187,6 +189,7 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<PracticeValue>(
     () => ({
       ...state,
+      lang,
       ready,
       recordAttempt,
       markDone,
@@ -200,7 +203,7 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
       clearPaper,
       resetProgress,
     }),
-    [state, ready, recordAttempt, markDone, toggleBookmark, toggleDone, setLang, updatePaper, togglePaper, addToPaper, movePaper, clearPaper, resetProgress]
+    [state, lang, ready, recordAttempt, markDone, toggleBookmark, toggleDone, setLang, updatePaper, togglePaper, addToPaper, movePaper, clearPaper, resetProgress]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
