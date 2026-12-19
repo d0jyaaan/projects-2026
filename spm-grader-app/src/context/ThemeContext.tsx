@@ -107,46 +107,49 @@ const lightColors: ThemeColors = {
   tabBarBorder: "rgba(34, 53, 38, 0.08)",
 };
 
+/** Dark mode: near-neutral charcoal surfaces (the earlier olive-tinted
+ * greys made the greens look muddy), with one clear sage accent and
+ * pastel families kept as dim tints with light text on top. */
 const darkColors: ThemeColors = {
-  background: "#12170f",
-  panel: "#1a2117",
-  surface: "#212a1d",
-  border: "rgba(231, 236, 228, 0.09)",
-  text: "#e7ece4",
-  subtleText: "#9bab93",
-  faintText: "#5e6c58",
+  background: "#111312",
+  panel: "#191c1a",
+  surface: "#1f2321",
+  border: "rgba(255, 255, 255, 0.08)",
+  text: "#eceeec",
+  subtleText: "#a3aaa5",
+  faintText: "#6b726d",
 
-  heroA: "#223526",
-  heroB: "#17221a",
-  heroRing: "#9cc0a0",
-  heroText: "#eaf3e6",
+  heroA: "#1f2a22",
+  heroB: "#161b18",
+  heroRing: "#7fb487",
+  heroText: "#eef3ee",
 
-  mintBg: "#22322a",
-  mintRing: "#9cc0a0",
-  mintDeep: "#cfdecb",
+  mintBg: "#1c2920",
+  mintRing: "#7fb487",
+  mintDeep: "#b9dcbd",
 
-  skyBg: "#1f2c36",
+  skyBg: "#18232d",
   skyRing: "#5fa9de",
   skyDeep: "#aed4f2",
 
-  pinkBg: "#33222c",
+  pinkBg: "#2c1e25",
   pinkRing: "#ec96b4",
   pinkDeep: "#f3c1d3",
 
-  butterBg: "#332c1a",
+  butterBg: "#2a2417",
   butterRing: "#eab84f",
   butterDeep: "#f3d99a",
 
-  lavBg: "#2a2438",
+  lavBg: "#231e30",
   lavRing: "#b191e8",
   lavDeep: "#dcc9f5",
 
-  dangerBg: "#34231f",
+  dangerBg: "#2d1d1a",
   dangerRing: "#e8896f",
   dangerDeep: "#f4c2b2",
 
-  tabBarOverlay: "rgba(33, 42, 29, 0.72)",
-  tabBarBorder: "rgba(231, 236, 228, 0.1)",
+  tabBarOverlay: "rgba(31, 35, 33, 0.78)",
+  tabBarBorder: "rgba(255, 255, 255, 0.08)",
 };
 
 interface ThemeContextValue {

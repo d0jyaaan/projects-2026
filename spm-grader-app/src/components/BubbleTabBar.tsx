@@ -11,12 +11,14 @@ import useReducedMotion from "../hooks/useReducedMotion";
 const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   Home: "home",
   "Nilai Esei": "edit-2",
+  Practice: "book-open",
   Settings: "settings",
 };
 
 const LABELS: Record<string, string> = {
   Home: "Home",
   "Nilai Esei": "Nilai Esei",
+  Practice: "Practice",
   Settings: "Settings",
 };
 

@@ -1,0 +1,172 @@
+/** Small building blocks shared by the Practice screens. */
+import React from "react";
+import { Image, StyleSheet, Text, TouchableOpacity, View, ViewStyle, StyleProp } from "react-native";
+import { Feather } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { fontFamily } from "../theme/typography";
+import { figureAsset } from "./bank";
+
+export function Header({ title, right }: { title: string; right?: React.ReactNode }) {
+  const { colors } = useTheme();
+  const navigation = useNavigation();
+  return (
+    <View style={s.header}>
+      <TouchableOpacity
+        onPress={() => navigation.goBack()}
+        hitSlop={10}
+        style={s.headerBtn}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+      >
+        <Feather name="chevron-left" size={24} color={colors.text} />
+      </TouchableOpacity>
+      <Text style={[s.headerTitle, { color: colors.text }]} numberOfLines={1}>
+        {title}
+      </Text>
+      <View style={s.headerRight}>{right}</View>
+    </View>
+  );
+}
+
+export function Chip({
+  label,
+  active,
+  onPress,
+  tone = "mint",
+  small,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  tone?: "mint" | "lav" | "sky";
+  small?: boolean;
+}) {
+  const { colors } = useTheme();
+  const on = tone === "lav" ? colors.lavRing : tone === "sky" ? colors.skyRing : colors.heroRing;
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      style={[
+        s.chip,
+        small && s.chipSmall,
+        { backgroundColor: active ? on : colors.surface, borderColor: active ? on : colors.border },
+      ]}
+    >
+      <Text style={[s.chipText, small && { fontSize: 12.5 }, { color: active ? colors.surface : colors.text }]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+export function Segmented<T extends string | number>({
+  options,
+  value,
+  onChange,
+  style,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={[s.seg, { backgroundColor: colors.panel }, style]}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <TouchableOpacity
+            key={String(o.value)}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            style={[s.segItem, on && { backgroundColor: colors.surface }]}
+          >
+            <Text style={[s.segText, { color: on ? colors.text : colors.subtleText }]}>{o.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Toggle({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <TouchableOpacity
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      style={s.toggleRow}
+    >
+      <View style={{ flex: 1 }}>
+        <Text style={[s.toggleLabel, { color: colors.text }]}>{label}</Text>
+        {hint ? <Text style={[s.toggleHint, { color: colors.subtleText }]}>{hint}</Text> : null}
+      </View>
+      <View style={[s.track, { backgroundColor: value ? colors.heroRing : colors.panel }]}>
+        <View style={[s.knob, { backgroundColor: colors.surface, left: value ? 21 : 3 }]} />
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+export function Figure({ figKey, maxHeight = 260 }: { figKey?: string; maxHeight?: number }) {
+  const { colors } = useTheme();
+  const fig = figureAsset(figKey);
+  if (!fig) return null;
+  const ratio = fig.w / fig.h;
+  return (
+    <View style={[s.figure, { backgroundColor: "#ffffff", borderColor: colors.border }]}>
+      <Image
+        source={{ uri: fig.uri }}
+        style={{ width: "100%", aspectRatio: ratio, maxHeight }}
+        resizeMode="contain"
+        accessibilityLabel="Question diagram"
+      />
+    </View>
+  );
+}
+
+export function StatusDot({ state }: { state: "new" | "right" | "wrong" | "done" }) {
+  const { colors } = useTheme();
+  const color =
+    state === "right" ? colors.mintRing : state === "wrong" ? colors.dangerRing : state === "done" ? colors.skyRing : colors.border;
+  return <View style={[s.dot, { backgroundColor: color }]} />;
+}
+
+export function Card({ children, style, colors }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; colors: ThemeColors }) {
+  return <View style={[s.card, { backgroundColor: colors.surface }, style]}>{children}</View>;
+}
+
+const s = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 8 },
+  headerBtn: { width: 36, height: 44, alignItems: "flex-start", justifyContent: "center" },
+  headerTitle: { flex: 1, fontSize: 17, fontFamily: fontFamily.quicksand.bold },
+  headerRight: { minWidth: 36, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6 },
+  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, justifyContent: "center" },
+  chipSmall: { minHeight: 32, paddingHorizontal: 11 },
+  chipText: { fontSize: 13.5, fontFamily: fontFamily.nunito.bold },
+  seg: { flexDirection: "row", borderRadius: 12, padding: 3 },
+  segItem: { flex: 1, minHeight: 34, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  segText: { fontSize: 13, fontFamily: fontFamily.nunito.extrabold },
+  toggleRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingVertical: 6 },
+  toggleLabel: { fontSize: 15, fontFamily: fontFamily.nunito.bold },
+  toggleHint: { fontSize: 12.5, marginTop: 1 },
+  track: { width: 46, height: 28, borderRadius: 14 },
+  knob: { position: "absolute", top: 3, width: 22, height: 22, borderRadius: 11 },
+  figure: { borderRadius: 14, borderWidth: 1, padding: 8, marginTop: 12, alignItems: "center", overflow: "hidden" },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  card: { borderRadius: 20, padding: 16 },
+});
