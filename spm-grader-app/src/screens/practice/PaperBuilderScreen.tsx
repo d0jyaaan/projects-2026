@@ -77,13 +77,24 @@ export default function PaperBuilderScreen() {
       if (kind === "paper") {
         const html = await questionPaperHtml(paper);
         await exportPdf(html, paper.title || "Latihan Fizik");
-        markDone(paper.ids);
-        showAlert("Paper ready", `${paper.ids.length} questions marked as done.`, undefined, "success");
+        // Only the questions that resolved in the bank went into the PDF.
+        markDone(qs.map((q) => q.id));
+        showAlert(
+          t("Paper ready", "Kertas siap"),
+          t(`${qs.length} questions marked as printed.`, `${qs.length} soalan ditandakan sudah dicetak.`),
+          undefined,
+          "success"
+        );
       } else {
         await exportPdf(await answerSchemeHtml(paper), `${paper.title || "Latihan Fizik"} - Skema`);
       }
     } catch (e) {
-      showAlert("Couldn't make the PDF", e instanceof Error ? e.message : "Try again.", undefined, "error");
+      showAlert(
+        t("Couldn't make the PDF", "Tidak dapat menyediakan PDF"),
+        e instanceof Error ? e.message : t("Try again.", "Cuba lagi."),
+        undefined,
+        "error"
+      );
     } finally {
       setBusy(null);
     }
