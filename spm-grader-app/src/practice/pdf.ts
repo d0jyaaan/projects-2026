@@ -17,6 +17,7 @@ import {
   sourceLabel,
   tagName,
 } from "./bank";
+import { layoutFigures } from "./figureLayout";
 import { PaperDraft, PaperLang } from "./PracticeContext";
 import { loadFull } from "./remote";
 
@@ -79,9 +80,8 @@ const BASE_CSS = `
   .q { display: flex; gap: 8pt; margin: 0 0 13pt; page-break-inside: avoid; break-inside: avoid; }
   .num { width: 18pt; flex: none; font-weight: bold; }
   .body { flex: 1; min-width: 0; }
-  .fig { text-align: center; margin: 6pt 0; }
-  .fig img { max-width: 78%; max-height: 220pt; }
-  .optfig img { max-width: 70%; max-height: 420pt; }
+  .figs { display: flex; justify-content: center; align-items: flex-start; gap: 24pt; margin: 6pt 0; }
+  .figs img { display: block; }
   .opts { display: grid; gap: 3pt 14pt; margin-top: 5pt; }
   .opts.c4 { grid-template-columns: repeat(4, 1fr); }
   .opts.c2 { grid-template-columns: repeat(2, 1fr); }
@@ -100,12 +100,31 @@ const BASE_CSS = `
   .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4pt 10pt; margin: 8pt 0 14pt; font-size: 11pt; }
 `;
 
-function optionColumns(q: Question, lang: PaperLang): string {
-  const texts = Object.values(q.options ?? {}).map((v) =>
-    typeof v === "string" ? v : lang === "both" ? `${v.ms} ${v.en}` : v[lang]
-  );
-  const longest = Math.max(0, ...texts.map((t) => t.length));
-  return longest <= 14 ? "c4" : longest <= 40 ? "c2" : "c1";
+/** An option's printed rows in the chosen language(s). */
+function optionRows(v: string | { ms: string; en: string }, lang: PaperLang): string[] {
+  const texts = typeof v === "string" ? [v] : lang === "both" ? [v.ms, v.en] : [v[lang]];
+  return texts.flatMap((t) => t.split(" | "));
+}
+
+function optionColumns(q: Question, lang: PaperLang): 1 | 2 | 4 {
+  const longest = Math.max(0, ...Object.values(q.options ?? {}).flatMap((v) => optionRows(v, lang).map((t) => t.length)));
+  return longest <= 14 ? 4 : longest <= 40 ? 2 : 1;
+}
+
+/** Height left for pictures on an A4 page once the question's text is on
+ * it. An estimate: about 92 characters fit on a full-width line. */
+function figureRoom(q: Question, lang: PaperLang): number {
+  const lines = (t: string, perLine: number) =>
+    t.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
+  const stem = lang === "both" ? [q.stem.ms, q.stem.en] : [q.stem[lang]];
+  let total = stem.reduce((n, t) => n + lines(t, 92), 0);
+  if (q.type === "mcq" && q.options) {
+    const columns = optionColumns(q, lang);
+    const perLine = Math.floor(84 / columns) - 2;
+    const heights = Object.values(q.options).map((v) => optionRows(v, lang).reduce((n, t) => n + lines(t, perLine), 0));
+    for (let i = 0; i < heights.length; i += columns) total += Math.max(...heights.slice(i, i + columns)) + 0.2;
+  }
+  return 700 - total * 16.1;
 }
 
 function optionHtml(v: string | { ms: string; en: string }, lang: PaperLang): string {
@@ -137,21 +156,20 @@ export async function questionPaperHtml(paper: PaperDraft): Promise<string> {
   for (let i = 0; i < qs.length; i++) {
     const q = qs[i];
     const figs: string[] = [];
-    for (const f of q.figures.filter((f) => f.role === "stem")) {
-      const src = await imageSrc(f.key ?? "");
-      if (src) figs.push(`<div class="fig"><img src="${src}"></div>`);
-    }
-    const optFigs: string[] = [];
-    for (const f of q.figures.filter((f) => f.role === "options")) {
-      const src = await imageSrc(f.key ?? "");
-      if (src) optFigs.push(`<div class="fig optfig"><img src="${src}"></div>`);
+    for (const row of layoutFigures(q.figures, q.type === "mcq" ? figureRoom(q, lang) : undefined)) {
+      const imgs: string[] = [];
+      for (const { fig, width, height } of row) {
+        const src = await imageSrc(fig.key ?? "");
+        if (src) imgs.push(`<img src="${src}" style="width:${width.toFixed(1)}pt;height:${height.toFixed(1)}pt">`);
+      }
+      if (imgs.length) figs.push(`<div class="figs">${imgs.join("")}</div>`);
     }
     let opts = "";
     if (q.type === "mcq" && q.options) {
       const items = Object.entries(q.options)
         .map(([k, v]) => `<div class="opt"><b>${k}</b><span>${optionHtml(v, lang)}</span></div>`)
         .join("");
-      opts = `${optFigs.join("")}<div class="opts ${optionColumns(q, lang)}">${items}</div>`;
+      opts = `<div class="opts c${optionColumns(q, lang)}">${items}</div>`;
     }
     let parts = "";
     if (q.type === "structured" && q.parts) {

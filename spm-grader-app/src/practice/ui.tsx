@@ -122,20 +122,19 @@ export function Toggle({
   );
 }
 
-/** `page` sets the figure straight on the paper, like the PDF: no frame,
- * centred, never blown up past its own size. */
-export function Figure({ figKey, maxHeight = 260, page, zoom = 1 }: { figKey?: string; maxHeight?: number; page?: boolean; zoom?: number }) {
+/** With `width` the figure sits straight on the paper, like the PDF: no
+ * frame, and it shrinks when its row is narrower than that. */
+export function Figure({ figKey, maxHeight = 260, width }: { figKey?: string; maxHeight?: number; width?: number }) {
   const { colors, isDark } = useTheme();
   const fig = figureAsset(figKey);
   if (!fig) return null;
   const ratio = fig.w / fig.h;
-  if (page) {
-    const width = Math.min(fig.w * zoom, maxHeight * ratio);
+  if (width) {
     return (
-      <View style={[{ alignItems: "center", marginTop: 14 }, isDark && { backgroundColor: "#ffffff", borderRadius: 8, padding: 10, alignSelf: "center" }]}>
+      <View style={[{ width, flexShrink: 1, minWidth: 0 }, isDark && { backgroundColor: "#ffffff", borderRadius: 8, padding: 10 }]}>
         <Image
           source={{ uri: fig.uri }}
-          style={{ width, maxWidth: "100%", aspectRatio: ratio }}
+          style={{ width: "100%", aspectRatio: ratio }}
           resizeMode="contain"
           accessibilityLabel="Question diagram"
         />

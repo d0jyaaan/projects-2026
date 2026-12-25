@@ -10,11 +10,14 @@ import { withFontFamily, fontFamily } from "../theme/typography";
 import { usePractice } from "./PracticeContext";
 import { Bilingual, chapterLabel, FOOTNOTE_LABEL, optionText, Question, QuestionMeta, QuestionPart, relatedConcepts, questionMeta, tagName } from "./bank";
 import { useFullQuestion } from "./remote";
+import { COLUMN_PT, layoutFigures } from "./figureLayout";
 import { Figure, Segmented } from "./ui";
 
 const ZOOMS = [0.85, 1, 1.15, 1.3, 1.5];
 /** The page stays about as wide as A4 text, however wide the window is. */
 export const PAGE_WIDTH = 820;
+/** Pictures keep the size they have on the printed page. */
+const PX_PER_PT = (PAGE_WIDTH - 120) / COLUMN_PT;
 /** Toolbar buttons show their labels from this pane width. */
 const LABELS_AT = 800;
 /** The exam-paper typeface the PDF uses. */
@@ -106,10 +109,9 @@ function QuestionPanelBody({
   const done = !!p?.done;
   const revealed = !!choice;
   const isRight = choice === q.answer;
-  const stemFigs = q.figures.filter((f) => f.role === "stem");
-  const optFigs = q.figures.filter((f) => f.role === "options");
+  const figureRows = useMemo(() => layoutFigures(q.figures), [q]);
   // Short options share a row, as on the printed paper.
-  const longest = Math.max(0, ...Object.values(q.options ?? {}).map((v) => Math.max(optionText(v, lang).length, optionText(v, alt).length)));
+  const longest = Math.max(0, ...Object.values(q.options ?? {}).flatMap((v) => `${optionText(v, lang)} | ${optionText(v, alt)}`.split(" | ").map((row) => row.length)));
   const roomy = paneWidth >= 620 * z;
   const columns = longest <= 14 ? (roomy ? 4 : 2) : longest <= 34 && roomy ? 2 : 1;
   const related = choice && !isRight ? q.tags.flatMap((t) => relatedConcepts(t)).slice(0, 3) : [];
@@ -189,11 +191,12 @@ function QuestionPanelBody({
                 <Text style={styles.qnum}>{q.source.number}</Text>
                 <View style={styles.body}>
                   <Bi text={q.stem} lang={lang} styles={styles} />
-                  {stemFigs.map((f) => (
-                    <Figure key={f.path} figKey={f.key} maxHeight={320 * z} page zoom={z} />
-                  ))}
-                  {optFigs.map((f) => (
-                    <Figure key={f.path} figKey={f.key} maxHeight={520 * z} page zoom={z} />
+                  {figureRows.map((row, i) => (
+                    <View key={i} style={styles.figRow}>
+                      {row.map(({ fig, width }) => (
+                        <Figure key={fig.path} figKey={fig.key} width={width * PX_PER_PT * z} />
+                      ))}
+                    </View>
                   ))}
                 </View>
               </View>
@@ -442,6 +445,7 @@ const createStyles = (colors: ThemeColors, z: number, labels = false) =>
       tagText: { fontSize: 12, fontWeight: "800" },
       stemRow: { flexDirection: "row", marginTop: 20 },
       body: { flex: 1, minWidth: 0 },
+      figRow: { flexDirection: "row", justifyContent: "center", alignItems: "flex-start", gap: 20 * z, marginTop: 14 },
       qnum: { width: 30 * z, fontSize: 17.5 * z, lineHeight: 25 * z, color: colors.text, fontFamily: PAPER_FONT, fontWeight: "700" },
       text: { fontSize: 17.5 * z, lineHeight: 25 * z, color: colors.text, fontFamily: PAPER_FONT },
       alt: { fontSize: 17.5 * z, lineHeight: 25 * z, color: colors.subtleText, fontFamily: PAPER_FONT, fontStyle: "italic" },
