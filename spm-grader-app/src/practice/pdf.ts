@@ -2,6 +2,7 @@
  * them into PDFs with expo-print. On iOS/Android the PDF opens the share
  * sheet (save to Files, AirDrop, WhatsApp...). On web the browser's print
  * dialog opens, where "Save as PDF" is the download. */
+import { subjectName, subjectOf } from "./subjects";
 import { Platform } from "react-native";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
@@ -116,12 +117,15 @@ function optionHtml(v: string | { ms: string; en: string }, lang: PaperLang): st
   return t(v[lang]);
 }
 
+const paperSubject = (paper: PaperDraft) => subjectName(subjectOf(paper.ids[0] ?? "") ?? "fizik", "ms");
+const defaultTitle = (paper: PaperDraft) => `Latihan ${paperSubject(paper)}`;
+
 function header(paper: PaperDraft, qs: Question[], heading: string): string {
   const marks = qs.reduce((s, q) => s + questionMarks(q), 0);
   return `
     ${paper.subtitle ? `<div class="school">${esc(paper.subtitle)}</div>` : ""}
     <h1>${esc(heading)}</h1>
-    <div class="meta">Fizik · ${qs.length} soalan / questions · ${marks} markah / marks</div>`;
+    <div class="meta">${esc(paperSubject(paper))} · ${qs.length} soalan / questions · ${marks} markah / marks</div>`;
 }
 
 export async function questionPaperHtml(paper: PaperDraft): Promise<string> {
@@ -182,7 +186,7 @@ export async function questionPaperHtml(paper: PaperDraft): Promise<string> {
     : "";
 
   return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head><body>
-    ${header(paper, qs, paper.title || "Latihan Fizik")}
+    ${header(paper, qs, paper.title || defaultTitle(paper))}
     <div class="nameline"><span>Nama / Name: ____________________________</span><span>Kelas / Class: ________</span><span>Markah: ____</span></div>
     ${instr}
     ${blocks.join("")}
@@ -233,7 +237,7 @@ export async function answerSchemeHtml(paper: PaperDraft): Promise<string> {
     .join("");
 
   return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head><body>
-    ${header(paper, qs, `Skema Jawapan · ${paper.title || "Latihan Fizik"}`)}
+    ${header(paper, qs, `Skema Jawapan · ${paper.title || defaultTitle(paper)}`)}
     <div class="grid">${quick}</div>
     <table><thead><tr><th style="width:24pt">No.</th><th>Jawapan</th><th>${
       lang === "ms" ? "Pilihan / catatan" : "Option / notes"
@@ -270,7 +274,7 @@ function printHtmlOnWeb(html: string, title: string): Promise<void> {
 }
 
 function safeName(s: string): string {
-  return (s || "Latihan Fizik").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "paper";
+  return (s || "Latihan").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "paper";
 }
 
 /** Renders and shares one PDF. Resolves true once it was handed to the

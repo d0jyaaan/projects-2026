@@ -33,6 +33,11 @@ import {
   weakestCriterion,
 } from "../utils/historyStats";
 import { Subject } from "../types";
+import PracticeStats from "../components/PracticeStats";
+import { usePractice } from "../practice/PracticeContext";
+import { useBank } from "../practice/remote";
+import { useSubjectPalette } from "../practice/SubjectArt";
+import { isSubjectId, SubjectId, subjectName, SUBJECTS } from "../practice/subjects";
 import useReducedMotion from "../hooks/useReducedMotion";
 
 const TIME_RANGES: TimeRange[] = ["7d", "30d", "90d", "all"];
@@ -57,6 +62,9 @@ const SUBJECT_LABELS: Record<Subject, string> = { bm: "Bahasa Melayu", english: 
 // English first, matching the app-wide English-first ordering.
 const SUBJECT_ORDER: Subject[] = ["english", "bm"];
 
+/** Home covers the graded essays and every open practice subject. */
+type HomeTab = Subject | SubjectId;
+
 const PERF_COPY: Record<Subject, { trendTitle: string; pieTitle: string }> = {
   bm: { trendTitle: "Trend Markah", pieTitle: "Taburan Prestasi" },
   english: { trendTitle: "Score Trend", pieTitle: "Performance Breakdown" },
@@ -76,7 +84,6 @@ const HOME_COPY: Record<
     heroLabel: string;
     heroTitle: (count: number, milestone: number) => string;
     streakChip: (streak: number) => string;
-    streakHint: string;
     ringDone: string;
     senaraiLinkText: string;
     senaraiLinkCount: (n: number) => string;
@@ -99,7 +106,6 @@ const HOME_COPY: Record<
     heroLabel: "Sasaran esei",
     heroTitle: (count, milestone) => `${count} drpd ${milestone} esei`,
     streakChip: (streak) => `🔥 ${streak} hari berturut-turut`,
-    streakHint: "Ketik untuk lihat pencapaian streak →",
     ringDone: "selesai",
     senaraiLinkText: "Lihat semua esei",
     senaraiLinkCount: (n) => `${n} rekod`,
@@ -121,13 +127,12 @@ const HOME_COPY: Record<
     heroLabel: "Essay goal",
     heroTitle: (count, milestone) => `${count} of ${milestone} essays`,
     streakChip: (streak) => `🔥 ${streak} day streak`,
-    streakHint: "Tap to see your streak →",
     ringDone: "done",
     senaraiLinkText: "View all essays",
     senaraiLinkCount: (n) => `${n} record${n === 1 ? "" : "s"}`,
     calendarTitle: "Calendar",
     celebTitle: "Day Streak!",
-    celebBody: (streak) => `You've graded an essay ${streak} days in a row. Keep it up!`,
+    celebBody: (streak) => `You've had an essay marked ${streak} days in a row. Keep it up!`,
     celebContinue: "Continue",
     goalEditLabel: "Set your essay goal",
     goalModalTitle: "Set your essay goal",
@@ -137,13 +142,6 @@ const HOME_COPY: Record<
     goalCancel: "Cancel",
     goalSave: "Save",
   },
-};
-
-const SUBTITLE = {
-  bm: (count: number, since: string | null) =>
-    count === 0 ? "Belum ada skrip disemak." : `${count} skrip disemak · sejak ${since}`,
-  english: (count: number, since: string | null) =>
-    count === 0 ? "No essays graded yet." : `${count} essays graded · since ${since}`,
 };
 
 const STAT_COPY: Record<
@@ -171,7 +169,7 @@ const STAT_COPY: Record<
     bestLabel: "Skor Tertinggi",
     bestEmpty: "Belum ada data",
     weakLabel: "Bidang Terlemah",
-    weakSub: (p) => `purata ${p}% · fokus di sini`,
+    weakSub: (p) => `purata ${p}%`,
     weakEmpty: "Belum ada data",
     upLabel: "Peningkatan",
     upSub: "sejak esei pertama",
@@ -185,7 +183,7 @@ const STAT_COPY: Record<
     bestLabel: "Highest Score",
     bestEmpty: "No data yet",
     weakLabel: "Weakest Area",
-    weakSub: (p) => `avg ${p}% · focus here`,
+    weakSub: (p) => `avg ${p}%`,
     weakEmpty: "No data yet",
     upLabel: "Improvement",
     upSub: "since your first essay",
@@ -234,7 +232,22 @@ export default function HomeScreen() {
   // The trend/donut/calendar cards scope to whichever folder tab is
   // active; the hero ring, goal, subtitle, and streak stay combined
   // app-wide totals (see HOME_COPY comment above).
-  const [perfSubject, setPerfSubject] = useState<Subject>("english");
+  const [tab, setTab] = useState<HomeTab>("english");
+  const { counts } = useBank();
+  const { lang, progress } = usePractice();
+  const practiceSubject = isSubjectId(tab) ? tab : null;
+  // Drives the essay cards; on a practice tab only its language matters.
+  const perfSubject: Subject = isSubjectId(tab) ? (lang === "ms" ? "bm" : "english") : tab;
+  const tabs = useMemo<{ id: HomeTab; label: string }[]>(
+    () => [
+      ...SUBJECT_ORDER.map((s) => ({ id: s, label: SUBJECT_LABELS[s] })),
+      ...SUBJECTS.filter((s) => s.id in counts || Object.keys(progress).some((id) => id.startsWith(s.prefix))).map((s) => ({
+        id: s.id,
+        label: subjectName(s.id, lang),
+      })),
+    ],
+    [counts, progress, lang]
+  );
 
   const [customGoal, setCustomGoal] = useState<number | null>(null);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
@@ -300,12 +313,6 @@ export default function HomeScreen() {
     chronoAll.length >= 2
       ? Math.round(criteriaPercent(chronoAll[chronoAll.length - 1], "keseluruhan") - criteriaPercent(chronoAll[0], "keseluruhan"))
       : null;
-
-  const overallSince = useMemo(() => {
-    if (items.length === 0) return null;
-    const earliest = items.reduce((min, item) => (new Date(item.createdAt) < new Date(min.createdAt) ? item : min));
-    return new Date(earliest.createdAt).toLocaleDateString(LOCALE[perfSubject], { month: "long", year: "numeric" });
-  }, [items, perfSubject]);
 
   const milestone = customGoal && customGoal > items.length ? customGoal : nextMilestone(items.length);
   const ringProgress = items.length / milestone;
@@ -384,6 +391,25 @@ export default function HomeScreen() {
   const statCopy = STAT_COPY[perfSubject];
   const ringPercent = milestone > 0 ? Math.round((displayCount / milestone) * 100) : 0;
 
+  const rangeChips = (color: string, onColor: string) => (
+    <View style={styles.rangeRow}>
+      {TIME_RANGES.map((r) => (
+        <TouchableOpacity
+          key={r}
+          style={[styles.rangeChip, range === r && { backgroundColor: color }]}
+          onPress={() => setRange(r)}
+          activeOpacity={0.85}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: range === r }}
+        >
+          <Text style={[styles.rangeChipText, { color: range === r ? onColor : colors.subtleText }]}>
+            {perfSubject === "bm" ? TIME_RANGE_LABELS[r] : RANGE_LABELS_EN[r]}
+          </Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
@@ -410,28 +436,6 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.subjectPill}>
-          {SUBJECT_ORDER.map((s) => {
-            const active = perfSubject === s;
-            return (
-              <TouchableOpacity
-                key={s}
-                style={[styles.subjectPillButton, active && { backgroundColor: colors.heroRing }]}
-                onPress={() => setPerfSubject(s)}
-                activeOpacity={0.85}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-              >
-                <Text style={[styles.subjectPillText, { color: active ? colors.surface : colors.subtleText }]}>
-                  {SUBJECT_LABELS[s]}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        <Text style={styles.subtitle}>{SUBTITLE[perfSubject](items.length, overallSince)}</Text>
-
         <View style={styles.heroWrap}>
           {/* Plain (non-touchable) gradient container -- the streak tap
               and goal-edit tap are two separate sibling TouchableOpacitys
@@ -446,14 +450,13 @@ export default function HomeScreen() {
               activeOpacity={0.8}
               onPress={() => setCelebVisible(true)}
               accessibilityRole="button"
-              accessibilityLabel={`${homeCopy.streakChip(streak)}. ${homeCopy.streakHint}`}
+              accessibilityLabel={homeCopy.streakChip(streak)}
             >
               <Text style={styles.heroLabel}>{homeCopy.heroLabel}</Text>
               <Text style={styles.heroTitle}>{homeCopy.heroTitle(displayCount, milestone)}</Text>
               <View style={styles.streakChip}>
                 <Text style={styles.streakChipText}>{homeCopy.streakChip(streak)}</Text>
               </View>
-              <Text style={styles.streakHint}>{homeCopy.streakHint}</Text>
             </TouchableOpacity>
 
             <View style={styles.ringWrap}>
@@ -520,231 +523,288 @@ export default function HomeScreen() {
           )}
         </View>
 
-        <View style={styles.statGrid}>
-          <View style={[styles.statCard, { backgroundColor: colors.mintBg }]}>
-            <View style={styles.statHead}>
-              <Text style={[styles.statName, { color: colors.mintDeep }]}>{statCopy.avgLabel}</Text>
-              <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
-                <Feather name="trending-up" size={13} color={colors.mintDeep} />
-              </View>
-            </View>
-            {avgPercent !== null ? (
-              <>
-                <Text style={styles.statValue}>
-                  {avgPercent}
-                  <Text style={styles.statUnit}>%</Text>
-                </Text>
-                <Text
-                  style={[
-                    styles.statDelta,
-                    { color: avgTrendDelta !== null ? (avgTrendDelta >= 0 ? colors.mintDeep : colors.dangerDeep) : colors.subtleText },
-                  ]}
-                >
-                  {avgTrendDelta !== null ? statCopy.avgDelta(avgTrendDelta) : statCopy.avgFlat}
-                </Text>
-                {sparklineValues.length >= 2 && (
-                  <Sparkline values={sparklineValues} color={colors.mintRing} />
+        <SubjectTabs tabs={tabs} value={tab} onChange={setTab} />
+
+        {practiceSubject ? (
+          <PracticeStats subject={practiceSubject} range={range} rangeChips={rangeChips} />
+        ) : (
+          <>
+            <View style={styles.statGrid}>
+              <View style={[styles.statCard, { backgroundColor: colors.mintBg }]}>
+                <View style={styles.statHead}>
+                  <Text style={[styles.statName, { color: colors.mintDeep }]}>{statCopy.avgLabel}</Text>
+                  <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
+                    <Feather name="trending-up" size={13} color={colors.mintDeep} />
+                  </View>
+                </View>
+                {avgPercent !== null ? (
+                  <>
+                    <Text style={styles.statValue}>
+                      {avgPercent}
+                      <Text style={styles.statUnit}>%</Text>
+                    </Text>
+                    <Text
+                      style={[
+                        styles.statDelta,
+                        { color: avgTrendDelta !== null ? (avgTrendDelta >= 0 ? colors.mintDeep : colors.dangerDeep) : colors.subtleText },
+                      ]}
+                    >
+                      {avgTrendDelta !== null ? statCopy.avgDelta(avgTrendDelta) : statCopy.avgFlat}
+                    </Text>
+                    {sparklineValues.length >= 2 && (
+                      <Sparkline values={sparklineValues} color={colors.mintRing} />
+                    )}
+                  </>
+                ) : (
+                  <Text style={styles.statEmpty}>{statCopy.avgEmpty}</Text>
                 )}
-              </>
-            ) : (
-              <Text style={styles.statEmpty}>{statCopy.avgEmpty}</Text>
-            )}
-          </View>
-
-          <View style={[styles.statCard, { backgroundColor: colors.butterBg }]}>
-            <View style={styles.statHead}>
-              <Text style={[styles.statName, { color: colors.butterDeep }]}>{statCopy.bestLabel}</Text>
-              <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
-                <Feather name="award" size={13} color={colors.butterDeep} />
               </View>
-            </View>
-            {best ? (
-              <>
-                <Text style={styles.statValue}>
-                  {Math.round(best.percent)}
-                  <Text style={styles.statUnit}>%</Text>
-                </Text>
-                <View style={styles.statBarTrack}>
-                  <View
-                    style={[
-                      styles.statBarFill,
-                      { width: `${Math.min(100, Math.round(best.percent))}%`, backgroundColor: colors.butterRing },
-                    ]}
-                  />
+
+              <View style={[styles.statCard, { backgroundColor: colors.butterBg }]}>
+                <View style={styles.statHead}>
+                  <Text style={[styles.statName, { color: colors.butterDeep }]}>{statCopy.bestLabel}</Text>
+                  <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
+                    <Feather name="award" size={13} color={colors.butterDeep} />
+                  </View>
                 </View>
-                <Text style={styles.statSub} numberOfLines={1}>
-                  {essayTitle(best.item)}
-                </Text>
-              </>
-            ) : (
-              <Text style={styles.statEmpty}>{statCopy.bestEmpty}</Text>
-            )}
-          </View>
-
-          <View style={[styles.statCard, { backgroundColor: colors.dangerBg }]}>
-            <View style={styles.statHead}>
-              <Text style={[styles.statName, { color: colors.dangerDeep }]}>{statCopy.weakLabel}</Text>
-              <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
-                <Feather name="alert-circle" size={13} color={colors.dangerDeep} />
+                {best ? (
+                  <>
+                    <Text style={styles.statValue}>
+                      {Math.round(best.percent)}
+                      <Text style={styles.statUnit}>%</Text>
+                    </Text>
+                    <View style={styles.statBarTrack}>
+                      <View
+                        style={[
+                          styles.statBarFill,
+                          { width: `${Math.min(100, Math.round(best.percent))}%`, backgroundColor: colors.butterRing },
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.statSub} numberOfLines={1}>
+                      {essayTitle(best.item)}
+                    </Text>
+                  </>
+                ) : (
+                  <Text style={styles.statEmpty}>{statCopy.bestEmpty}</Text>
+                )}
               </View>
-            </View>
-            {weakest ? (
-              <>
-                <Text style={styles.statValue} numberOfLines={1}>
-                  {CRITERIA_LABELS[perfSubject][weakest.criteria]}
-                </Text>
-                <View style={styles.statBarTrack}>
-                  <View
-                    style={[
-                      styles.statBarFill,
-                      { width: `${Math.min(100, Math.round(weakest.avgPercent))}%`, backgroundColor: colors.dangerRing },
-                    ]}
-                  />
+
+              <View style={[styles.statCard, { backgroundColor: colors.dangerBg }]}>
+                <View style={styles.statHead}>
+                  <Text style={[styles.statName, { color: colors.dangerDeep }]}>{statCopy.weakLabel}</Text>
+                  <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
+                    <Feather name="alert-circle" size={13} color={colors.dangerDeep} />
+                  </View>
                 </View>
-                <Text style={styles.statSub}>{statCopy.weakSub(Math.round(weakest.avgPercent))}</Text>
-              </>
-            ) : (
-              <Text style={styles.statEmpty}>{statCopy.weakEmpty}</Text>
-            )}
-          </View>
+                {weakest ? (
+                  <>
+                    <Text style={styles.statValue} numberOfLines={1}>
+                      {CRITERIA_LABELS[perfSubject][weakest.criteria]}
+                    </Text>
+                    <View style={styles.statBarTrack}>
+                      <View
+                        style={[
+                          styles.statBarFill,
+                          { width: `${Math.min(100, Math.round(weakest.avgPercent))}%`, backgroundColor: colors.dangerRing },
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.statSub}>{statCopy.weakSub(Math.round(weakest.avgPercent))}</Text>
+                  </>
+                ) : (
+                  <Text style={styles.statEmpty}>{statCopy.weakEmpty}</Text>
+                )}
+              </View>
 
-          <View style={[styles.statCard, styles.statCardDecorated, { backgroundColor: colors.lavBg }]}>
-            <Ionicons
-              name="rocket"
-              size={84}
-              color={colors.lavRing}
-              style={styles.statDecoration}
-            />
-            <View style={styles.statHead}>
-              <Text style={[styles.statName, { color: colors.lavDeep }]}>{statCopy.upLabel}</Text>
-              <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
-                <Feather name="bar-chart-2" size={13} color={colors.lavDeep} />
+              <View style={[styles.statCard, styles.statCardDecorated, { backgroundColor: colors.lavBg }]}>
+                <Ionicons
+                  name="rocket"
+                  size={84}
+                  color={colors.lavRing}
+                  style={styles.statDecoration}
+                />
+                <View style={styles.statHead}>
+                  <Text style={[styles.statName, { color: colors.lavDeep }]}>{statCopy.upLabel}</Text>
+                  <View style={[styles.statIcon, { backgroundColor: isDark ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.55)" }]}>
+                    <Feather name="bar-chart-2" size={13} color={colors.lavDeep} />
+                  </View>
+                </View>
+                {overallDelta !== null ? (
+                  <>
+                    <Text style={styles.statValue}>
+                      {overallDelta >= 0 ? "+" : ""}
+                      {overallDelta}
+                      <Text style={styles.statUnit}>%</Text>
+                    </Text>
+                    <Text style={styles.statSub}>{statCopy.upSub}</Text>
+                  </>
+                ) : (
+                  <Text style={styles.statEmpty}>{statCopy.upEmpty}</Text>
+                )}
               </View>
             </View>
-            {overallDelta !== null ? (
-              <>
-                <Text style={styles.statValue}>
-                  {overallDelta >= 0 ? "+" : ""}
-                  {overallDelta}
-                  <Text style={styles.statUnit}>%</Text>
-                </Text>
-                <Text style={styles.statSub}>{statCopy.upSub}</Text>
-              </>
-            ) : (
-              <Text style={styles.statEmpty}>{statCopy.upEmpty}</Text>
-            )}
-          </View>
-        </View>
 
-        <View style={styles.card}>
-          <View style={styles.cardHeadRow}>
-            <Text style={styles.cardTitle}>{PERF_COPY[perfSubject].trendTitle}</Text>
-            <View style={styles.rangeRow}>
-              {TIME_RANGES.map((r) => (
-                <TouchableOpacity
-                  key={r}
-                  style={[styles.rangeChip, range === r && { backgroundColor: colors.skyRing }]}
-                  onPress={() => setRange(r)}
-                  activeOpacity={0.85}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: range === r }}
-                >
-                  <Text style={[styles.rangeChipText, { color: range === r ? colors.surface : colors.subtleText }]}>
-                    {perfSubject === "bm" ? TIME_RANGE_LABELS[r] : RANGE_LABELS_EN[r]}
+            <View style={styles.card}>
+              <View style={styles.cardHeadRow}>
+                <Text style={styles.cardTitle}>{PERF_COPY[perfSubject].trendTitle}</Text>
+                {rangeChips(colors.skyRing, colors.surface)}
+              </View>
+
+              <View style={styles.critTabsRow}>
+                {CRITERIA_ORDER.map((key) => {
+                  const active = trendCriteria === key;
+                  const color = criteriaColor(key, colors);
+                  return (
+                    <TouchableOpacity
+                      key={key}
+                      style={[styles.critTab, active && { backgroundColor: color }]}
+                      onPress={() => setTrendCriteria(key)}
+                      activeOpacity={0.85}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                    >
+                      <View style={[styles.critTabDot, { backgroundColor: active ? colors.surface : color }]} />
+                      <Text style={[styles.critTabText, { color: active ? colors.surface : colors.subtleText }]}>
+                        {CRITERIA_LABELS[perfSubject][key]}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <ScoreLineChart points={chartPoints} subject={perfSubject} lineColor={criteriaColor(trendCriteria, colors)} />
+
+              {latestPoint && (
+                <View style={styles.trendLatestRow}>
+                  <Text style={styles.trendLatest}>
+                    {Math.round(latestPoint.percent)}% {perfSubject === "bm" ? "terkini" : "latest"} ·{" "}
+                    {latestPoint.date.toLocaleDateString(LOCALE[perfSubject], { day: "numeric", month: "short" })}
                   </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          <View style={styles.critTabsRow}>
-            {CRITERIA_ORDER.map((key) => {
-              const active = trendCriteria === key;
-              const color = criteriaColor(key, colors);
-              return (
-                <TouchableOpacity
-                  key={key}
-                  style={[styles.critTab, active && { backgroundColor: color }]}
-                  onPress={() => setTrendCriteria(key)}
-                  activeOpacity={0.85}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                >
-                  <View style={[styles.critTabDot, { backgroundColor: active ? colors.surface : color }]} />
-                  <Text style={[styles.critTabText, { color: active ? colors.surface : colors.subtleText }]}>
-                    {CRITERIA_LABELS[perfSubject][key]}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <ScoreLineChart points={chartPoints} subject={perfSubject} lineColor={criteriaColor(trendCriteria, colors)} />
-
-          {latestPoint && (
-            <View style={styles.trendLatestRow}>
-              <Text style={styles.trendLatest}>
-                {Math.round(latestPoint.percent)}% {perfSubject === "bm" ? "terkini" : "latest"} ·{" "}
-                {latestPoint.date.toLocaleDateString(LOCALE[perfSubject], { day: "numeric", month: "short" })}
-              </Text>
-              {trendDelta !== null && (
-                <View
-                  style={[
-                    styles.trendDeltaBadge,
-                    { backgroundColor: trendDelta >= 0 ? colors.mintBg : colors.dangerBg },
-                  ]}
-                >
-                  <Feather
-                    name={trendDelta >= 0 ? "arrow-up" : "arrow-down"}
-                    size={10}
-                    color={trendDelta >= 0 ? colors.mintDeep : colors.dangerDeep}
-                  />
-                  <Text
-                    style={[
-                      styles.trendDeltaText,
-                      { color: trendDelta >= 0 ? colors.mintDeep : colors.dangerDeep },
-                    ]}
-                  >
-                    {Math.abs(trendDelta)}%
-                  </Text>
+                  {trendDelta !== null && (
+                    <View
+                      style={[
+                        styles.trendDeltaBadge,
+                        { backgroundColor: trendDelta >= 0 ? colors.mintBg : colors.dangerBg },
+                      ]}
+                    >
+                      <Feather
+                        name={trendDelta >= 0 ? "arrow-up" : "arrow-down"}
+                        size={10}
+                        color={trendDelta >= 0 ? colors.mintDeep : colors.dangerDeep}
+                      />
+                      <Text
+                        style={[
+                          styles.trendDeltaText,
+                          { color: trendDelta >= 0 ? colors.mintDeep : colors.dangerDeep },
+                        ]}
+                      >
+                        {Math.abs(trendDelta)}%
+                      </Text>
+                    </View>
+                  )}
                 </View>
               )}
             </View>
-          )}
-        </View>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{PERF_COPY[perfSubject].pieTitle}</Text>
-          <BandPieChart counts={bandCounts} subject={perfSubject} />
-        </View>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{PERF_COPY[perfSubject].pieTitle}</Text>
+              <BandPieChart counts={bandCounts} subject={perfSubject} />
+            </View>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{homeCopy.calendarTitle}</Text>
-          <HistoryCalendar
-            subject={perfSubject}
-            itemsByDay={itemsByDay}
-            onSelectItem={(item) => navigation.navigate("Results", { item })}
-          />
-        </View>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{homeCopy.calendarTitle}</Text>
+              <HistoryCalendar
+                subject={perfSubject}
+                itemsByDay={itemsByDay}
+                onSelectItem={(item) => navigation.navigate("Results", { item })}
+              />
+            </View>
 
-        <TouchableOpacity
-          style={styles.senaraiLink}
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate("Senarai")}
-          accessibilityRole="button"
-          accessibilityLabel={`${homeCopy.senaraiLinkText}, ${homeCopy.senaraiLinkCount(items.length)}`}
-        >
-          <View style={styles.senaraiIcon}>
-            <Feather name="list" size={16} color={colors.heroRing} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.senaraiLinkText}>{homeCopy.senaraiLinkText}</Text>
-            <Text style={styles.senaraiLinkCount}>{homeCopy.senaraiLinkCount(items.length)}</Text>
-          </View>
-          <Feather name="chevron-right" size={18} color={colors.subtleText} />
-        </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.senaraiLink}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate("Senarai")}
+              accessibilityRole="button"
+              accessibilityLabel={`${homeCopy.senaraiLinkText}, ${homeCopy.senaraiLinkCount(items.length)}`}
+            >
+              <View style={styles.senaraiIcon}>
+                <Feather name="list" size={16} color={colors.heroRing} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.senaraiLinkText}>{homeCopy.senaraiLinkText}</Text>
+                <Text style={styles.senaraiLinkCount}>{homeCopy.senaraiLinkCount(items.length)}</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color={colors.subtleText} />
+            </TouchableOpacity>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Subject tabs in a sideways-scrolling row, edge to edge. The picked tab
+ * is kept in view. */
+function SubjectTabs({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: { id: HomeTab; label: string }[];
+  value: HomeTab;
+  onChange: (t: HomeTab) => void;
+}) {
+  const scroller = useRef<ScrollView>(null);
+  const lefts = useRef<Partial<Record<HomeTab, number>>>({});
+  return (
+    <ScrollView
+      ref={scroller}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ marginHorizontal: -20, flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+      accessibilityRole="tablist"
+    >
+      {tabs.map((t) => (
+        <View key={t.id} onLayout={(e) => (lefts.current[t.id] = e.nativeEvent.layout.x)}>
+          <SubjectTab
+            tab={t}
+            active={t.id === value}
+            onPress={() => {
+              onChange(t.id);
+              scroller.current?.scrollTo({ x: Math.max(0, (lefts.current[t.id] ?? 0) - 60), animated: true });
+            }}
+          />
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+function SubjectTab({ tab, active, onPress }: { tab: { id: HomeTab; label: string }; active: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  const palette = useSubjectPalette(isSubjectId(tab.id) ? tab.id : "biologi");
+  const bg = isSubjectId(tab.id) ? palette.accent : colors.heroRing;
+  const fg = isSubjectId(tab.id) ? palette.onAccent : colors.surface;
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.85}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      style={{
+        minHeight: 40,
+        justifyContent: "center",
+        paddingHorizontal: 16,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: active ? bg : colors.border,
+        backgroundColor: active ? bg : colors.surface,
+      }}
+    >
+      <Text style={{ fontSize: 13, fontFamily: fontFamily.quicksand.bold, color: active ? fg : colors.subtleText }}>{tab.label}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -1165,31 +1225,6 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       borderWidth: 1.5,
       borderColor: colors.surface,
     },
-    subjectPill: {
-      flexDirection: "row",
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 16,
-      padding: 4,
-      gap: 2,
-    },
-    subjectPillButton: {
-      flex: 1,
-      paddingVertical: 9,
-      paddingHorizontal: 6,
-      borderRadius: 12,
-      alignItems: "center",
-    },
-    subjectPillText: {
-      fontSize: 12.5,
-      fontFamily: fontFamily.quicksand.bold,
-    },
-    subtitle: {
-      fontSize: 11.5,
-      color: colors.subtleText,
-      marginTop: -6,
-    },
     heroWrap: {
       position: "relative",
     },
@@ -1237,13 +1272,6 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       fontSize: 12,
       fontFamily: fontFamily.quicksand.bold,
       color: colors.heroText,
-    },
-    streakHint: {
-      fontSize: 9.5,
-      fontWeight: "700",
-      color: colors.heroText,
-      opacity: 0.55,
-      marginTop: 6,
     },
     ringWrap: {
       width: RING_SIZE,

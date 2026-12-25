@@ -3,16 +3,28 @@
  * screen on a phone (QuestionScreen) and as the right-hand pane of the
  * split view on wider screens (QuestionBrowserScreen). */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View, StyleProp, ViewStyle } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, StyleProp, ViewStyle } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import { usePractice } from "./PracticeContext";
-import { chapterLabel, FOOTNOTE_LABEL, optionText, Question, QuestionMeta, relatedConcepts, questionMeta, tagName } from "./bank";
+import { Bilingual, chapterLabel, FOOTNOTE_LABEL, optionText, Question, QuestionMeta, QuestionPart, relatedConcepts, questionMeta, tagName } from "./bank";
 import { useFullQuestion } from "./remote";
 import { Figure, Segmented } from "./ui";
 
 const ZOOMS = [0.85, 1, 1.15, 1.3, 1.5];
+/** The page stays about as wide as A4 text, however wide the window is. */
+export const PAGE_WIDTH = 820;
+/** Toolbar buttons show their labels from this pane width. */
+const LABELS_AT = 800;
+/** The exam-paper typeface the PDF uses. */
+const PAPER_FONT = Platform.select({ ios: "Times New Roman", android: "serif", default: '"Times New Roman", Times, serif' });
+
+/** "(a)(ii)" -> ["(a)", "(ii)"], so sub-parts can sit under their letter. */
+function splitLabel(label: string): [string, string] {
+  const m = label.trim().match(/^(\(?[a-z]\)?)\s*(\([ivx]+\))$/i);
+  return m ? [m[1], m[2]] : [label.trim(), ""];
+}
 
 export interface QuestionPanelProps {
   /** The index entry; the full text is fetched (or read from cache) here. */
@@ -26,6 +38,9 @@ export interface QuestionPanelProps {
   wide?: boolean;
   fullScreen?: boolean;
   onToggleFullScreen?: () => void;
+  /** Set when there is a question list beside the panel to hide or show. */
+  listOpen?: boolean;
+  onToggleList?: () => void;
   bottomInset?: number;
   style?: StyleProp<ViewStyle>;
 }
@@ -63,6 +78,8 @@ function QuestionPanelBody({
   wide,
   fullScreen,
   onToggleFullScreen,
+  listOpen,
+  onToggleList,
   bottomInset = 0,
   style,
 }: Omit<QuestionPanelProps, "q"> & { q: Question }) {
@@ -74,7 +91,9 @@ function QuestionPanelBody({
   const [tab, setTab] = useState<"question" | "scheme">("question");
   const [zi, setZi] = useState(1);
   const z = ZOOMS[zi];
-  const styles = useMemo(() => createStyles(colors, z), [colors, z]);
+  const [paneWidth, setPaneWidth] = useState(0);
+  const labels = wide && paneWidth >= LABELS_AT;
+  const styles = useMemo(() => createStyles(colors, z, labels), [colors, z, labels]);
   const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -89,6 +108,10 @@ function QuestionPanelBody({
   const isRight = choice === q.answer;
   const stemFigs = q.figures.filter((f) => f.role === "stem");
   const optFigs = q.figures.filter((f) => f.role === "options");
+  // Short options share a row, as on the printed paper.
+  const longest = Math.max(0, ...Object.values(q.options ?? {}).map((v) => Math.max(optionText(v, lang).length, optionText(v, alt).length)));
+  const roomy = paneWidth >= 620 * z;
+  const columns = longest <= 14 ? (roomy ? 4 : 2) : longest <= 34 && roomy ? 2 : 1;
   const related = choice && !isRight ? q.tags.flatMap((t) => relatedConcepts(t)).slice(0, 3) : [];
 
   const toolBtn = (opts: {
@@ -109,14 +132,16 @@ function QuestionPanelBody({
         accessibilityState={{ selected: !!opts.on }}
       >
         <Feather name={opts.icon} size={16} color={opts.on ? onFg : colors.text} />
-        {wide && <Text style={[styles.toolText, opts.on && { color: onFg }]}>{opts.label}</Text>}
+        {labels && <Text style={[styles.toolText, opts.on && { color: onFg }]}>{opts.label}</Text>}
       </TouchableOpacity>
     );
   };
 
   return (
-    <View style={[{ flex: 1 }, style]}>
+    <View style={[{ flex: 1 }, style]} onLayout={(e) => setPaneWidth(e.nativeEvent.layout.width)}>
       <View style={styles.toolbar}>
+        {wide && onToggleList && !fullScreen &&
+          toolBtn({ icon: "sidebar", label: listOpen ? t("Hide list", "Sembunyi senarai") : t("Show list", "Tunjuk senarai"), onPress: onToggleList })}
         <Segmented
           options={[
             { value: "question" as const, label: t("Question", "Soalan") },
@@ -124,7 +149,7 @@ function QuestionPanelBody({
           ]}
           value={tab}
           onChange={setTab}
-          style={{ width: wide ? 220 : 160 }}
+          style={{ width: labels ? 200 : 160 }}
         />
         <View style={{ flex: 1 }} />
         {wide && onToggleFullScreen &&
@@ -138,7 +163,7 @@ function QuestionPanelBody({
           >
             <Feather name="zoom-out" size={16} color={zi === 0 ? colors.faintText : colors.text} />
           </TouchableOpacity>
-          {wide && <Text style={styles.zoomText}>{Math.round(z * 100)}%</Text>}
+          {labels && <Text style={styles.zoomText}>{Math.round(z * 100)}%</Text>}
           <TouchableOpacity
             onPress={() => setZi((i) => Math.min(ZOOMS.length - 1, i + 1))}
             disabled={zi === ZOOMS.length - 1}
@@ -155,56 +180,32 @@ function QuestionPanelBody({
       <ScrollView ref={scrollRef} contentContainerStyle={[styles.scroll, { paddingBottom: bottomInset + 24 }]}>
         <View style={styles.page}>
           <View style={styles.metaRow}>
-            {position ? <Text style={styles.position}>{position}</Text> : null}
             <Text style={styles.src}>{questionMeta(q, lang)}</Text>
+            {position ? <Text style={styles.position}>{position}</Text> : null}
           </View>
-          <View style={styles.tagRow}>
-            <View style={[styles.tag, { backgroundColor: colors.mintBg }]}>
-              <Text style={[styles.tagText, { color: colors.mintDeep }]}>{chapterLabel(q.topic, lang)}</Text>
-            </View>
-            {q.tags.map((t) => (
-              <View key={t} style={[styles.tag, { backgroundColor: colors.lavBg }]}>
-                <Text style={[styles.tagText, { color: colors.lavDeep }]}>{tagName(t, lang)}</Text>
-              </View>
-            ))}
-          </View>
-
           {tab === "question" ? (
             <>
               <View style={styles.stemRow}>
                 <Text style={styles.qnum}>{q.source.number}</Text>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <Text style={styles.stem}>{q.stem[lang]}</Text>
-                  {!!q.stem[alt] && q.stem[alt] !== q.stem[lang] && <Text style={styles.stemAlt}>{q.stem[alt]}</Text>}
+                <View style={styles.body}>
+                  <Bi text={q.stem} lang={lang} styles={styles} />
+                  {stemFigs.map((f) => (
+                    <Figure key={f.path} figKey={f.key} maxHeight={320 * z} page zoom={z} />
+                  ))}
+                  {optFigs.map((f) => (
+                    <Figure key={f.path} figKey={f.key} maxHeight={520 * z} page zoom={z} />
+                  ))}
                 </View>
               </View>
-              {stemFigs.map((f) => (
-                <Figure key={f.path} figKey={f.key} maxHeight={260 * z} />
-              ))}
-              {optFigs.map((f) => (
-                <Figure key={f.path} figKey={f.key} maxHeight={420 * z} />
-              ))}
 
               {q.type === "mcq" && q.options && (
                 <View style={styles.options}>
                   {Object.entries(q.options).map(([k, v]) => {
                     const isAns = k === q.answer;
                     const isPick = k === choice;
-                    let bg = colors.background;
-                    let border = colors.border;
-                    let keyBg = colors.panel;
-                    let keyFg = colors.text;
-                    if (revealed && isAns) {
-                      bg = colors.mintBg;
-                      border = colors.mintRing;
-                      keyBg = colors.mintRing;
-                      keyFg = colors.surface;
-                    } else if (revealed && isPick) {
-                      bg = colors.dangerBg;
-                      border = colors.dangerRing;
-                      keyBg = colors.dangerRing;
-                      keyFg = colors.surface;
-                    }
+                    const right = revealed && isAns;
+                    const wrong = revealed && isPick && !isAns;
+                    const ring = right ? colors.mintRing : wrong ? colors.dangerRing : colors.faintText;
                     const text = optionText(v, lang).replace(/ \| /g, "\n");
                     const altText = optionText(v, alt).replace(/ \| /g, "\n");
                     return (
@@ -212,37 +213,34 @@ function QuestionPanelBody({
                         key={k}
                         onPress={() => onPick(k)}
                         disabled={revealed || !q.answer}
-                        style={[styles.option, { backgroundColor: bg, borderColor: border }]}
+                        style={[
+                          styles.option,
+                          { width: `${100 / columns}%` },
+                          right && { backgroundColor: colors.mintBg },
+                          wrong && { backgroundColor: colors.dangerBg },
+                        ]}
                         accessibilityRole="button"
                         accessibilityLabel={`${t("Option", "Pilihan")} ${k}: ${text}`}
                         accessibilityState={{ selected: isPick, disabled: revealed }}
                       >
-                        <View style={[styles.optKey, { backgroundColor: keyBg }]}>
-                          <Text style={[styles.optKeyText, { color: keyFg }]}>{k}</Text>
+                        <View style={[styles.optKey, { borderColor: ring }, (right || wrong) && { backgroundColor: ring }]}>
+                          <Text style={[styles.optKeyText, (right || wrong) && { color: colors.surface }]}>{k}</Text>
                         </View>
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <Text style={styles.optText}>{text}</Text>
-                          {altText !== text && <Text style={styles.optAlt}>{altText}</Text>}
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.text}>{text}</Text>
+                          {altText !== text && <Text style={styles.alt}>{altText}</Text>}
                         </View>
-                        {revealed && isAns && <Feather name="check" size={18} color={colors.mintDeep} />}
-                        {revealed && isPick && !isAns && <Feather name="x" size={18} color={colors.dangerDeep} />}
+                        {right && <Feather name="check" size={18} color={colors.mintDeep} />}
+                        {wrong && <Feather name="x" size={18} color={colors.dangerDeep} />}
                       </TouchableOpacity>
                     );
                   })}
                 </View>
               )}
 
-              {q.type === "structured" &&
-                (q.parts ?? []).map((part) => (
-                  <View key={part.label} style={styles.part}>
-                    <Text style={styles.partText}>
-                      <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{part.label} </Text>
-                      {part.stem[lang]}
-                      {part.stem[alt] && part.stem[alt] !== part.stem[lang] ? `\n${part.stem[alt]}` : ""}
-                    </Text>
-                    <Text style={styles.marks}>[{part.marks}]</Text>
-                  </View>
-                ))}
+              {q.type === "structured" && (
+                <Parts q={q} styles={styles} render={(part) => <Bi text={part.stem} lang={lang} styles={styles} />} />
+              )}
 
               {q.type === "mcq" && revealed && (
                 <View style={[styles.result, { backgroundColor: isRight ? colors.mintBg : colors.dangerBg }]}>
@@ -263,13 +261,25 @@ function QuestionPanelBody({
               {q.type === "mcq" && !revealed && (
                 <TouchableOpacity onPress={() => setTab("scheme")} style={styles.peek} hitSlop={6}>
                   <Text style={styles.peekText}>
-                    {t("Stuck? Open the Answer tab (doesn't count as an answer)", "Buntu? Buka tab Skema (tidak dikira sebagai jawapan)")}
+                    {t("Show the answer", "Tunjuk jawapan")}
                   </Text>
                 </TouchableOpacity>
               )}
             </>
           ) : (
+            <>
+          <View style={styles.tagRow}>
+            <View style={[styles.tag, { backgroundColor: colors.mintBg }]}>
+              <Text style={[styles.tagText, { color: colors.mintDeep }]}>{chapterLabel(q.topic, lang)}</Text>
+            </View>
+            {q.tags.map((t) => (
+              <View key={t} style={[styles.tag, { backgroundColor: colors.lavBg }]}>
+                <Text style={[styles.tagText, { color: colors.lavDeep }]}>{tagName(t, lang)}</Text>
+              </View>
+            ))}
+          </View>
             <Scheme q={q} styles={styles} colors={colors} lang={lang} attempts={p?.attempts ?? 0} correct={p?.correct ?? 0} />
+            </>
           )}
 
           {q.footnotes.map((f, i) => (
@@ -285,6 +295,44 @@ function QuestionPanelBody({
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+type Styles = ReturnType<typeof createStyles>;
+
+/** Text in both languages, the way the PDF prints it: the Settings
+ * language upright, the other one in italics under it. */
+function Bi({ text, lang, styles }: { text: Bilingual; lang: "ms" | "en"; styles: Styles }) {
+  const first = text[lang] || text[lang === "en" ? "ms" : "en"];
+  const second = text[lang === "en" ? "ms" : "en"];
+  return (
+    <>
+      <Text style={styles.text}>{first}</Text>
+      {!!second && second !== first && <Text style={styles.alt}>{second}</Text>}
+    </>
+  );
+}
+
+/** Structured parts: letter, roman numeral, text, then marks in the right
+ * margin. A letter is printed once for its run of sub-parts. */
+function Parts({ q, styles, render }: { q: Question; styles: Styles; render: (part: QuestionPart) => React.ReactNode }) {
+  const parts = q.parts ?? [];
+  const nested = parts.some((x) => splitLabel(x.label)[1]);
+  return (
+    <>
+      {parts.map((part, i) => {
+        const [letter, roman] = splitLabel(part.label);
+        const repeat = i > 0 && !!roman && splitLabel(parts[i - 1].label)[0] === letter;
+        return (
+          <View key={`${part.label}-${i}`} style={styles.part}>
+            <Text style={styles.partLabel}>{repeat ? "" : letter}</Text>
+            {nested && !!roman && <Text style={styles.partLabel}>{roman}</Text>}
+            <View style={{ flex: 1 }}>{render(part)}</View>
+            <Text style={styles.marks}>[{part.marks}]</Text>
+          </View>
+        );
+      })}
+    </>
   );
 }
 
@@ -313,40 +361,42 @@ function Scheme({
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={styles.schemeAnswer}>{optionText(q.options[q.answer], lang).replace(/ \| /g, "\n")}</Text>
             {optionText(q.options[q.answer], lang === "en" ? "ms" : "en") !== optionText(q.options[q.answer], lang) && (
-              <Text style={styles.optAlt}>{optionText(q.options[q.answer], lang === "en" ? "ms" : "en").replace(/ \| /g, "\n")}</Text>
+              <Text style={styles.alt}>{optionText(q.options[q.answer], lang === "en" ? "ms" : "en").replace(/ \| /g, "\n")}</Text>
             )}
           </View>
         </View>
       )}
-      {q.type === "structured" &&
-        (q.parts ?? []).map((part) => (
-          <View key={part.label} style={styles.schemePart}>
-            <Text style={styles.partText}>
-              <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{part.label} </Text>
-              {part.stem[lang]} <Text style={styles.marks}>[{part.marks}]</Text>
-            </Text>
-            {(part.suggested_answer ?? []).map((a, i) => (
-              <Text key={i} style={[styles.partText, { color: colors.mintDeep }]}>
-                • {typeof a === "string" ? a : a[lang]}
-              </Text>
-            ))}
-          </View>
-        ))}
-      {q.explanation && <Text style={styles.partText}>{q.explanation[lang]}</Text>}
+      {q.type === "structured" && (
+        <Parts
+          q={q}
+          styles={styles}
+          render={(part) => (
+            <>
+              <Text style={styles.text}>{part.stem[lang]}</Text>
+              {(part.suggested_answer ?? []).map((a, i) => (
+                <Text key={i} style={[styles.text, { color: colors.mintDeep, marginTop: 4 }]}>
+                  {typeof a === "string" ? a : a[lang]}
+                </Text>
+              ))}
+            </>
+          )}
+        />
+      )}
+      {q.explanation && <Text style={styles.text}>{q.explanation[lang]}</Text>}
       <Text style={styles.schemeSrc}>
         {lang === "ms"
           ? attempts
             ? `Anda telah menjawab soalan ini ${attempts} kali, ${correct} betul.`
             : "Anda belum menjawab soalan ini."
           : attempts
-            ? `You've answered this ${attempts} ${attempts === 1 ? "time" : "times"}, ${correct} right.`
+            ? `You've answered this ${attempts} ${attempts === 1 ? "time" : "times"}, ${correct} correct.`
             : "You haven't answered this yet."}
       </Text>
     </View>
   );
 }
 
-const createStyles = (colors: ThemeColors, z: number) =>
+const createStyles = (colors: ThemeColors, z: number, labels = false) =>
   StyleSheet.create(
     withFontFamily({
       toolbar: {
@@ -383,36 +433,26 @@ const createStyles = (colors: ThemeColors, z: number) =>
       zoomBtn: { width: 36, height: 40, alignItems: "center", justifyContent: "center" },
       zoomText: { fontSize: 12.5, color: colors.subtleText, fontWeight: "800", minWidth: 40, textAlign: "center" },
       scroll: { paddingHorizontal: 16, paddingTop: 4 },
-      page: { backgroundColor: colors.surface, borderRadius: 20, padding: 18 },
-      metaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-      position: { fontSize: 13, color: colors.text, fontWeight: "800" },
+      page: { backgroundColor: colors.surface, borderRadius: 6, padding: labels ? 40 : 18, paddingTop: labels ? 24 : 16, width: "100%", maxWidth: PAGE_WIDTH, alignSelf: "center" },
+      metaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+      position: { fontSize: 13, color: colors.subtleText, fontWeight: "700" },
       src: { fontSize: 13, color: colors.subtleText, fontWeight: "800", flexShrink: 1 },
       tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
       tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
       tagText: { fontSize: 12, fontWeight: "800" },
-      stemRow: { flexDirection: "row", gap: 10, marginTop: 16 },
-      qnum: { fontSize: 17 * z, lineHeight: 25 * z, color: colors.text, fontFamily: fontFamily.quicksand.bold, minWidth: 22 },
-      stem: { flex: 1, fontSize: 17 * z, lineHeight: 25 * z, color: colors.text, fontWeight: "600" },
-      options: { gap: 10, marginTop: 16 },
-      option: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        minHeight: 54,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: 16,
-        borderWidth: 1.5,
-      },
-      optKey: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-      optKeyText: { fontSize: 14, fontWeight: "800" },
-      stemAlt: { fontSize: 15 * z, lineHeight: 22 * z, color: colors.subtleText, fontStyle: "italic" },
-      optAlt: { fontSize: 13.5 * z, lineHeight: 19 * z, color: colors.subtleText, fontStyle: "italic" },
+      stemRow: { flexDirection: "row", marginTop: 20 },
+      body: { flex: 1, minWidth: 0 },
+      qnum: { width: 30 * z, fontSize: 17.5 * z, lineHeight: 25 * z, color: colors.text, fontFamily: PAPER_FONT, fontWeight: "700" },
+      text: { fontSize: 17.5 * z, lineHeight: 25 * z, color: colors.text, fontFamily: PAPER_FONT },
+      alt: { fontSize: 17.5 * z, lineHeight: 25 * z, color: colors.subtleText, fontFamily: PAPER_FONT, fontStyle: "italic" },
+      options: { flexDirection: "row", flexWrap: "wrap", marginTop: 14, marginLeft: labels ? 30 * z : 0, rowGap: 4 },
+      option: { flexDirection: "row", alignItems: "flex-start", gap: 10, minHeight: 44, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 10 },
+      optKey: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.4, alignItems: "center", justifyContent: "center" },
+      optKeyText: { fontSize: 15, lineHeight: 19, color: colors.text, fontFamily: PAPER_FONT, fontWeight: "700" },
       footAlt: { fontStyle: "italic", color: colors.subtleText },
-      optText: { fontSize: 15 * z, lineHeight: 21 * z, color: colors.text },
-      part: { flexDirection: "row", gap: 8, marginTop: 12 },
-      partText: { flex: 1, fontSize: 15 * z, lineHeight: 21 * z, color: colors.text },
-      marks: { fontSize: 12.5, color: colors.subtleText, fontWeight: "800" },
+      part: { flexDirection: "row", marginTop: 16 },
+      partLabel: { width: 36 * z, fontSize: 17.5 * z, lineHeight: 25 * z, color: colors.text, fontFamily: PAPER_FONT },
+      marks: { fontSize: 17.5 * z, lineHeight: 25 * z, color: colors.text, fontFamily: PAPER_FONT, marginLeft: 14 },
       result: { borderRadius: 16, padding: 14, marginTop: 14, gap: 3 },
       resultTitle: { fontSize: 16, fontFamily: fontFamily.quicksand.bold },
       resultSub: { fontSize: 13.5, lineHeight: 19 },
@@ -423,7 +463,6 @@ const createStyles = (colors: ThemeColors, z: number) =>
       schemeKeyText: { fontSize: 22, color: colors.surface, fontFamily: fontFamily.quicksand.bold },
       schemeAnswer: { fontSize: 15 * z, lineHeight: 21 * z, color: colors.mintDeep, fontWeight: "700" },
       schemeSrc: { fontSize: 12.5, color: colors.subtleText },
-      schemePart: { backgroundColor: colors.background, borderRadius: 14, padding: 12, gap: 4 },
       footnote: { flexDirection: "row", gap: 10, backgroundColor: colors.butterBg, borderRadius: 14, padding: 12, marginTop: 14 },
       footnoteText: { flex: 1, fontSize: 13.5, lineHeight: 19, color: colors.butterDeep },
     })

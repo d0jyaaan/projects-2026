@@ -15,6 +15,7 @@ import { topicStats } from "../../practice/skill";
 import { answerSchemeHtml, exportPdf, questionPaperHtml } from "../../practice/pdf";
 import { Chip, Header, Segmented, Toggle } from "../../practice/ui";
 import { useBank } from "../../practice/remote";
+import { subjectName } from "../../practice/subjects";
 import FilterPanel from "../../practice/FilterPanel";
 import { applyFilter, EMPTY_FILTER, QuestionFilter } from "../../practice/filters";
 
@@ -30,7 +31,8 @@ function shuffle<T>(xs: T[]): T[] {
 }
 
 export default function PaperBuilderScreen() {
-  useBank(); // re-render when a new copy of the bank arrives
+  const { subject } = useBank(); // also re-renders when a new copy of the bank arrives
+  const fallbackTitle = `Latihan ${subjectName(subject, "ms")}`;
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<Nav>();
@@ -76,7 +78,7 @@ export default function PaperBuilderScreen() {
     try {
       if (kind === "paper") {
         const html = await questionPaperHtml(paper);
-        await exportPdf(html, paper.title || "Latihan Fizik");
+        await exportPdf(html, paper.title || fallbackTitle);
         // Only the questions that resolved in the bank went into the PDF.
         markDone(qs.map((q) => q.id));
         showAlert(
@@ -86,7 +88,7 @@ export default function PaperBuilderScreen() {
           "success"
         );
       } else {
-        await exportPdf(await answerSchemeHtml(paper), `${paper.title || "Latihan Fizik"} - Skema`);
+        await exportPdf(await answerSchemeHtml(paper), `${paper.title || fallbackTitle} - Skema`);
       }
     } catch (e) {
       showAlert(
@@ -146,7 +148,6 @@ export default function PaperBuilderScreen() {
             />
             <Toggle
               label={t("Weak topics first", "Topik lemah dahulu")}
-              hint={t("Uses your in-app answers", "Berdasarkan jawapan anda dalam aplikasi")}
               value={qfWeak}
               onChange={setQfWeak}
             />
@@ -221,7 +222,7 @@ export default function PaperBuilderScreen() {
             <TextInput
               value={paper.title}
               onChangeText={(title) => updatePaper({ title })}
-              placeholder="Latihan Fizik"
+              placeholder={fallbackTitle}
               placeholderTextColor={colors.faintText}
               style={styles.input}
               accessibilityLabel="Paper title"
@@ -252,13 +253,11 @@ export default function PaperBuilderScreen() {
             />
             <Toggle
               label={t("Instructions", "Arahan")}
-              hint={t("\u201cAnswer all questions\u201d line at the top", "Baris \u201cJawab semua soalan\u201d di atas")}
               value={paper.instructions}
               onChange={(v) => updatePaper({ instructions: v })}
             />
             <Toggle
               label={t("Show sources", "Tunjuk sumber")}
-              hint={t("Small \u201cKedah 2025 · K1 · S12\u201d under each question", "\u201cKedah 2025 · K1 · S12\u201d kecil di bawah setiap soalan")}
               value={paper.showSources}
               onChange={(v) => updatePaper({ showSources: v })}
             />

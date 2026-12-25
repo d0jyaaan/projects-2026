@@ -32,9 +32,9 @@ const NOTIFY_COPY = {
     errorTitle: "Penilaian gagal",
   },
   english: {
-    doneTitle: "Essay graded!",
+    doneTitle: "Essay marked!",
     doneBody: (title: string) => `${title} is ready to view. Tap to see your results.`,
-    errorTitle: "Grading failed",
+    errorTitle: "Marking failed",
   },
 } as const;
 

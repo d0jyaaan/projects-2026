@@ -103,7 +103,7 @@ export const CRITERIA_LABELS: Record<Subject, Record<CriteriaKey, string>> = {
   },
 };
 
-const RANGE_DAYS: Record<TimeRange, number | null> = {
+export const RANGE_DAYS: Record<TimeRange, number | null> = {
   "7d": 7,
   "30d": 30,
   "90d": 90,
@@ -155,7 +155,9 @@ export function criteriaPercent(item: HistoryItem, criteria: CriteriaKey): numbe
 }
 
 export interface ChartPoint {
-  item: HistoryItem;
+  /** The essay behind the point; practice points carry `detail` instead. */
+  item?: HistoryItem;
+  detail?: string;
   date: Date;
   percent: number;
 }

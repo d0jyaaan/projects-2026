@@ -73,7 +73,7 @@ export default function NotificationsScreen() {
             </View>
             <Text style={styles.emptyTitle}>No notifications yet</Text>
             <Text style={styles.emptySubtext}>
-              Submit an essay to grade -- we'll let you know here the moment it's ready.
+              Submit an essay and we'll let you know here when it's marked.
             </Text>
           </View>
         }

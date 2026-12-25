@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
@@ -44,7 +45,7 @@ import {
 } from "../../practice/filters";
 import { Header, Segmented } from "../../practice/ui";
 import FilterPanel from "../../practice/FilterPanel";
-import QuestionPanel from "../../practice/QuestionPanel";
+import QuestionPanel, { PAGE_WIDTH } from "../../practice/QuestionPanel";
 import { searchText, useBank } from "../../practice/remote";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -52,6 +53,8 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 const PAGE_SIZE = 10;
 /** At or above this width the list and the question sit side by side. */
 const SPLIT_AT = 860;
+/** Remembers whether the list beside the question is hidden. */
+const LIST_KEY = "practice.listOpen";
 
 export default function QuestionBrowserScreen() {
   const { version: bankVersion } = useBank(); // re-render when a new copy of the bank arrives
@@ -75,6 +78,16 @@ export default function QuestionBrowserScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [fullScreen, setFullScreen] = useState(false);
+  const [listOpen, setListOpen] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem(LIST_KEY)
+      .then((v) => v === "0" && setListOpen(false))
+      .catch(() => {});
+  }, []);
+  const toggleList = () => {
+    AsyncStorage.setItem(LIST_KEY, listOpen ? "0" : "1").catch(() => {});
+    setListOpen(!listOpen);
+  };
   const [openedAt, setOpenedAt] = useState(Date.now());
 
   // Question text isn't on the phone, so text search runs on Supabase.
@@ -191,7 +204,7 @@ export default function QuestionBrowserScreen() {
             <Text style={styles.cardMeta} numberOfLines={1}>
               {cardMeta(item, lang)}
               {p?.attempts
-                ? ` · ${p.correct}/${p.attempts} ${lang === "ms" ? "betul" : "right"}`
+                ? ` · ${p.correct}/${p.attempts} ${lang === "ms" ? "betul" : "correct"}`
                 : ""}
             </Text>
             {item.has_figure && (
@@ -365,7 +378,7 @@ export default function QuestionBrowserScreen() {
       {split && !fullScreen && filters}
       {split ? (
         <View style={styles.splitRow}>
-          {!fullScreen && list}
+          {!fullScreen && (listOpen || !current) && list}
           <View style={styles.detailPane}>
             {current ? (
               <>
@@ -377,7 +390,8 @@ export default function QuestionBrowserScreen() {
                   wide
                   fullScreen={fullScreen}
                   onToggleFullScreen={() => setFullScreen((x) => !x)}
-                  bottomInset={70}
+                  listOpen={listOpen}
+                  onToggleList={toggleList}
                 />
                 <View style={styles.detailNav}>
                   <TouchableOpacity
@@ -470,7 +484,7 @@ const createStyles = (colors: ThemeColors) =>
         borderRightWidth: 1,
         borderRightColor: colors.border,
       },
-      detailPane: { flex: 1, paddingTop: 4 },
+      detailPane: { flex: 1, minWidth: 0, paddingTop: 4 },
       cardTitle: { fontSize: 15, color: colors.text, fontFamily: fontFamily.quicksand.bold },
       countRow: {
         flexDirection: "row",
@@ -558,10 +572,11 @@ const createStyles = (colors: ThemeColors) =>
         fontWeight: "800",
       },
       detailNav: {
-        position: "absolute",
-        left: 16,
-        right: 16,
-        bottom: 12,
+        width: "100%",
+        maxWidth: PAGE_WIDTH + 32,
+        alignSelf: "center",
+        paddingHorizontal: 16,
+        paddingVertical: 10,
         flexDirection: "row",
         gap: 10,
       },

@@ -10,16 +10,18 @@
  *     most recent ones (MAX_FULL). Figures are images loaded by URL only
  *     when shown. */
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { selectAll } from "../lib/supabase";
-import { useTheme } from "../context/ThemeContext";
-import { fontFamily } from "../theme/typography";
-import { BankData, Paper, Question, QuestionMeta, registerFigures, setBank, Tag, TagEdge } from "./bank";
+import { countRows, selectAll } from "../lib/supabase";
+import { SubjectId, isSubjectId } from "./subjects";
+import { BankData, englishName, Paper, Question, QuestionMeta, registerFigures, setBank, Tag, TagEdge, tagName } from "./bank";
 
-const SUBJECT = "fizik";
-const CACHE_KEY = `qbank.index.v1.${SUBJECT}`;
-const FULL_KEY = `qbank.full.v1.${SUBJECT}`;
+const SUBJECT_KEY = "qbank.subject";
+const COUNTS_KEY = "qbank.counts.v1";
+const cacheKey = (s: SubjectId) => `qbank.index.v1.${s}`;
+// Ids carry a subject prefix (FZ-, KM-), so one cache serves all subjects.
+const FULL_KEY = "qbank.full.v1";
+/** The subject whose bank is loaded now; used by server-side search. */
+let SUBJECT: SubjectId = "fizik";
 const MAX_FULL = 200;
 
 const META_COLS =
@@ -36,13 +38,13 @@ function withSource<T extends QuestionMeta>(r: Row<T>): T {
   return { ...rest, source: { paper: paper_id, year, number, page } } as unknown as T;
 }
 
-async function remoteVersion(): Promise<number | null> {
-  const rows = await selectAll<{ version: number }>("bank_versions", `select=version&subject=eq.${SUBJECT}`);
+async function remoteVersion(subject: SubjectId): Promise<number | null> {
+  const rows = await selectAll<{ version: number }>("bank_versions", `select=version&subject=eq.${subject}`);
   return rows[0]?.version ?? null;
 }
 
-async function download(version: number): Promise<Cached> {
-  const s = `subject=eq.${SUBJECT}`;
+async function download(subject: SubjectId, version: number): Promise<Cached> {
+  const s = `subject=eq.${subject}`;
   const [questions, tags, edges, papers] = await Promise.all([
     selectAll<Row<QuestionMeta>>("questions", `select=${META_COLS}&${s}&order=id`),
     // position = order in the tag file, which is syllabus order.
@@ -59,92 +61,183 @@ async function download(version: number): Promise<Cached> {
   };
 }
 
-async function readCache(): Promise<Cached | null> {
+async function readCache(subject: SubjectId): Promise<Cached | null> {
   try {
-    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    const raw = await AsyncStorage.getItem(cacheKey(subject));
     return raw ? (JSON.parse(raw) as Cached) : null;
   } catch {
     return null;
   }
 }
 
+/** Questions per subject, for the subjects that have a bank in Supabase. */
+export type SubjectCounts = Partial<Record<SubjectId, number>>;
+
+async function fetchCounts(): Promise<SubjectCounts> {
+  const rows = await selectAll<{ subject: string }>("bank_versions", "select=subject");
+  const ids = rows.map((r) => r.subject).filter(isSubjectId);
+  const counts = await Promise.all(ids.map((s) => countRows("questions", `select=id&subject=eq.${s}`)));
+  const out: SubjectCounts = {};
+  ids.forEach((s, i) => {
+    if (counts[i] !== 0) out[s] = counts[i] ?? undefined;
+  });
+  return out;
+}
+
 interface BankValue {
-  /** Bumps each time a new copy of the bank is swapped in. */
+  /** Bumps each time a bank is swapped in (new copy or another subject). */
   version: number;
   questionCount: number;
+  /** A bank is in memory. Home and the subject list work without one. */
+  ready: boolean;
+  /** Subjects a student can open, with their question counts. */
+  counts: SubjectCounts;
+  subject: SubjectId;
+  /** Switches the bank; the old one stays in memory until the new one is in. */
+  setSubject: (s: SubjectId) => void;
+  /** True while a picked subject is still downloading. */
+  switching: boolean;
+  /** Set when the last picked subject couldn't be loaded (not uploaded yet, or offline). */
+  switchError: SubjectId | null;
   refresh: () => Promise<void>;
 }
 
 const Ctx = createContext<BankValue | undefined>(undefined);
 
 export function BankProvider({ children }: { children: React.ReactNode }) {
-  const { colors } = useTheme();
   const [version, setVersion] = useState(0);
   const [count, setCount] = useState(0);
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [counts, setCounts] = useState<SubjectCounts>({});
+  const [subject, setSubjectState] = useState<SubjectId>("fizik");
+  const [switching, setSwitching] = useState(true);
+  const [switchError, setSwitchError] = useState<SubjectId | null>(null);
+  /** Subject of the bank now in memory, the one asked for last, and the
+   * ones being fetched. */
+  const loaded = useRef<SubjectId | null>(null);
+  const wanted = useRef<SubjectId>("fizik");
+  const loading = useRef(new Set<SubjectId>());
 
-  const apply = useCallback((data: Cached) => {
+  const apply = useCallback((s: SubjectId, data: Cached) => {
+    if (wanted.current !== s) return; // the user picked another subject meanwhile
+    SUBJECT = s;
+    loaded.current = s;
     setBank(data);
+    setSubjectState(s);
     setCount(data.questions.length);
-    setVersion(data.version);
+    // Not data.version: two subjects can share a version number, and
+    // screens recompute when this changes.
+    setVersion((n) => n + 1);
+    setCounts((c) => ({ ...c, [s]: data.questions.length }));
     setReady(true);
+    setSwitching(false);
+    setSwitchError(null);
   }, []);
 
-  const refresh = useCallback(async () => {
-    const cached = await readCache();
-    if (cached && !ready) apply(cached);
-    try {
-      const v = await remoteVersion();
-      if (v == null || v === cached?.version) {
-        if (!cached) throw new Error("The question bank is empty.");
+  const load = useCallback(
+    async (s: SubjectId) => {
+      if (loading.current.has(s)) return;
+      loading.current.add(s);
+      const cached = await readCache(s);
+      if (cached && loaded.current !== s) apply(s, cached);
+      try {
+        const v = await remoteVersion(s);
+        if (v == null || v === cached?.version) {
+          if (!cached) throw new Error("The question bank is empty.");
+          return;
+        }
+        const fresh = await download(s, v);
+        await AsyncStorage.setItem(cacheKey(s), JSON.stringify(fresh)).catch(() => {});
+        apply(s, fresh);
+      } catch {
+        // Offline with a cache is fine; without one, say so and go back to
+        // the bank already in memory, if any.
+        if (!cached && wanted.current === s) {
+          if (loaded.current) {
+            wanted.current = loaded.current;
+            setSubjectState(loaded.current);
+          }
+          setSwitchError(s);
+          setSwitching(false);
+        }
+      } finally {
+        loading.current.delete(s);
+      }
+    },
+    [apply]
+  );
+
+  const refresh = useCallback(() => load(wanted.current), [load]);
+
+  const setSubject = useCallback(
+    (s: SubjectId) => {
+      wanted.current = s;
+      setSubjectState(s);
+      setSwitchError(null);
+      AsyncStorage.setItem(SUBJECT_KEY, s).catch(() => {});
+      if (loaded.current === s) {
+        setSwitching(false);
         return;
       }
-      const fresh = await download(v);
-      await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(fresh)).catch(() => {});
-      apply(fresh);
-      setError(null);
-    } catch (e) {
-      // Offline with a cache is fine; without one, show a retry screen.
-      if (!cached) setError(e instanceof Error ? e.message : String(e));
-    }
-  }, [apply, ready]);
+      setSwitching(true);
+      load(s);
+    },
+    [load]
+  );
 
   useEffect(() => {
-    refresh();
-    // Only on start-up; screens can call refresh() for pull-to-refresh.
+    // Start with the subject picked last time.
+    (async () => {
+      const saved = await AsyncStorage.getItem(SUBJECT_KEY).catch(() => null);
+      if (isSubjectId(saved)) {
+        wanted.current = saved;
+        setSubjectState(saved);
+      }
+      load(wanted.current);
+    })();
+    (async () => {
+      const raw = await AsyncStorage.getItem(COUNTS_KEY).catch(() => null);
+      if (raw) setCounts((c) => ({ ...JSON.parse(raw), ...c }));
+      const fresh = await fetchCounts();
+      setCounts((c) => ({ ...c, ...fresh }));
+      await AsyncStorage.setItem(COUNTS_KEY, JSON.stringify(fresh));
+    })().catch(() => {}); // offline: the saved counts stay
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!ready) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32, backgroundColor: colors.background }}>
-        {error ? (
-          <>
-            <Text style={{ color: colors.text, fontFamily: fontFamily.quicksand.bold, fontSize: 17, marginBottom: 6 }}>
-              Can't load the question bank
-            </Text>
-            <Text style={{ color: colors.subtleText, textAlign: "center", marginBottom: 16 }}>
-              Connect to the internet once to download it. After that it works offline.
-            </Text>
-            <TouchableOpacity
-              onPress={() => {
-                setError(null);
-                refresh();
-              }}
-              accessibilityRole="button"
-              style={{ backgroundColor: colors.heroRing, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 10 }}
-            >
-              <Text style={{ color: colors.surface, fontFamily: fontFamily.nunito.bold }}>Try again</Text>
-            </TouchableOpacity>
-          </>
-        ) : (
-          <ActivityIndicator color={colors.heroRing} />
-        )}
-      </View>
-    );
-  }
+  return (
+    <Ctx.Provider
+      value={{ version, questionCount: count, ready, counts, subject, setSubject, switching, switchError, refresh }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
+}
 
-  return <Ctx.Provider value={{ version, questionCount: count, refresh }}>{children}</Ctx.Provider>;
+/** Chapter names for a subject, also when another subject's bank is in
+ * memory (then they come from the device cache, or a small download). */
+export function useTopicName(subject: SubjectId, lang: "ms" | "en"): (id: string) => string {
+  const { version, ready } = useBank();
+  const [tags, setTags] = useState<Map<string, Tag> | null>(null);
+  const inMemory = ready && SUBJECT === subject;
+  useEffect(() => {
+    setTags(null);
+    if (inMemory) return;
+    let alive = true;
+    (async () => {
+      const list =
+        (await readCache(subject))?.tags ??
+        (await selectAll<Tag>("tags", `select=id,name,kind,form,aliases&subject=eq.${subject}&kind=eq.chapter`));
+      if (alive) setTags(new Map(list.map((t) => [t.id, t])));
+    })().catch(() => {}); // offline and never opened on this device
+    return () => {
+      alive = false;
+    };
+  }, [subject, inMemory, version]);
+  return (id) => {
+    if (inMemory) return tagName(id, lang);
+    const t = tags?.get(id);
+    return t ? (lang === "en" ? englishName(t) : t.name) : "";
+  };
 }
 
 /** Call in any screen that reads the bank, so it re-renders when a new

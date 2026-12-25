@@ -32,6 +32,7 @@ import NotificationsScreen from "./src/screens/NotificationsScreen";
 import SignInScreen from "./src/screens/SignInScreen";
 import UpgradeScreen from "./src/screens/UpgradeScreen";
 import PracticeScreen from "./src/screens/practice/PracticeScreen";
+import SubjectScreen from "./src/screens/practice/SubjectScreen";
 import QuestionBrowserScreen from "./src/screens/practice/QuestionBrowserScreen";
 import QuestionScreen from "./src/screens/practice/QuestionScreen";
 import PaperBuilderScreen from "./src/screens/practice/PaperBuilderScreen";
@@ -126,6 +127,7 @@ export default function App() {
                     <Stack.Screen name="Senarai" component={SenaraiScreen} />
                     <Stack.Screen name="Notifications" component={NotificationsScreen} />
                     <Stack.Screen name="Upgrade" component={UpgradeScreen} />
+                    <Stack.Screen name="PracticeSubject" component={SubjectScreen} />
                     <Stack.Screen name="QuestionBrowser" component={QuestionBrowserScreen} />
                     <Stack.Screen name="Question" component={QuestionScreen} />
                     <Stack.Screen name="PaperBuilder" component={PaperBuilderScreen} />

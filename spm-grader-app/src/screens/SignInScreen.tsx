@@ -34,7 +34,7 @@ export default function SignInScreen() {
         </View>
         <Text style={styles.title}>SPM Grader</Text>
         <Text style={styles.subtitle}>
-          Sign in to save your grading history and track your progress across devices.
+          Sign in to save your marked essays and track your progress across devices.
         </Text>
 
         <TouchableOpacity

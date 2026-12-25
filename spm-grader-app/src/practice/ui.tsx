@@ -7,11 +7,11 @@ import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { fontFamily } from "../theme/typography";
 import { figureAsset } from "./bank";
 
-export function Header({ title, right }: { title: string; right?: React.ReactNode }) {
+export function Header({ title, right, maxWidth }: { title: string; right?: React.ReactNode; maxWidth?: number }) {
   const { colors } = useTheme();
   const navigation = useNavigation();
   return (
-    <View style={s.header}>
+    <View style={[s.header, maxWidth ? { width: "100%", maxWidth, alignSelf: "center" } : null]}>
       <TouchableOpacity
         onPress={() => navigation.goBack()}
         hitSlop={10}
@@ -122,11 +122,26 @@ export function Toggle({
   );
 }
 
-export function Figure({ figKey, maxHeight = 260 }: { figKey?: string; maxHeight?: number }) {
-  const { colors } = useTheme();
+/** `page` sets the figure straight on the paper, like the PDF: no frame,
+ * centred, never blown up past its own size. */
+export function Figure({ figKey, maxHeight = 260, page, zoom = 1 }: { figKey?: string; maxHeight?: number; page?: boolean; zoom?: number }) {
+  const { colors, isDark } = useTheme();
   const fig = figureAsset(figKey);
   if (!fig) return null;
   const ratio = fig.w / fig.h;
+  if (page) {
+    const width = Math.min(fig.w * zoom, maxHeight * ratio);
+    return (
+      <View style={[{ alignItems: "center", marginTop: 14 }, isDark && { backgroundColor: "#ffffff", borderRadius: 8, padding: 10, alignSelf: "center" }]}>
+        <Image
+          source={{ uri: fig.uri }}
+          style={{ width, maxWidth: "100%", aspectRatio: ratio }}
+          resizeMode="contain"
+          accessibilityLabel="Question diagram"
+        />
+      </View>
+    );
+  }
   return (
     <View style={[s.figure, { backgroundColor: "#ffffff", borderColor: colors.border }]}>
       <Image

@@ -11,6 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useLanguage } from "../context/LanguageContext";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { useAppAlert } from "../context/AppAlertContext";
 import { RootStackParamList } from "../navigation/types";
@@ -47,6 +48,7 @@ function subjectTagColors(subject: Subject, colors: ThemeColors): { bg: string; 
 /** Plain flat list of every graded essay, pushed from Home's "Lihat semua
  * esei" link -- the chart/pie/calendar breakdown lives on Home instead. */
 export default function SenaraiScreen() {
+  const { lang } = useLanguage();
   const { colors, isDark } = useTheme();
   const { showAlert } = useAppAlert();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -95,7 +97,7 @@ export default function SenaraiScreen() {
         >
           <Feather name="chevron-left" size={22} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Senarai Esei</Text>
+        <Text style={styles.headerTitle}>{lang === "ms" ? "Senarai Esei" : "All essays"}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -109,9 +111,9 @@ export default function SenaraiScreen() {
               <View style={styles.emptyIcon}>
                 <Feather name="clock" size={26} color={colors.subtleText} />
               </View>
-              <Text style={styles.emptyTitle}>Nothing graded yet</Text>
+              <Text style={styles.emptyTitle}>No marked essays yet</Text>
               <Text style={styles.emptySubtext}>
-                Once you grade an essay, it'll show up here so you can look back on it.
+                Essays you've had marked are kept here.
               </Text>
             </View>
           ) : null
@@ -144,7 +146,7 @@ export default function SenaraiScreen() {
                   </Text>
                 </View>
                 <Text style={styles.rowDate} numberOfLines={1}>
-                  {sectionLabelFor(subj, summary.sectionCode)} · {new Date(item.createdAt).toLocaleDateString()}
+                  {sectionLabelFor(subj, summary.sectionCode)} · {new Date(item.createdAt).toLocaleDateString(lang === "ms" ? "ms-MY" : "en-GB")}
                 </Text>
               </View>
             </TouchableOpacity>

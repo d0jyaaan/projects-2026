@@ -13,27 +13,33 @@ import { CHAPTERS, QUESTIONS, tagName } from "../../practice/bank";
 import { START_RATING, topicStats } from "../../practice/skill";
 import { Header } from "../../practice/ui";
 import { useBank } from "../../practice/remote";
+import { subjectLog } from "../../practice/practiceStats";
+import { useSubjectPalette } from "../../practice/SubjectArt";
+import { subjectName } from "../../practice/subjects";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-function level(skill: number, attempts: number): { label: string; tone: "danger" | "butter" | "mint" | "none" } {
-  if (attempts === 0) return { label: "Not started", tone: "none" };
-  if (attempts < 2) return { label: "Just started", tone: "none" };
-  if (skill < START_RATING - 25) return { label: "Needs work", tone: "danger" };
-  if (skill < START_RATING + 25) return { label: "Getting there", tone: "butter" };
-  return { label: "Strong", tone: "mint" };
+function level(skill: number, attempts: number, ms: boolean): { label: string; tone: "danger" | "butter" | "mint" | "none" } {
+  if (attempts === 0) return { label: ms ? "Belum mula" : "Not started", tone: "none" };
+  if (attempts < 2) return { label: ms ? "Baru mula" : "Just started", tone: "none" };
+  if (skill < START_RATING - 25) return { label: ms ? "Perlu latihan" : "Needs work", tone: "danger" };
+  if (skill < START_RATING + 25) return { label: ms ? "Semakin baik" : "Getting there", tone: "butter" };
+  return { label: ms ? "Kukuh" : "Strong", tone: "mint" };
 }
 
 const DAY = 24 * 60 * 60 * 1000;
 
 export default function PracticeProgressScreen() {
-  const { version: bankVersion } = useBank(); // re-render when a new copy of the bank arrives
+  const { version: bankVersion, subject } = useBank(); // re-render when a new copy of the bank arrives
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<Nav>();
   const { showAlert } = useAppAlert();
-  const { progress, skill, log, resetProgress, lang } = usePractice();
-  const alt = lang === "ms" ? "en" : "ms";
+  const { progress, skill, log: allLog, resetProgress, lang } = usePractice();
+  const p = useSubjectPalette(subject);
+  const t = (en: string, ms: string) => (lang === "ms" ? ms : en);
+  const name = subjectName(subject, lang);
+  const log = useMemo(() => subjectLog(allLog, subject), [allLog, subject]);
   const stats = useMemo(() => topicStats(progress, skill), [progress, skill, bankVersion]);
 
   // Answers per day, last 7 days (oldest first).
@@ -44,13 +50,13 @@ export default function PracticeProgressScreen() {
       const from = start.getTime() - (6 - i) * DAY;
       const items = log.filter((a) => a.at >= from && a.at < from + DAY);
       return {
-        label: new Date(from).toLocaleDateString(undefined, { weekday: "narrow" }),
+        label: new Date(from).toLocaleDateString(lang === "ms" ? "ms-MY" : "en-GB", { weekday: "narrow" }),
         n: items.length,
         r: items.filter((a) => a.correct).length,
       };
     });
     return days;
-  }, [log]);
+  }, [log, lang]);
   const maxDay = Math.max(1, ...week.map((d) => d.n));
   const attempts = log.length;
   const right = log.filter((a) => a.correct).length;
@@ -60,37 +66,44 @@ export default function PracticeProgressScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <Header title="Progress" />
+      <Header title={t(`${name} progress`, `Kemajuan ${name}`)} maxWidth={1080} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.statsRow}>
-          <Stat label="Answers" value={String(attempts)} bg={colors.mintBg} fg={colors.mintDeep} />
-          <Stat label="Right" value={attempts ? `${Math.round((100 * right) / attempts)}%` : "–"} bg={colors.skyBg} fg={colors.skyDeep} />
-          <Stat label="Avg time" value={attempts ? `${avgSec}s` : "–"} bg={colors.lavBg} fg={colors.lavDeep} />
-          <Stat label="Printed" value={String(printed)} bg={colors.butterBg} fg={colors.butterDeep} />
+          <Stat label={t("Answers", "Jawapan")} value={String(attempts)} bg={p.tint} fg={p.ink} />
+          <Stat label={t("Correct", "Betul")} value={attempts ? `${Math.round((100 * right) / attempts)}%` : "–"} bg={colors.mintBg} fg={colors.mintDeep} />
+          <Stat label={t("Avg time", "Purata masa")} value={attempts ? `${avgSec}s` : "–"} bg={colors.surface} fg={colors.text} />
+          <Stat label={t("Printed", "Dicetak")} value={String(printed)} bg={colors.butterBg} fg={colors.butterDeep} />
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>This week</Text>
+          <View style={styles.cardHead}>
+            <Text style={styles.cardTitle}>{t("Last 7 days", "7 hari lepas")}</Text>
+            <View style={styles.legend}>
+              <View style={[styles.key, { backgroundColor: p.accent }]} />
+              <Text style={styles.colLabel}>{t("Correct", "Betul")}</Text>
+              <View style={[styles.key, { backgroundColor: p.spine + "55", marginLeft: 8 }]} />
+              <Text style={styles.colLabel}>{t("Wrong", "Salah")}</Text>
+            </View>
+          </View>
           <View style={styles.chart}>
             {week.map((d, i) => (
               <View key={i} style={styles.col} accessibilityLabel={`${d.n} answers, ${d.r} right`}>
                 <View style={styles.colTrack}>
-                  <View style={[styles.colFill, { height: `${(d.n / maxDay) * 100}%`, backgroundColor: colors.mintBg }]}>
-                    <View style={{ height: d.n ? `${(d.r / d.n) * 100}%` : 0, backgroundColor: colors.heroRing, borderRadius: 6 }} />
+                  <View style={[styles.colFill, { height: `${(d.n / maxDay) * 100}%`, backgroundColor: p.spine + "55" }]}>
+                    <View style={{ height: d.n ? `${(d.r / d.n) * 100}%` : 0, backgroundColor: p.accent, borderRadius: 6 }} />
                   </View>
                 </View>
                 <Text style={styles.colLabel}>{d.label}</Text>
               </View>
             ))}
           </View>
-          <Text style={styles.hint}>Dark green is answers you got right.</Text>
         </View>
 
-        <Text style={styles.sectionTitle}>By chapter</Text>
+        <Text style={styles.sectionTitle}>{t("Chapters", "Bab")}</Text>
         {CHAPTERS.map((c) => {
           const st = stats[c.id];
           if (!st) return null;
-          const lv = level(st.skill, st.attempts);
+          const lv = level(st.skill, st.attempts, lang === "ms");
           const tone =
             lv.tone === "danger"
               ? { bg: colors.dangerBg, fg: colors.dangerDeep }
@@ -99,7 +112,6 @@ export default function PracticeProgressScreen() {
                 : lv.tone === "mint"
                   ? { bg: colors.mintBg, fg: colors.mintDeep }
                   : { bg: colors.panel, fg: colors.subtleText };
-          const printedHere = QUESTIONS.filter((q) => q.topic === c.id && progress[q.id]?.done).length;
           return (
             <TouchableOpacity
               key={c.id}
@@ -110,12 +122,10 @@ export default function PracticeProgressScreen() {
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={styles.rowTitle}>{tagName(c.id, lang)}</Text>
                 <Text style={styles.rowSub}>
-                  {tagName(c.id, alt)} · {st.answered}/{st.total} {lang === "ms" ? "dijawab" : "answered"}
-                  {printedHere ? ` · ${printedHere} printed` : ""}
-                  {st.attempts ? ` · ${Math.round(st.accuracy * 100)}% right` : ""}
+                  {st.answered}/{st.total} {t("answered", "dijawab")}
                 </Text>
-                <View style={styles.bar}>
-                  <View style={[styles.barFill, { width: `${(st.answered / st.total) * 100}%` }]} />
+                <View style={[styles.bar, { backgroundColor: p.tint }]}>
+                  <View style={[styles.barFill, { width: `${(st.answered / st.total) * 100}%`, backgroundColor: p.accent }]} />
                 </View>
               </View>
               <View style={[styles.level, { backgroundColor: tone.bg }]}>
@@ -129,8 +139,8 @@ export default function PracticeProgressScreen() {
           style={styles.reset}
           onPress={() =>
             showAlert(
-              "Reset progress?",
-              "Clears your answers, topic levels and printed marks on this device. Your paper stays.",
+              `Reset ${subjectName(subject, "en")} progress?`,
+              `Clears your ${subjectName(subject, "en")} answers, chapter levels and printed marks on this device. Your paper and other subjects stay.`,
               [
                 { text: "Cancel", style: "cancel" },
                 { text: "Reset", style: "destructive", onPress: resetProgress },
@@ -159,7 +169,7 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create(
     withFontFamily({
       safeArea: { flex: 1, backgroundColor: colors.background },
-      scroll: { padding: 20, paddingTop: 8, gap: 10, paddingBottom: 40 },
+      scroll: { width: "100%", maxWidth: 1080, alignSelf: "center", padding: 20, paddingTop: 8, gap: 10, paddingBottom: 40 },
       statsRow: { flexDirection: "row", gap: 8 },
       card: { backgroundColor: colors.surface, borderRadius: 20, padding: 16, marginTop: 4 },
       cardTitle: { fontSize: 16, color: colors.text, fontFamily: fontFamily.quicksand.bold },
@@ -168,7 +178,9 @@ const createStyles = (colors: ThemeColors) =>
       colTrack: { flex: 1, width: "100%", justifyContent: "flex-end" },
       colFill: { width: "100%", borderRadius: 6, justifyContent: "flex-end", overflow: "hidden", minHeight: 2 },
       colLabel: { fontSize: 11.5, color: colors.subtleText, fontWeight: "700" },
-      hint: { fontSize: 12.5, color: colors.subtleText, marginTop: 8 },
+      cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+      legend: { flexDirection: "row", alignItems: "center", gap: 5 },
+      key: { width: 10, height: 10, borderRadius: 3 },
       sectionTitle: { fontSize: 17, color: colors.text, fontFamily: fontFamily.quicksand.bold, marginTop: 14 },
       row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 14 },
       rowTitle: { fontSize: 15, color: colors.text, fontWeight: "800" },

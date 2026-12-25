@@ -35,6 +35,17 @@ export async function selectAll<T>(table: string, query: string, pageSize = 500)
   }
 }
 
+/** How many rows match, without downloading them. */
+export async function countRows(table: string, query: string): Promise<number | null> {
+  if (!isSupabaseConfigured) return null;
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    headers: { apikey: SUPABASE_KEY, Accept: "application/json", Prefer: "count=exact", Range: "0-0", "Range-Unit": "items" },
+  });
+  if (!res.ok) return null;
+  const total = Number(res.headers.get("content-range")?.split("/")[1]);
+  return Number.isFinite(total) ? total : null;
+}
+
 /** Public URL of an object in a public Storage bucket. */
 export function publicObjectUrl(bucket: string, path: string): string {
   return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;

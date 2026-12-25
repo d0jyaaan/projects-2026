@@ -26,6 +26,8 @@ import {
   StatusFilter,
 } from "./filters";
 import { Dropdown, DropdownOption } from "./Dropdown";
+import { SubjectCounts, useBank } from "./remote";
+import { SubjectId, SUBJECTS } from "./subjects";
 
 type L = "ms" | "en";
 const tr = (lang: L, en: string, ms: string) => (lang === "ms" ? ms : en);
@@ -61,9 +63,8 @@ const formOpts = (lang: L): DropdownOption<0 | 4 | 5>[] => [
   { value: 4, label: tr(lang, "Form 4", "Tingkatan 4") },
   { value: 5, label: tr(lang, "Form 5", "Tingkatan 5") },
 ];
-const subjectOpts = (lang: L): DropdownOption<string>[] => [
-  { value: "fizik", label: tr(lang, "Physics", "Fizik") },
-];
+const subjectOpts = (lang: L, counts: SubjectCounts, now: SubjectId): DropdownOption<SubjectId>[] =>
+  SUBJECTS.filter((s) => s.id in counts || s.id === now).map((s) => ({ value: s.id, label: tr(lang, s.en, s.ms) }));
 const paperOpts = (lang: L): DropdownOption<string>[] => [
   { value: "", label: tr(lang, "All papers", "Semua kertas") },
   ...PAPER_CODES.map((p) => ({ value: p, label: paperName(p, lang) })),
@@ -160,6 +161,7 @@ export default function FilterPanel({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const accent = tone === "lav" ? colors.lavDeep : colors.heroRing;
   const [more, setMore] = useState(false);
+  const bank = useBank();
   const extra =
     (draft.regions.length ? 1 : 0) +
     (draft.status !== "all" ? 1 : 0) +
@@ -176,7 +178,7 @@ export default function FilterPanel({
         out.push({ value: `k:${k.id}`, label: tagName(k.id, lang), sub: true });
     }
     return out;
-  }, [draft.form, lang]);
+  }, [draft.form, lang, bank.version]);
 
   const setTopic = (v: string) => {
     if (!v) return edit({ chapters: [], concepts: [] });
@@ -281,16 +283,25 @@ export default function FilterPanel({
             onChange={(form) => edit({ form, chapters: [], concepts: [] })}
           />
         </View>
-        {wide && (
-          <View style={cell}>
-            <Dropdown
-              label={tr(lang, "Subject", "Subjek")}
-              value="fizik"
-              options={subjectOpts(lang)}
-              onChange={() => {}}
-            />
-          </View>
-        )}
+        <View style={cell}>
+          <Dropdown
+            label={tr(lang, "Subject", "Subjek")}
+            value={bank.subject}
+            options={subjectOpts(lang, bank.counts, bank.subject)}
+            onChange={(s) => {
+              // Chapters and concepts belong to one subject.
+              edit({ chapters: [], concepts: [] });
+              bank.setSubject(s);
+            }}
+          />
+          {(bank.switching || bank.switchError) && (
+            <Text style={styles.subjectNote}>
+              {bank.switching
+                ? tr(lang, "Loading questions...", "Memuatkan soalan...")
+                : tr(lang, "Not available yet. Try again later.", "Belum tersedia. Cuba lagi nanti.")}
+            </Text>
+          )}
+        </View>
         <View style={cell}>
           <Dropdown
             label={tr(lang, "Paper", "Kertas")}
@@ -412,7 +423,8 @@ const createStyles = (colors: ThemeColors) =>
         minHeight: 44,
         backgroundColor: colors.background,
       },
-      moreLink: { fontSize: 14, color: colors.mintDeep, fontWeight: "800" },
+    subjectNote: { fontSize: 12, color: colors.subtleText, marginTop: 4 },
+    moreLink: { fontSize: 14, color: colors.mintDeep, fontWeight: "800" },
       getBtnText: { fontSize: 14.5, color: colors.text, fontWeight: "800" },
     }),
   );

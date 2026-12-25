@@ -41,7 +41,7 @@ const INPUT_COPY = {
   bm: {
     write: "Tulis",
     scan: "Imbas",
-    wordCount: (n: number) => `${n.toLocaleString()} perkataan`,
+    wordCount: (n: number) => `${n.toLocaleString("ms-MY")} perkataan`,
     takePhoto: "Ambil gambar",
     chooseGallery: "Pilih dari galeri",
     chooseFile: "Pilih fail",
@@ -54,7 +54,7 @@ const INPUT_COPY = {
   english: {
     write: "Write",
     scan: "Scan",
-    wordCount: (n: number) => `${n.toLocaleString()} ${n === 1 ? "word" : "words"}`,
+    wordCount: (n: number) => `${n.toLocaleString("en-GB")} ${n === 1 ? "word" : "words"}`,
     takePhoto: "Take photo",
     chooseGallery: "Choose from gallery",
     chooseFile: "Choose file",

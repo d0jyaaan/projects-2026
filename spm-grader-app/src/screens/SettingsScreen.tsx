@@ -45,7 +45,7 @@ export default function SettingsScreen() {
   const subscriptionSubtext = !me
     ? "Loading…"
     : me.subscription_status === "active"
-      ? "Pro — unlimited grading"
+      ? "Pro — unlimited marking"
       : `Free — ${me.grades_used_this_period}/${me.free_limit} used this month`;
 
   const handleSignOut = () => {
@@ -86,7 +86,7 @@ export default function SettingsScreen() {
   const handleExportHistory = async () => {
     const history = await loadHistory();
     if (history.length === 0) {
-      showAlert("Nothing to export", "You haven't graded any essays yet.");
+      showAlert("Nothing to export", "You don't have any marked essays yet.");
       return;
     }
     try {
@@ -100,7 +100,7 @@ export default function SettingsScreen() {
   };
 
   const handleClearHistory = () => {
-    showAlert("Clear all history?", "This deletes every graded essay. This can't be undone.", [
+    showAlert("Clear all history?", "This deletes every marked essay. This can't be undone.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Clear",
@@ -116,7 +116,7 @@ export default function SettingsScreen() {
   const handleAbout = () => {
     showAlert(
       "SPM Essay Grader",
-      `Version ${APP_VERSION}\n\nAI-assisted essay grading for SPM Bahasa Melayu and English.`
+      `Version ${APP_VERSION}\n\nAI-assisted essay marking for SPM Bahasa Melayu and English.`
     );
   };
 
@@ -221,7 +221,7 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.rowTextGroup}>
             <Text style={styles.rowLabel}>Export History</Text>
-            <Text style={styles.rowSubtext}>Share your graded essays as a file.</Text>
+            <Text style={styles.rowSubtext}>Share your marked essays as a file.</Text>
           </View>
         </TouchableOpacity>
 
@@ -231,7 +231,7 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.rowTextGroup}>
             <Text style={[styles.rowLabel, { color: colors.dangerDeep }]}>Clear History</Text>
-            <Text style={styles.rowSubtext}>Deletes every graded essay. Can't be undone.</Text>
+            <Text style={styles.rowSubtext}>Deletes every marked essay. Can't be undone.</Text>
           </View>
         </TouchableOpacity>
 
