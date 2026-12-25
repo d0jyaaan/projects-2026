@@ -22,22 +22,24 @@ interface CaptureFieldProps {
    * Write mode, or the transcription once Scan mode has been processed. */
   onTextResolved: (text: string) => void;
   language: Subject;
+  /** Whether anything has been typed or photographed. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const CAPTURE_COPY = {
   bm: {
     processEssay: "Proses gambar",
     processSoalan: "Ekstrak soalan",
-    transcriptionLabelEssay: "Teks transkripsi — semak ia sepadan dengan gambar anda:",
-    transcriptionLabelSoalan: "Soalan diekstrak — semak ia sepadan dengan gambar anda:",
+    transcriptionLabelEssay: "Teks transkripsi. Semak ia sepadan dengan gambar anda:",
+    transcriptionLabelSoalan: "Soalan diekstrak. Semak ia sepadan dengan gambar anda:",
     failedTitle: "Pemprosesan gagal",
     failedFallback: "Sesuatu tidak kena. Sila cuba lagi.",
   },
   english: {
     processEssay: "Process photos",
     processSoalan: "Extract question",
-    transcriptionLabelEssay: "Transcribed text — check it matches your photos:",
-    transcriptionLabelSoalan: "Extracted question — check it matches your photo:",
+    transcriptionLabelEssay: "Transcribed text. Check it matches your photos:",
+    transcriptionLabelSoalan: "Extracted question. Check it matches your photo:",
     failedTitle: "Processing failed",
     failedFallback: "Something went wrong. Please try again.",
   },
@@ -49,6 +51,7 @@ export default function CaptureField({
   kind,
   onTextResolved,
   language,
+  onDirtyChange,
 }: CaptureFieldProps) {
   const { colors } = useTheme();
   const { showAlert } = useAppAlert();
@@ -65,6 +68,7 @@ export default function CaptureField({
   const handleChange = (next: SubmissionContent) => {
     setValue(next);
     setTranscription(null);
+    onDirtyChange?.(!!next.text.trim() || next.photoUris.length > 0);
     onTextResolved(next.mode === "text" ? next.text.trim() : "");
   };
 
@@ -111,8 +115,6 @@ export default function CaptureField({
         value={value}
         onChange={handleChange}
         language={language}
-        icon={kind === "soalan" ? "feather" : "file-text"}
-        decoration={kind === "soalan" ? "leaf" : "bulb"}
       />
 
       {showProcessButton && (

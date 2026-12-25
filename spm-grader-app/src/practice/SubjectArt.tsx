@@ -1,11 +1,15 @@
 /** The look of each subject: an exercise-book cover with a taped spine and
- * one drawing from that subject. Used on the Practice page, the subject
- * page and the Home stats, so a subject is recognisable everywhere. */
+ * one drawing from that subject. Used on the Practice and Essays pages and
+ * the Home stats, so a subject is recognisable everywhere. */
 import React from "react";
 import { StyleProp, View, ViewStyle } from "react-native";
 import Svg, { Circle, G, Line, Path } from "react-native-svg";
 import { useTheme } from "../context/ThemeContext";
+import { Subject } from "../types";
 import { SubjectId } from "./subjects";
+
+/** Practice subjects, plus the two languages essays are written in. */
+export type BookId = SubjectId | Subject;
 
 export interface SubjectPalette {
   cover: string;
@@ -19,28 +23,32 @@ export interface SubjectPalette {
   onAccent: string;
 }
 
-const LIGHT: Record<SubjectId, SubjectPalette> = {
+const LIGHT: Record<BookId, SubjectPalette> = {
   fizik: { cover: "#bfdcf1", spine: "#4f97cf", ink: "#1f4d72", tint: "#dcedfa", accent: "#2f6ea8", onAccent: "#ffffff" },
   kimia: { cover: "#d8caf1", spine: "#9a76d1", ink: "#4d3577", tint: "#ece3fa", accent: "#7350ad", onAccent: "#ffffff" },
   biologi: { cover: "#bfdcbe", spine: "#6fa075", ink: "#2b4a29", tint: "#dcebd9", accent: "#447a4b", onAccent: "#ffffff" },
   "matematik-tambahan": { cover: "#f6dca4", spine: "#dda23a", ink: "#654510", tint: "#fbefd4", accent: "#93600f", onAccent: "#ffffff" },
+  english: { cover: "#f3c9d3", spine: "#d0738c", ink: "#6d2a3d", tint: "#fae3e9", accent: "#a8455f", onAccent: "#ffffff" },
+  bm: { cover: "#b8dcd9", spine: "#4f9d98", ink: "#1d4f4c", tint: "#d8eeec", accent: "#2b7571", onAccent: "#ffffff" },
 };
 
-const DARK: Record<SubjectId, SubjectPalette> = {
+const DARK: Record<BookId, SubjectPalette> = {
   fizik: { cover: "#1d3142", spine: "#5fa9de", ink: "#bfdff6", tint: "#18232d", accent: "#5fa9de", onAccent: "#0f1c26" },
   kimia: { cover: "#322846", spine: "#b191e8", ink: "#dcc9f5", tint: "#231e30", accent: "#b191e8", onAccent: "#1c1429" },
   biologi: { cover: "#22382a", spine: "#7fb487", ink: "#c5e3c8", tint: "#1c2920", accent: "#7fb487", onAccent: "#122016" },
   "matematik-tambahan": { cover: "#40341a", spine: "#eab84f", ink: "#f3d99a", tint: "#2a2417", accent: "#eab84f", onAccent: "#241b08" },
+  english: { cover: "#43262e", spine: "#e08aa1", ink: "#f6cdd7", tint: "#2c1c21", accent: "#e08aa1", onAccent: "#2a0f17" },
+  bm: { cover: "#1a3735", spine: "#5fb5af", ink: "#bce6e2", tint: "#172725", accent: "#5fb5af", onAccent: "#0b201e" },
 };
 
-export function useSubjectPalette(id: SubjectId): SubjectPalette {
+export function useSubjectPalette(id: BookId): SubjectPalette {
   const { isDark } = useTheme();
   return (isDark ? DARK : LIGHT)[id];
 }
 
 /** Drawn on a 160 x 100 grid. */
-export function SubjectDrawing({ subject, width, height }: { subject: SubjectId; width: number | `${number}%`; height: number }) {
-  const { ink, spine } = useSubjectPalette(subject);
+export function SubjectDrawing({ subject, width, height }: { subject: BookId; width: number | `${number}%`; height: number }) {
+  const { ink, spine, cover } = useSubjectPalette(subject);
   const line = { stroke: ink, strokeWidth: 2.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
   return (
     <Svg width={width} height={height} viewBox="0 0 160 100">
@@ -82,12 +90,30 @@ export function SubjectDrawing({ subject, width, height }: { subject: SubjectId;
           <Circle cx={107} cy={61} r={4.5} fill={ink} />
         </G>
       )}
+      {subject === "english" && (
+        // A ruled sheet and a fountain pen.
+        <G>
+          <Path d="M40 8 H104 V92 H40 Z" fill={spine} fillOpacity={0.3} stroke={ink} strokeWidth={2.4} strokeLinejoin="round" />
+          <Path d="M52 26 H92 M52 40 H92 M52 54 H80 M52 68 H70" {...line} strokeWidth={1.8} />
+          <Path d="M84 78 L88 62 L128 20 L140 31 L99 73 Z" fill={cover} stroke={ink} strokeWidth={2.4} strokeLinejoin="round" />
+          <Path d="M84 78 L95 67 M88 62 L99 73" {...line} strokeWidth={1.8} />
+        </G>
+      )}
+      {subject === "bm" && (
+        // An open book with a marker ribbon.
+        <G>
+          <Path d="M80 24 Q52 8 16 18 V80 Q52 70 80 86 Q108 70 144 80 V18 Q108 8 80 24 Z" fill={spine} fillOpacity={0.3} stroke={ink} strokeWidth={2.4} strokeLinejoin="round" />
+          <Path d="M80 24 V86" {...line} />
+          <Path d="M30 34 Q50 30 67 38 M30 48 Q50 44 67 52 M30 62 Q46 58 58 63 M93 38 Q110 30 130 34 M93 52 Q110 44 130 48" {...line} strokeWidth={1.8} />
+          <Path d="M112 13 V40 L118 34 L124 40 V14" fill={ink} stroke={ink} strokeWidth={1.4} strokeLinejoin="round" />
+        </G>
+      )}
     </Svg>
   );
 }
 
 /** Cover shape: square-ish on the bound edge, round on the open edge. */
-export function Cover({ subject, style, children }: { subject: SubjectId; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
+export function Cover({ subject, style, children }: { subject: BookId; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
   const p = useSubjectPalette(subject);
   return (
     <View

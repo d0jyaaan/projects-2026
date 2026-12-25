@@ -246,24 +246,30 @@ export function weakestCriterion(items: HistoryItem[]): { criteria: CriteriaKey;
   return { criteria: weakest, avgPercent: weakestAvg };
 }
 
-/** Consecutive-day streak, counting back from today. If nothing was
- * graded today, the streak still counts as "alive" through yesterday
- * (matches the usual habit-tracker convention -- it only breaks once a
- * full day is skipped), then walks backward while each prior day has at
- * least one essay. Returns 0 if neither today nor yesterday has one. */
-export function computeStreak(items: HistoryItem[]): number {
-  const days = new Set(items.map((item) => dayKey(new Date(item.createdAt))));
-
+/** Consecutive days with any activity, counting back from today. A day
+ * without activity yet doesn't break it: it stays alive through yesterday. */
+export function computeStreak(days: Set<string>): number {
   const cursor = new Date();
-  if (!days.has(dayKey(cursor))) {
-    cursor.setDate(cursor.getDate() - 1);
-    if (!days.has(dayKey(cursor))) return 0;
-  }
-
+  if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
   let streak = 0;
   while (days.has(dayKey(cursor))) {
     streak++;
     cursor.setDate(cursor.getDate() - 1);
   }
   return streak;
+}
+
+/** Average over the essays for each of the four criteria, in paper order. */
+export function criteriaAverages(items: HistoryItem[]): { criteria: CriteriaKey; percent: number }[] {
+  if (!items.length) return [];
+  const keys: CriteriaKey[] = ["criterion1", "criterion2", "criterion3", "criterion4"];
+  return keys.map((criteria) => ({
+    criteria,
+    percent: Math.round(items.reduce((sum, item) => sum + criteriaPercent(item, criteria), 0) / items.length),
+  }));
+}
+
+export function averagePercent(items: HistoryItem[]): number | null {
+  if (!items.length) return null;
+  return Math.round(items.reduce((sum, item) => sum + criteriaPercent(item, "keseluruhan"), 0) / items.length);
 }

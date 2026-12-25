@@ -14,6 +14,7 @@ import { SubjectId, subjectName } from "../practice/subjects";
 import { fontFamily, withFontFamily } from "../theme/typography";
 import { TimeRange } from "../utils/historyStats";
 import ScoreLineChart from "./ScoreLineChart";
+import StatGrid from "./StatGrid";
 
 const MAX_CHAPTERS = 6;
 
@@ -46,26 +47,16 @@ export default function PracticeStats({
   const weakest = chapters.find((c) => c.n >= 2 && c.percent < 100);
   const total = counts[subject];
 
-  const cards = [
-    { label: t("Answered", "Dijawab"), value: String(sum.answered), unit: total ? `/${total}` : "", bg: p.tint, fg: p.ink },
-    { label: t("Correct", "Betul"), value: sum.accuracy == null ? "–" : String(sum.accuracy), unit: sum.accuracy == null ? "" : "%", bg: colors.mintBg, fg: colors.mintDeep },
-    { label: t("Weakest chapter", "Bab paling lemah"), value: (weakest && topicName(weakest.topic)) || "–", small: true, bg: colors.dangerBg, fg: colors.dangerDeep },
-    { label: t("Printed", "Dicetak"), value: String(sum.printed), bg: colors.butterBg, fg: colors.butterDeep },
-  ];
-
   return (
     <>
-      <View style={styles.grid}>
-        {cards.map((c) => (
-          <View key={c.label} style={[styles.stat, { backgroundColor: c.bg }]}>
-            <Text style={[styles.statLabel, { color: c.fg }]}>{c.label}</Text>
-            <Text style={[styles.statValue, c.small && c.value !== "–" && styles.statValueSmall]} numberOfLines={2}>
-              {c.value}
-              {c.unit ? <Text style={styles.unit}>{c.unit}</Text> : null}
-            </Text>
-          </View>
-        ))}
-      </View>
+      <StatGrid
+        stats={[
+          { label: t("Answered", "Dijawab"), value: sum.answered, unit: total ? `/${total}` : "", bg: p.tint, fg: p.ink },
+          { label: t("Correct", "Betul"), value: sum.accuracy, unit: "%", bg: colors.mintBg, fg: colors.mintDeep },
+          { label: t("Weakest chapter", "Bab paling lemah"), value: weakest && topicName(weakest.topic), small: true, bg: colors.dangerBg, fg: colors.dangerDeep },
+          { label: t("Printed", "Dicetak"), value: sum.printed, bg: colors.butterBg, fg: colors.butterDeep },
+        ]}
+      />
 
       <View style={styles.card}>
         <View style={styles.cardHead}>
@@ -126,12 +117,6 @@ export default function PracticeStats({
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create(
     withFontFamily({
-      grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-      stat: { flexBasis: "47%", flexGrow: 1, borderRadius: 22, padding: 15, minHeight: 92, justifyContent: "space-between", gap: 8 },
-      statLabel: { fontSize: 12, fontFamily: fontFamily.quicksand.bold },
-      statValue: { fontSize: 24, color: colors.text, fontFamily: fontFamily.quicksand.bold },
-      statValueSmall: { fontSize: 15, lineHeight: 19 },
-      unit: { fontSize: 13, color: colors.subtleText },
       card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 24, padding: 16 },
       cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 10 },
       cardTitle: { fontSize: 14.5, color: colors.text, fontFamily: fontFamily.quicksand.bold },

@@ -43,7 +43,7 @@ const defaultPaper = (subject: SubjectId): PaperDraft => ({
 const EMPTY: Stored = { v: 1, progress: {}, skill: {}, log: [], papers: {} };
 const MAX_LOG = 1000;
 
-interface PracticeValue extends Omit<Stored, "papers"> {
+interface PracticeValue extends Stored {
   ready: boolean;
   /** The current subject's paper. */
   paper: PaperDraft;
@@ -225,6 +225,7 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
       progress: state.progress,
       skill: state.skill,
       log: state.log,
+      papers: state.papers,
       paper,
       lang,
       ready,

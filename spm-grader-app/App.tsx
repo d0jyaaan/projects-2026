@@ -23,7 +23,9 @@ import { NotificationProvider } from "./src/context/NotificationContext";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { fontFamily } from "./src/theme/typography";
 import BubbleTabBar from "./src/components/BubbleTabBar";
-import GradeEssayScreen from "./src/screens/GradeEssayScreen";
+import EssaysScreen from "./src/screens/essays/EssaysScreen";
+import EssaySubjectScreen from "./src/screens/essays/EssaySubjectScreen";
+import MarkEssayScreen from "./src/screens/essays/MarkEssayScreen";
 import HomeScreen from "./src/screens/HomeScreen";
 import SenaraiScreen from "./src/screens/SenaraiScreen";
 import SettingsScreen from "./src/screens/SettingsScreen";
@@ -63,7 +65,7 @@ function MainTabs() {
       tabBar={(props) => <BubbleTabBar {...props} />}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Nilai Esei" component={GradeEssayScreen} />
+      <Tab.Screen name="Nilai Esei" component={EssaysScreen} />
       <Tab.Screen name="Practice" component={PracticeScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
@@ -124,6 +126,8 @@ export default function App() {
                   <Stack.Navigator screenOptions={{ headerShown: false }}>
                     <Stack.Screen name="MainTabs" component={MainTabs} />
                     <Stack.Screen name="Results" component={ResultsScreen} />
+                    <Stack.Screen name="EssaySubject" component={EssaySubjectScreen} />
+                    <Stack.Screen name="MarkEssay" component={MarkEssayScreen} />
                     <Stack.Screen name="Senarai" component={SenaraiScreen} />
                     <Stack.Screen name="Notifications" component={NotificationsScreen} />
                     <Stack.Screen name="Upgrade" component={UpgradeScreen} />
