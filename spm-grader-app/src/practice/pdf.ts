@@ -25,6 +25,9 @@ function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/** The bank holds both PNG and WebP pictures. */
+const imageType = (uri: string) => (/\.webp(?:[?#]|$)/i.test(uri) ? "webp" : "png");
+
 const imageCache = new Map<string, string>();
 
 async function imageSrc(key: string): Promise<string | null> {
@@ -40,7 +43,8 @@ async function imageSrc(key: string): Promise<string | null> {
     // A failed download (offline, bad file) leaves that figure out of the
     // PDF instead of failing the whole paper.
     try {
-      const local = `${FileSystem.cacheDirectory}qbank-${key}.png`;
+      const type = imageType(fig.uri);
+      const local = `${FileSystem.cacheDirectory}qbank-${key}.${type}`;
       const info = await FileSystem.getInfoAsync(local);
       if (!info.exists) {
         const res = await FileSystem.downloadAsync(fig.uri, local);
@@ -50,7 +54,7 @@ async function imageSrc(key: string): Promise<string | null> {
         }
       }
       const b64 = await FileSystem.readAsStringAsync(local, { encoding: FileSystem.EncodingType.Base64 });
-      src = `data:image/png;base64,${b64}`;
+      src = `data:image/${type};base64,${b64}`;
     } catch {
       return null;
     }
