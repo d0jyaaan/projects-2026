@@ -181,7 +181,8 @@ export default function MarkEssayScreen() {
           "info"
         );
       } else {
-        showAlert(copy.failedTitle, error instanceof Error ? error.message : copy.failedFallback, undefined, "error");
+        // error.message is written for developers; it is in the console.
+        showAlert(copy.failedTitle, copy.failedFallback, undefined, "error");
       }
     } finally {
       inFlight.current = false;

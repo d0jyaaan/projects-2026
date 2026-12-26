@@ -51,11 +51,14 @@ async function imageSrc(key: string): Promise<string | null> {
       const local = `${FileSystem.cacheDirectory}qbank-${id}.${type}`;
       const info = await FileSystem.getInfoAsync(local);
       if (!info.exists) {
-        const res = await FileSystem.downloadAsync(fig.uri, local);
+        // Under a temporary name, so an interrupted download is never reused.
+        const part = `${local}.part`;
+        const res = await FileSystem.downloadAsync(fig.uri, part);
         if (res.status !== 200) {
-          await FileSystem.deleteAsync(local, { idempotent: true });
+          await FileSystem.deleteAsync(part, { idempotent: true });
           return null;
         }
+        await FileSystem.moveAsync({ from: part, to: local });
       }
       const b64 = await FileSystem.readAsStringAsync(local, { encoding: FileSystem.EncodingType.Base64 });
       src = `data:image/${type};base64,${b64}`;
