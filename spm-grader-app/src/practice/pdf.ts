@@ -16,6 +16,7 @@ import {
   questionMarks,
   sourceLabel,
   tagName,
+  textIn,
 } from "./bank";
 import { layoutFigures } from "./figureLayout";
 import { PaperDraft, PaperLang } from "./PracticeContext";
@@ -33,7 +34,10 @@ const imageCache = new Map<string, string>();
 async function imageSrc(key: string): Promise<string | null> {
   const fig = figureAsset(key);
   if (!fig) return null;
-  if (imageCache.has(key)) return imageCache.get(key)!;
+  // A re-cropped picture keeps its key, so the copies are kept per version of
+  // the question.
+  const id = `${key}-${(fig.version ?? "").replace(/\D/g, "")}`;
+  if (imageCache.has(id)) return imageCache.get(id)!;
   let src: string;
   if (Platform.OS === "web") {
     src = fig.uri;
@@ -44,7 +48,7 @@ async function imageSrc(key: string): Promise<string | null> {
     // PDF instead of failing the whole paper.
     try {
       const type = imageType(fig.uri);
-      const local = `${FileSystem.cacheDirectory}qbank-${key}.${type}`;
+      const local = `${FileSystem.cacheDirectory}qbank-${id}.${type}`;
       const info = await FileSystem.getInfoAsync(local);
       if (!info.exists) {
         const res = await FileSystem.downloadAsync(fig.uri, local);
@@ -59,7 +63,7 @@ async function imageSrc(key: string): Promise<string | null> {
       return null;
     }
   }
-  imageCache.set(key, src);
+  imageCache.set(id, src);
   return src;
 }
 
@@ -67,7 +71,7 @@ function bi(text: { ms: string; en: string }, lang: PaperLang, tag = "div"): str
   if (lang === "both") {
     return `<${tag}>${esc(text.ms)}</${tag}><${tag} class="en">${esc(text.en)}</${tag}>`;
   }
-  return `<${tag}>${esc(text[lang])}</${tag}>`;
+  return `<${tag}>${esc(textIn(text, lang))}</${tag}>`;
 }
 
 const BASE_CSS = `
@@ -120,7 +124,7 @@ function optionColumns(q: Question, lang: PaperLang): 1 | 2 | 4 {
 function figureRoom(q: Question, lang: PaperLang): number {
   const lines = (t: string, perLine: number) =>
     t.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
-  const stem = lang === "both" ? [q.stem.ms, q.stem.en] : [q.stem[lang]];
+  const stem = lang === "both" ? [q.stem.ms, q.stem.en] : [textIn(q.stem, lang)];
   let total = stem.reduce((n, t) => n + lines(t, 92), 0);
   if (q.type === "mcq" && q.options) {
     const columns = optionColumns(q, lang);
@@ -229,7 +233,7 @@ export async function answerSchemeHtml(paper: PaperDraft): Promise<string> {
       const notes = q.footnotes
         .map(
           (f) =>
-            `<div class="note"><b>${esc(FOOTNOTE_LABEL[f.type]?.[lang] ?? f.type)}:</b> ${esc(f.text[lang])}${
+            `<div class="note"><b>${esc(FOOTNOTE_LABEL[f.type]?.[lang] ?? f.type)}:</b> ${esc(textIn(f.text, lang))}${
               f.expected ? ` (${lang === "ms" ? "jangkaan" : "expected"}: ${esc(f.expected)})` : ""
             }</div>`
         )
@@ -246,7 +250,7 @@ export async function answerSchemeHtml(paper: PaperDraft): Promise<string> {
       const parts = (q.parts ?? [])
         .map((p) => {
           const sa = (p.suggested_answer ?? [])
-            .map((a) => (typeof a === "string" ? a : a[lang]))
+            .map((a) => (typeof a === "string" ? a : textIn(a, lang)))
             .map((a) => `<li>${esc(a)}</li>`)
             .join("");
           return `<div><b>${esc(p.label)}</b> [${p.marks}]<ul style="margin:2pt 0 4pt 14pt;padding:0">${sa}</ul></div>`;

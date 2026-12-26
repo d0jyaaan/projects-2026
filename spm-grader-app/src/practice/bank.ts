@@ -8,6 +8,9 @@ import { publicObjectUrl } from "../lib/supabase";
 export type Lang = "ms" | "en";
 export type Bilingual = { ms: string; en: string };
 
+/** The text in one language, or in the other when that one is missing. */
+export const textIn = (text: Bilingual, lang: "ms" | "en"): string => text[lang] || text[lang === "en" ? "ms" : "en"];
+
 export interface Footnote {
   type: "print_error" | "skema_disputed" | "wording" | string;
   text: Bilingual;
@@ -91,6 +94,8 @@ export interface FigureAsset {
   uri: string;
   w: number;
   h: number;
+  /** When the question last changed, so saved copies can be told apart. */
+  version: string;
 }
 
 export const QUESTIONS: QuestionMeta[] = [];
@@ -111,7 +116,7 @@ function refill<T>(arr: T[], items: T[]) {
 /** Makes a full question's figures available to figureAsset(). */
 export function registerFigures(q: Question) {
   for (const f of q.figures ?? []) {
-    if (f.key && f.w && f.h) FIGURES.set(f.key, { uri: publicObjectUrl("figures", f.path), w: f.w, h: f.h });
+    if (f.key && f.w && f.h) FIGURES.set(f.key, { uri: publicObjectUrl("figures", f.path), w: f.w, h: f.h, version: q.updated_at });
   }
 }
 

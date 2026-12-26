@@ -8,7 +8,7 @@ import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import { usePractice } from "./PracticeContext";
-import { Bilingual, chapterLabel, FOOTNOTE_LABEL, optionText, Question, QuestionMeta, QuestionPart, relatedConcepts, questionMeta, tagName } from "./bank";
+import { Bilingual, chapterLabel, FOOTNOTE_LABEL, optionText, Question, QuestionMeta, QuestionPart, relatedConcepts, questionMeta, tagName, textIn } from "./bank";
 import { useFullQuestion } from "./remote";
 import { COLUMN_PT, layoutFigures } from "./figureLayout";
 import { Figure, Segmented } from "./ui";
@@ -290,8 +290,8 @@ function QuestionPanelBody({
               <Feather name="info" size={16} color={colors.butterDeep} style={{ marginTop: 2 }} />
               <Text style={styles.footnoteText}>
                 <Text style={{ fontFamily: fontFamily.nunito.extrabold }}>{FOOTNOTE_LABEL[f.type]?.[lang] ?? f.type}. </Text>
-                {f.text[lang]}
-                {f.text[alt] && f.text[alt] !== f.text[lang] ? <Text style={styles.footAlt}>{`\n${f.text[alt]}`}</Text> : null}
+                {textIn(f.text, lang)}
+                {f.text[alt] && f.text[alt] !== textIn(f.text, lang) ? <Text style={styles.footAlt}>{`\n${f.text[alt]}`}</Text> : null}
               </Text>
             </View>
           ))}
@@ -306,7 +306,7 @@ type Styles = ReturnType<typeof createStyles>;
 /** Text in both languages, the way the PDF prints it: the Settings
  * language upright, the other one in italics under it. */
 function Bi({ text, lang, styles }: { text: Bilingual; lang: "ms" | "en"; styles: Styles }) {
-  const first = text[lang] || text[lang === "en" ? "ms" : "en"];
+  const first = textIn(text, lang);
   const second = text[lang === "en" ? "ms" : "en"];
   return (
     <>
@@ -375,17 +375,17 @@ function Scheme({
           styles={styles}
           render={(part) => (
             <>
-              <Text style={styles.text}>{part.stem[lang]}</Text>
+              <Text style={styles.text}>{textIn(part.stem, lang)}</Text>
               {(part.suggested_answer ?? []).map((a, i) => (
                 <Text key={i} style={[styles.text, { color: colors.mintDeep, marginTop: 4 }]}>
-                  {typeof a === "string" ? a : a[lang]}
+                  {typeof a === "string" ? a : textIn(a, lang)}
                 </Text>
               ))}
             </>
           )}
         />
       )}
-      {q.explanation && <Text style={styles.text}>{q.explanation[lang]}</Text>}
+      {q.explanation && <Text style={styles.text}>{textIn(q.explanation, lang)}</Text>}
       <Text style={styles.schemeSrc}>
         {lang === "ms"
           ? attempts

@@ -102,7 +102,7 @@ export default function QuestionBrowserScreen() {
     return () => {
       alive = false;
     };
-  }, [filter.text]);
+  }, [filter.text, bankVersion]); // the search covers the loaded subject only
   const results = useMemo(
     () => applyFilter(filter, progress, Date.now(), textIds),
     [filter, progress, bankVersion, textIds],

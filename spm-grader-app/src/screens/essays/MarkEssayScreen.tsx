@@ -134,12 +134,16 @@ export default function MarkEssayScreen() {
   const isQuestionFilled = questionText.trim().length > 0;
   const isEssayFilled = essayText.trim().length > 0;
 
+  // State updates too late to stop a fast double tap from paying twice.
+  const inFlight = useRef(false);
   const handleSubmit = async () => {
+    if (inFlight.current) return;
     if (!isQuestionFilled || !isEssayFilled) {
       showAlert(copy.missingTitle, copy.missingBody);
       return;
     }
 
+    inFlight.current = true;
     playSubmitSplash();
     setIsSubmitting(true);
     const trimmedQuestion = questionText.trim();
@@ -180,6 +184,7 @@ export default function MarkEssayScreen() {
         showAlert(copy.failedTitle, error instanceof Error ? error.message : copy.failedFallback, undefined, "error");
       }
     } finally {
+      inFlight.current = false;
       setIsSubmitting(false);
     }
   };

@@ -2,7 +2,7 @@
  * paper builder's Quick fill. It edits a draft filter; the apply button
  * hands it back. The filter is a plain object, so the same values can be
  * sent to a server-side query later. */
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { StyleProp, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
@@ -162,6 +162,13 @@ export default function FilterPanel({
   const accent = tone === "lav" ? colors.lavDeep : colors.heroRing;
   const [more, setMore] = useState(false);
   const bank = useBank();
+  // If the picked subject can't load, the old one comes back, and so do its topics.
+  const topicsBefore = useRef<Pick<QuestionFilter, "chapters" | "concepts"> | null>(null);
+  useEffect(() => {
+    if (bank.switching) return;
+    if (bank.switchError && topicsBefore.current) edit(topicsBefore.current);
+    topicsBefore.current = null;
+  }, [bank.switching, bank.switchError, bank.subject]); // eslint-disable-line react-hooks/exhaustive-deps
   const extra =
     (draft.regions.length ? 1 : 0) +
     (draft.status !== "all" ? 1 : 0) +
@@ -290,7 +297,10 @@ export default function FilterPanel({
             options={subjectOpts(lang, bank.counts, bank.subject)}
             onChange={(s) => {
               // Chapters and concepts belong to one subject.
-              edit({ chapters: [], concepts: [] });
+              if (s !== bank.subject) {
+                topicsBefore.current ??= { chapters: draft.chapters, concepts: draft.concepts };
+                edit({ chapters: [], concepts: [] });
+              }
               bank.setSubject(s);
             }}
           />

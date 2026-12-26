@@ -78,7 +78,7 @@ export default function SubjectScreen() {
   };
   const practiseTopic = (topic: string) => {
     const ids = QUESTIONS.filter((q) => q.topic === topic && q.type === "mcq").map((q) => q.id);
-    navigation.navigate("Question", { ids, index: 0, mode: "drill", title: tagName(topic, lang) });
+    if (ids.length) navigation.navigate("Question", { ids, index: 0, mode: "drill", title: tagName(topic, lang) });
   };
 
   const chapterList = (f: number) => (
