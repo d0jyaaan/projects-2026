@@ -265,12 +265,6 @@ export default function PaperBuilderScreen() {
               onChange={(v) => updatePaper({ showSources: v })}
             />
           </View>
-          <Text style={[styles.hint, { marginTop: 10 }]}>
-            {t(
-              "Downloading the question paper marks its questions as printed in your progress.",
-              "Memuat turun kertas soalan menandakan soalannya sebagai sudah dicetak."
-            )}
-          </Text>
         </ScrollView>
       )}
 
