@@ -79,13 +79,16 @@ export default function PaperBuilderScreen() {
       if (kind === "paper") {
         const html = await questionPaperHtml(paper);
         await exportPdf(html, paper.title || fallbackTitle);
+        // Print and share dialogs don't say whether the student cancelled, so ask.
         // Only the questions that resolved in the bank went into the PDF.
-        markDone(qs.map((q) => q.id));
+        const ids = qs.map((q) => q.id);
         showAlert(
-          t("Paper ready", "Kertas siap"),
-          t(`${qs.length} questions marked as printed.`, `${qs.length} soalan ditandakan sudah dicetak.`),
-          undefined,
-          "success"
+          t("Did you print or save it?", "Sudah cetak atau simpan?"),
+          t(`Yes marks ${ids.length} questions as printed.`, `Jika sudah, ${ids.length} soalan ditandakan sudah dicetak.`),
+          [
+            { text: t("No", "Belum"), style: "cancel" },
+            { text: t("Yes", "Sudah"), onPress: () => markDone(ids) },
+          ]
         );
       } else {
         await exportPdf(await answerSchemeHtml(paper), `${paper.title || fallbackTitle} - Skema`);
