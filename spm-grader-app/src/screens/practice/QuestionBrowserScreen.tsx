@@ -43,6 +43,7 @@ import {
   STATUS_LABEL,
   StatusFilter,
 } from "../../practice/filters";
+import { canScore } from "../../practice/skill";
 import { Header, Segmented } from "../../practice/ui";
 import FilterPanel from "../../practice/FilterPanel";
 import QuestionPanel, { PAGE_WIDTH } from "../../practice/QuestionPanel";
@@ -65,7 +66,7 @@ export default function QuestionBrowserScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const split = width >= SPLIT_AT;
-  const { progress, paper, togglePaper, addToPaper, recordAttempt, lang } =
+  const { progress, paper, togglePaper, addToPaper, recordAttempt, recordMarks, lang } =
     usePractice();
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [filter, setFilter] = useState<QuestionFilter>({
@@ -77,6 +78,7 @@ export default function QuestionBrowserScreen() {
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [marked, setMarked] = useState<Record<string, { got: number; outOf: number }>>({});
   const [fullScreen, setFullScreen] = useState(false);
   const [listOpen, setListOpen] = useState(true);
   useEffect(() => {
@@ -116,7 +118,7 @@ export default function QuestionBrowserScreen() {
     setPage(0);
   };
   const dirty = JSON.stringify(draft) !== JSON.stringify(filter);
-  const mcqIds = results.filter((q) => q.type === "mcq").map((q) => q.id);
+  const drillIds = results.filter(canScore).map((q) => q.id);
   const notInPaper = results.filter((q) => !inPaper.has(q.id)).map((q) => q.id);
   const pages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const pageItems = results.slice(
@@ -159,6 +161,12 @@ export default function QuestionBrowserScreen() {
     if (!current || chosen[current.id] || !current.answer) return;
     setChosen((c) => ({ ...c, [current.id]: k }));
     recordAttempt(current.id, k, Date.now() - openedAt);
+  };
+
+  const mark = (got: number, outOf: number) => {
+    if (!current || marked[current.id]) return;
+    setMarked((m) => ({ ...m, [current.id]: { got, outOf } }));
+    recordMarks(current.id, got, outOf, Date.now() - openedAt);
   };
 
   const step = (d: number) => {
@@ -266,10 +274,10 @@ export default function QuestionBrowserScreen() {
         </Text>
         <View style={{ flexDirection: "row", gap: 14 }}>
           <TouchableOpacity
-            disabled={!mcqIds.length}
+            disabled={!drillIds.length}
             onPress={() =>
               navigation.navigate("Question", {
-                ids: mcqIds,
+                ids: drillIds,
                 index: 0,
                 mode: "drill",
                 title: route.params?.title ?? "Practice",
@@ -277,7 +285,7 @@ export default function QuestionBrowserScreen() {
             }
             hitSlop={8}
           >
-            <Text style={[styles.link, !mcqIds.length && { opacity: 0.4 }]}>
+            <Text style={[styles.link, !drillIds.length && { opacity: 0.4 }]}>
               {lang === "ms" ? "Latih semua" : "Practise all"}
             </Text>
           </TouchableOpacity>
@@ -386,6 +394,8 @@ export default function QuestionBrowserScreen() {
                   q={current}
                   choice={chosen[current.id]}
                   onPick={pick}
+                  marked={marked[current.id]}
+                  onMark={mark}
                   position={`${currentIndex + 1} / ${results.length}`}
                   wide
                   fullScreen={fullScreen}

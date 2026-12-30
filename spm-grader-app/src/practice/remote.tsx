@@ -13,7 +13,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { countRows, selectAll } from "../lib/supabase";
 import { SubjectId, isSubjectId } from "./subjects";
-import { BankData, englishName, Paper, Question, QuestionMeta, registerFigures, setBank, Tag, TagEdge, tagName } from "./bank";
+import { BankData, englishName, loadedTags, Paper, Question, QuestionMeta, registerFigures, setBank, Tag, TagEdge, tagName } from "./bank";
 
 const SUBJECT_KEY = "qbank.subject";
 const COUNTS_KEY = "qbank.counts.v1";
@@ -238,6 +238,28 @@ export function useTopicName(subject: SubjectId, lang: "ms" | "en"): (id: string
     const t = tags?.get(id);
     return t ? (lang === "en" ? englishName(t) : t.name) : "";
   };
+}
+
+/** A subject's chapters and topics, also when another subject's bank is in
+ * memory. Undefined while they load or when they can't be. */
+export function useTags(subject: SubjectId): Tag[] | undefined {
+  const { version, ready } = useBank();
+  const [found, setFound] = useState<{ subject: SubjectId; tags: Tag[] }>();
+  const inMemory = ready && SUBJECT === subject;
+  useEffect(() => {
+    if (inMemory) return;
+    let alive = true;
+    (async () => {
+      const tags =
+        (await readCache(subject))?.tags ??
+        (await selectAll<Tag>("tags", `select=id,name,kind,form,aliases&subject=eq.${subject}&order=position`));
+      if (alive) setFound({ subject, tags });
+    })().catch(() => {}); // offline and never opened on this device
+    return () => {
+      alive = false;
+    };
+  }, [subject, inMemory, version]);
+  return inMemory ? loadedTags() : found?.subject === subject ? found.tags : undefined;
 }
 
 /** Call in any screen that reads the bank, so it re-renders when a new

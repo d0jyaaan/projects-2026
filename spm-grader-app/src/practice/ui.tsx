@@ -1,9 +1,11 @@
 /** Small building blocks shared by the Practice screens. */
-import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View, ViewStyle, StyleProp } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Image, Pressable, StyleSheet, Text, TouchableOpacity, View, ViewStyle, StyleProp } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
+import { SquashSwitch, useSquash } from "../components/motion";
+import useReducedMotion from "../hooks/useReducedMotion";
 import { fontFamily } from "../theme/typography";
 import { figureAsset } from "./bank";
 
@@ -44,19 +46,26 @@ export function Chip({
 }) {
   const { colors } = useTheme();
   const on = tone === "lav" ? colors.lavRing : tone === "sky" ? colors.skyRing : colors.heroRing;
+  const squash = useSquash();
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
+      onPressIn={squash.onPressIn}
+      onPressOut={squash.onPressOut}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={[
-        s.chip,
-        small && s.chipSmall,
-        { backgroundColor: active ? on : colors.surface, borderColor: active ? on : colors.border },
-      ]}
     >
-      <Text style={[s.chipText, small && { fontSize: 12.5 }, { color: active ? colors.surface : colors.text }]}>{label}</Text>
-    </TouchableOpacity>
+      <Animated.View
+        style={[
+          s.chip,
+          small && s.chipSmall,
+          { backgroundColor: active ? on : colors.surface, borderColor: active ? on : colors.border },
+          squash.style,
+        ]}
+      >
+        <Text style={[s.chipText, small && { fontSize: 12.5 }, { color: active ? colors.surface : colors.text }]}>{label}</Text>
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -72,8 +81,46 @@ export function Segmented<T extends string | number>({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
+  const reduce = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const index = options.findIndex((o) => o.value === value);
+  const pos = useRef(new Animated.Value(index)).current;
+  const squash = useRef(new Animated.Value(0)).current;
+  const last = useRef(index);
+  // The pill slides to the new choice, flattening on the way.
+  useEffect(() => {
+    if (last.current === index) return;
+    const from = last.current;
+    last.current = index;
+    if (reduce || index < 0 || from < 0) {
+      pos.setValue(index);
+      return;
+    }
+    Animated.spring(pos, { toValue: index, friction: 8, tension: 110, useNativeDriver: true }).start();
+    Animated.sequence([
+      Animated.timing(squash, { toValue: 1, duration: 90, useNativeDriver: true }),
+      Animated.spring(squash, { toValue: 0, friction: 4, tension: 140, useNativeDriver: true }),
+    ]).start();
+  }, [index, reduce, pos, squash]);
+  const step = Math.max(0, width - 6) / options.length;
   return (
-    <View style={[s.seg, { backgroundColor: colors.panel }, style]}>
+    <View style={[s.seg, { backgroundColor: colors.panel }, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {step > 0 && index >= 0 && (
+        <Animated.View
+          style={[
+            s.segPill,
+            {
+              width: step,
+              backgroundColor: colors.surface,
+              transform: [
+                { translateX: Animated.multiply(pos, step) },
+                { scaleX: squash.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.96, 1, 1.05] }) },
+                { scaleY: squash.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.08, 1, 0.8] }) },
+              ],
+            },
+          ]}
+        />
+      )}
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -82,7 +129,7 @@ export function Segmented<T extends string | number>({
             onPress={() => onChange(o.value)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={[s.segItem, on && { backgroundColor: colors.surface }]}
+            style={s.segItem}
           >
             <Text style={[s.segText, { color: on ? colors.text : colors.subtleText }]}>{o.label}</Text>
           </TouchableOpacity>
@@ -104,9 +151,12 @@ export function Toggle({
   onChange: (v: boolean) => void;
 }) {
   const { colors } = useTheme();
+  const [pressed, setPressed] = useState(false);
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={() => onChange(!value)}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
       style={s.toggleRow}
@@ -115,10 +165,8 @@ export function Toggle({
         <Text style={[s.toggleLabel, { color: colors.text }]}>{label}</Text>
         {hint ? <Text style={[s.toggleHint, { color: colors.subtleText }]}>{hint}</Text> : null}
       </View>
-      <View style={[s.track, { backgroundColor: value ? colors.heroRing : colors.panel }]}>
-        <View style={[s.knob, { backgroundColor: colors.surface, left: value ? 21 : 3 }]} />
-      </View>
-    </TouchableOpacity>
+      <SquashSwitch value={value} pressed={pressed} />
+    </Pressable>
   );
 }
 
@@ -173,13 +221,12 @@ const s = StyleSheet.create({
   chipSmall: { minHeight: 32, paddingHorizontal: 11 },
   chipText: { fontSize: 13.5, fontFamily: fontFamily.nunito.bold },
   seg: { flexDirection: "row", borderRadius: 12, padding: 3 },
+  segPill: { position: "absolute", top: 3, bottom: 3, left: 3, borderRadius: 9 },
   segItem: { flex: 1, minHeight: 34, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   segText: { fontSize: 13, fontFamily: fontFamily.nunito.extrabold },
   toggleRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingVertical: 6 },
   toggleLabel: { fontSize: 15, fontFamily: fontFamily.nunito.bold },
   toggleHint: { fontSize: 12.5, marginTop: 1 },
-  track: { width: 46, height: 28, borderRadius: 14 },
-  knob: { position: "absolute", top: 3, width: 22, height: 22, borderRadius: 11 },
   figure: { borderRadius: 14, borderWidth: 1, padding: 8, marginTop: 12, alignItems: "center", overflow: "hidden" },
   dot: { width: 9, height: 9, borderRadius: 5 },
   card: { borderRadius: 20, padding: 16 },

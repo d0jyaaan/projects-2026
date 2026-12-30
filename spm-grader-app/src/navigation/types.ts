@@ -16,4 +16,6 @@ export type RootStackParamList = {
   Question: { ids: string[]; index: number; mode: "drill" | "browse"; title?: string };
   PaperBuilder: undefined;
   PracticeProgress: undefined;
+  WeakTopics: undefined;
+  Profile: undefined;
 };

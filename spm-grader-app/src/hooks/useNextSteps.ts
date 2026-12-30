@@ -7,9 +7,9 @@ import { HistoryItem } from "../../services/historyStorage";
 import { useNotifications } from "../context/NotificationContext";
 import { RootStackParamList } from "../navigation/types";
 import { usePractice } from "../practice/PracticeContext";
-import { chapterScores, subjectLog } from "../practice/practiceStats";
+import { subjectLog } from "../practice/practiceStats";
 import { useBank, useTopicName } from "../practice/remote";
-import { dueIds } from "../practice/skill";
+import { chapterScores, dueIds, isWeak, reviewIds } from "../practice/skill";
 import { BookId } from "../practice/SubjectArt";
 import { SubjectId, subjectName, subjectOf, SUBJECTS } from "../practice/subjects";
 
@@ -22,9 +22,6 @@ export interface NextStep {
 }
 
 const MAX_STEPS = 3;
-/** A chapter counts as weak from this many answers, below this score. */
-const WEAK_MIN_ANSWERS = 3;
-const WEAK_BELOW = 70;
 
 export default function useNextSteps(essays: HistoryItem[]): NextStep[] {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -36,8 +33,8 @@ export default function useNextSteps(essays: HistoryItem[]): NextStep[] {
   const weak = useMemo(() => {
     let found: { subject: SubjectId; topic: string; percent: number } | null = null;
     for (const s of SUBJECTS) {
-      const c = chapterScores(subjectLog(log, s.id)).find((x) => x.n >= WEAK_MIN_ANSWERS);
-      if (c && c.percent < WEAK_BELOW && (!found || c.percent < found.percent)) found = { subject: s.id, topic: c.topic, percent: c.percent };
+      const c = chapterScores(subjectLog(log, s.id)).find(isWeak);
+      if (c && (!found || c.percent < found.percent)) found = { subject: s.id, topic: c.id, percent: c.percent };
     }
     return found;
   }, [log]);
@@ -73,7 +70,7 @@ export default function useNextSteps(essays: HistoryItem[]): NextStep[] {
       subject: s.id,
       icon: "rotate-ccw",
       text: t(`Review ${ids.length} missed ${name} ${ids.length === 1 ? "question" : "questions"}`, `Ulang kaji ${ids.length} soalan ${name} yang salah`),
-      onPress: () => open(s.id, () => navigation.navigate("Question", { ids, index: 0, mode: "drill", title: t("Review", "Ulang kaji") })),
+      onPress: () => open(s.id, () => navigation.navigate("Question", { ids: reviewIds(ids, progress), index: 0, mode: "drill", title: t("Review", "Ulang kaji") })),
     });
   }
 
@@ -96,7 +93,7 @@ export default function useNextSteps(essays: HistoryItem[]): NextStep[] {
       id: "weak",
       subject: weak.subject,
       icon: "trending-up",
-      text: t(`Practise ${weakName}, ${weak.percent}% correct so far`, `Latih ${weakName}, ${weak.percent}% betul setakat ini`),
+      text: t(`Practise ${weakName}, scoring ${weak.percent}% lately`, `Latih ${weakName}, skor terkini ${weak.percent}%`),
       onPress: () => open(weak.subject, () => navigation.navigate("QuestionBrowser", { filter: { chapters: [weak.topic] }, title: weakName })),
     });
   }

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, ThemeColors } from "./ThemeContext";
+import { HoldButton } from "../components/motion";
 import { withFontFamily, fontFamily } from "../theme/typography";
 
 // Drop-in themed replacement for the native Alert.alert -- same
@@ -17,6 +18,8 @@ export interface AppAlertButton {
   text: string;
   style?: "default" | "cancel" | "destructive";
   onPress?: () => void;
+  /** Has to be held down, for buttons that delete something for good. */
+  hold?: boolean;
 }
 
 interface AppAlertOptions {
@@ -98,6 +101,19 @@ export function AppAlertProvider({ children }: { children: React.ReactNode }) {
                 {options.buttons.map((button, i) => {
                   const isDestructive = button.style === "destructive";
                   const isCancel = button.style === "cancel";
+                  if (button.hold) {
+                    return (
+                      <HoldButton
+                        key={i}
+                        style={[styles.btn, { flex: 1.6, backgroundColor: colors.dangerBg }]}
+                        fill={colors.dangerRing}
+                        onHold={() => handlePress(button)}
+                        accessibilityLabel={button.text}
+                      >
+                        <Text style={[styles.btnText, { color: colors.dangerDeep }]}>{button.text}</Text>
+                      </HoldButton>
+                    );
+                  }
                   return (
                     <TouchableOpacity
                       key={i}

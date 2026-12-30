@@ -7,8 +7,9 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { RootStackParamList } from "../navigation/types";
 import { usePractice } from "../practice/PracticeContext";
-import { chapterScores, dailyAccuracy, subjectLog, subjectSummary } from "../practice/practiceStats";
+import { dailyAccuracy, subjectLog, subjectSummary } from "../practice/practiceStats";
 import { useBank, useTopicName } from "../practice/remote";
+import { chapterScores, isWeak, MIN_ANSWERS } from "../practice/skill";
 import { useSubjectPalette } from "../practice/SubjectArt";
 import { SubjectId, subjectName } from "../practice/subjects";
 import { fontFamily, withFontFamily } from "../theme/typography";
@@ -43,8 +44,8 @@ export default function PracticeStats({
     () => dailyAccuracy(mine, range, (right, n) => (lang === "ms" ? `${right} daripada ${n} betul` : `${right} of ${n} correct`)),
     [mine, range, lang]
   );
-  const chapters = useMemo(() => chapterScores(mine), [mine]);
-  const weakest = chapters.find((c) => c.n >= 2 && c.percent < 100);
+  const chapters = useMemo(() => chapterScores(mine).filter((c) => c.n >= MIN_ANSWERS), [mine]);
+  const weakest = chapters.find(isWeak);
   const total = counts[subject];
 
   return (
@@ -53,7 +54,7 @@ export default function PracticeStats({
         stats={[
           { label: t("Answered", "Dijawab"), value: sum.answered, unit: total ? `/${total}` : "", bg: p.tint, fg: p.ink },
           { label: t("Correct", "Betul"), value: sum.accuracy, unit: "%", bg: colors.mintBg, fg: colors.mintDeep },
-          { label: t("Weakest chapter", "Bab paling lemah"), value: weakest && topicName(weakest.topic), small: true, bg: colors.dangerBg, fg: colors.dangerDeep },
+          { label: t("Weakest chapter", "Bab paling lemah"), value: weakest && topicName(weakest.id), small: true, bg: colors.dangerBg, fg: colors.dangerDeep },
           { label: t("Printed", "Dicetak"), value: sum.printed, bg: colors.butterBg, fg: colors.butterDeep },
         ]}
       />
@@ -77,13 +78,13 @@ export default function PracticeStats({
 
       {chapters.length > 0 && (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>{t("Correct by chapter", "Betul mengikut bab")}</Text>
+          <Text style={styles.cardTitle}>{t("Score by chapter", "Skor mengikut bab")}</Text>
           <View style={styles.bars}>
             {chapters.slice(0, MAX_CHAPTERS).map((c) => (
-              <View key={c.topic} style={{ gap: 5 }} accessible accessibilityLabel={`${topicName(c.topic)}, ${c.percent}%`}>
+              <View key={c.id} style={{ gap: 5 }} accessible accessibilityLabel={`${topicName(c.id)}, ${c.percent}%`}>
                 <View style={styles.barHead}>
                   <Text style={styles.barName} numberOfLines={1}>
-                    {topicName(c.topic)}
+                    {topicName(c.id)}
                   </Text>
                   <Text style={styles.barValue}>{c.percent}%</Text>
                 </View>

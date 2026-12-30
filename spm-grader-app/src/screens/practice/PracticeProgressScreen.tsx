@@ -10,7 +10,7 @@ import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
 import { usePractice } from "../../practice/PracticeContext";
 import { CHAPTERS, QUESTIONS, tagName } from "../../practice/bank";
-import { START_RATING, topicStats } from "../../practice/skill";
+import { chapterScores, isWeak, MIN_ANSWERS, topicStats } from "../../practice/skill";
 import { Header } from "../../practice/ui";
 import { useBank } from "../../practice/remote";
 import { subjectLog } from "../../practice/practiceStats";
@@ -19,11 +19,11 @@ import { subjectName } from "../../practice/subjects";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-function level(skill: number, attempts: number, ms: boolean): { label: string; tone: "danger" | "butter" | "mint" | "none" } {
-  if (attempts === 0) return { label: ms ? "Belum mula" : "Not started", tone: "none" };
-  if (attempts < 2) return { label: ms ? "Baru mula" : "Just started", tone: "none" };
-  if (skill < START_RATING - 25) return { label: ms ? "Perlu latihan" : "Needs work", tone: "danger" };
-  if (skill < START_RATING + 25) return { label: ms ? "Semakin baik" : "Getting there", tone: "butter" };
+function level(percent: number, n: number, ms: boolean): { label: string; tone: "danger" | "butter" | "mint" | "none" } {
+  if (n === 0) return { label: ms ? "Belum mula" : "Not started", tone: "none" };
+  if (n < MIN_ANSWERS) return { label: ms ? "Belum cukup jawapan" : "Not enough answers yet", tone: "none" };
+  if (isWeak({ n, percent })) return { label: ms ? "Perlu latihan" : "Needs work", tone: "danger" };
+  if (percent < 80) return { label: ms ? "Semakin baik" : "Getting there", tone: "butter" };
   return { label: ms ? "Kukuh" : "Strong", tone: "mint" };
 }
 
@@ -35,12 +35,13 @@ export default function PracticeProgressScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<Nav>();
   const { showAlert } = useAppAlert();
-  const { progress, skill, log: allLog, resetProgress, lang } = usePractice();
+  const { progress, log: allLog, resetProgress, lang } = usePractice();
   const p = useSubjectPalette(subject);
   const t = (en: string, ms: string) => (lang === "ms" ? ms : en);
   const name = subjectName(subject, lang);
   const log = useMemo(() => subjectLog(allLog, subject), [allLog, subject]);
-  const stats = useMemo(() => topicStats(progress, skill), [progress, skill, bankVersion]);
+  const stats = useMemo(() => topicStats(progress), [progress, bankVersion]);
+  const scores = useMemo(() => new Map(chapterScores(log).map((c) => [c.id, c])), [log, bankVersion]);
 
   // Answers per day, last 7 days (oldest first).
   const week = useMemo(() => {
@@ -103,7 +104,7 @@ export default function PracticeProgressScreen() {
         {CHAPTERS.map((c) => {
           const st = stats[c.id];
           if (!st) return null;
-          const lv = level(st.skill, st.attempts, lang === "ms");
+          const lv = level(scores.get(c.id)?.percent ?? 0, scores.get(c.id)?.n ?? 0, lang === "ms");
           const tone =
             lv.tone === "danger"
               ? { bg: colors.dangerBg, fg: colors.dangerDeep }
@@ -140,10 +141,10 @@ export default function PracticeProgressScreen() {
           onPress={() =>
             showAlert(
               `Reset ${subjectName(subject, "en")} progress?`,
-              `Clears your ${subjectName(subject, "en")} answers, chapter levels and printed marks on this device. Your paper and other subjects stay.`,
+              "Your answers, chapter levels and printed marks will be deleted. This can't be undone.",
               [
                 { text: "Cancel", style: "cancel" },
-                { text: "Reset", style: "destructive", onPress: resetProgress },
+                { text: "Hold to reset", style: "destructive", hold: true, onPress: resetProgress },
               ],
               "destructive"
             )

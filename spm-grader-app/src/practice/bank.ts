@@ -211,6 +211,14 @@ export function relatedConcepts(tagId: string): Tag[] {
     .filter((t): t is Tag => !!t);
 }
 
+/** Concepts a student needs before this one. */
+export function basicsOf(tagId: string): string[] {
+  return EDGES.filter((e) => e.type === "requires" && e.from === tagId).map((e) => e.to);
+}
+
+/** The loaded subject's chapters and topics. */
+export const loadedTags = () => TAGS;
+
 /** A tag's name in the given language (BM by default). */
 export function tagName(id: string, lang: Lang = "ms"): string {
   const t = tagById.get(id);

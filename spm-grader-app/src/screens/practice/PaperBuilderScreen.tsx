@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
@@ -11,8 +11,10 @@ import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
 import { PaperLang, usePractice } from "../../practice/PracticeContext";
 import { getQuestion, QuestionMeta, questionMarks, chapterIndex, chapterLabel, questionMeta } from "../../practice/bank";
-import { topicStats } from "../../practice/skill";
+import { chapterScores } from "../../practice/skill";
+import { subjectLog } from "../../practice/practiceStats";
 import { answerSchemeHtml, exportPdf, questionPaperHtml } from "../../practice/pdf";
+import { ProgressButton } from "../../components/motion";
 import { Chip, Header, Segmented, Toggle } from "../../practice/ui";
 import { useBank } from "../../practice/remote";
 import { subjectName } from "../../practice/subjects";
@@ -38,7 +40,7 @@ export default function PaperBuilderScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const { showAlert } = useAppAlert();
-  const { paper, updatePaper, togglePaper, movePaper, clearPaper, addToPaper, markDone, progress, skill, lang } = usePractice();
+  const { paper, updatePaper, togglePaper, movePaper, clearPaper, addToPaper, markDone, progress, log, lang } = usePractice();
   const { width } = useWindowDimensions();
   const t = (en: string, ms: string) => (lang === "ms" ? ms : en);
   // Step 1 picks the questions; step 2 sets the title and layout and makes the PDFs.
@@ -56,14 +58,14 @@ export default function PaperBuilderScreen() {
     const have = new Set(paper.ids);
     let pool = shuffle(applyFilter(qf, progress).filter((q) => !have.has(q.id)));
     if (qfWeak) {
-      const st = topicStats(progress, skill);
-      pool.sort((a, b) => (st[a.topic]?.skill ?? 1000) - (st[b.topic]?.skill ?? 1000));
+      const scores = new Map(chapterScores(subjectLog(log, subject)).map((c) => [c.id, c.percent]));
+      pool.sort((a, b) => (scores.get(a.topic) ?? 100) - (scores.get(b.topic) ?? 100));
     }
     const pick = pool.slice(0, qfCount);
     if (!pick.length) {
       showAlert(
         t("Nothing new to add", "Tiada soalan baharu"),
-        t("No more questions match these filters. Try loosening one, e.g. set Progress to Any.", "Tiada lagi soalan yang sepadan. Cuba longgarkan penapis.")
+        t("No more questions match these filters. Change one and try again.", "Tiada lagi soalan yang sepadan. Tukar satu penapis dan cuba lagi.")
       );
       return;
     }
@@ -84,7 +86,7 @@ export default function PaperBuilderScreen() {
         const ids = qs.map((q) => q.id);
         showAlert(
           t("Did you print or save it?", "Sudah cetak atau simpan?"),
-          t(`Yes marks ${ids.length} questions as printed.`, `Jika sudah, ${ids.length} soalan ditandakan sudah dicetak.`),
+          t(`Yes marks ${ids.length} ${ids.length === 1 ? "question" : "questions"} as printed.`, `Jika sudah, ${ids.length} soalan akan ditandakan sebagai dicetak.`),
           [
             { text: t("No", "Belum"), style: "cancel" },
             { text: t("Yes", "Sudah"), onPress: () => markDone(ids) },
@@ -94,12 +96,14 @@ export default function PaperBuilderScreen() {
         await exportPdf(await answerSchemeHtml(paper), `${paper.title || fallbackTitle} - Skema`);
       }
     } catch (e) {
+      console.error(e);
       showAlert(
         t("Couldn't make the PDF", "Tidak dapat menyediakan PDF"),
-        e instanceof Error ? e.message : t("Try again.", "Cuba lagi."),
+        t("Try again. If it still fails, check your internet connection.", "Cuba lagi. Jika masih gagal, semak sambungan internet anda."),
         undefined,
         "error"
       );
+      return false;
     } finally {
       setBusy(null);
     }
@@ -114,9 +118,9 @@ export default function PaperBuilderScreen() {
           qs.length > 0 ? (
             <TouchableOpacity
               onPress={() =>
-                showAlert("Clear this paper?", "Your progress stays. Only the question list is emptied.", [
-                  { text: "Cancel", style: "cancel" },
-                  { text: "Clear", style: "destructive", onPress: clearPaper },
+                showAlert(t("Clear this paper?", "Kosongkan kertas ini?"), t("All its questions will be removed. Your progress stays.", "Semua soalannya akan dibuang. Kemajuan anda kekal."), [
+                  { text: t("Cancel", "Batal"), style: "cancel" },
+                  { text: t("Hold to clear", "Tahan untuk kosongkan"), style: "destructive", hold: true, onPress: clearPaper },
                 ])
               }
               hitSlop={8}
@@ -283,24 +287,28 @@ export default function PaperBuilderScreen() {
           </TouchableOpacity>
         ) : (
           <>
-            <TouchableOpacity
-              style={[styles.bottomBtn, { backgroundColor: colors.surface }, !qs.length && { opacity: 0.5 }]}
+            <ProgressButton
+              style={styles.bottomBtn}
+              textStyle={styles.bottomText}
+              color={colors.surface}
+              onColor={colors.text}
+              icon={<Feather name="check-square" size={17} color={colors.text} />}
+              label={t("Answer scheme", "Skema jawapan")}
+              dimmed={!qs.length}
               disabled={!qs.length || !!busy}
               onPress={() => generate("scheme")}
-              accessibilityRole="button"
-            >
-              {busy === "scheme" ? <ActivityIndicator color={colors.text} /> : <Feather name="check-square" size={17} color={colors.text} />}
-              <Text style={[styles.bottomText, { color: colors.text }]}>{t("Answer scheme", "Skema jawapan")}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.bottomBtn, { backgroundColor: colors.heroRing, flex: 1.3 }, !qs.length && { opacity: 0.5 }]}
+            />
+            <ProgressButton
+              style={[styles.bottomBtn, { flex: 1.3 }]}
+              textStyle={styles.bottomText}
+              color={colors.heroRing}
+              onColor={colors.surface}
+              icon={<Feather name="download" size={17} color={colors.surface} />}
+              label={t("Question paper", "Kertas soalan")}
+              dimmed={!qs.length}
               disabled={!qs.length || !!busy}
               onPress={() => generate("paper")}
-              accessibilityRole="button"
-            >
-              {busy === "paper" ? <ActivityIndicator color={colors.surface} /> : <Feather name="download" size={17} color={colors.surface} />}
-              <Text style={[styles.bottomText, { color: colors.surface }]}>{t("Question paper", "Kertas soalan")}</Text>
-            </TouchableOpacity>
+            />
           </>
         )}
       </View>

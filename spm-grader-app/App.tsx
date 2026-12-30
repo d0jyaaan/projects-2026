@@ -39,6 +39,8 @@ import QuestionBrowserScreen from "./src/screens/practice/QuestionBrowserScreen"
 import QuestionScreen from "./src/screens/practice/QuestionScreen";
 import PaperBuilderScreen from "./src/screens/practice/PaperBuilderScreen";
 import PracticeProgressScreen from "./src/screens/practice/PracticeProgressScreen";
+import WeakTopicsScreen from "./src/screens/practice/WeakTopicsScreen";
+import ProfileScreen from "./src/screens/ProfileScreen";
 import { PracticeProvider } from "./src/practice/PracticeContext";
 import { BankProvider } from "./src/practice/remote";
 import { RootStackParamList } from "./src/navigation/types";
@@ -136,6 +138,8 @@ export default function App() {
                     <Stack.Screen name="Question" component={QuestionScreen} />
                     <Stack.Screen name="PaperBuilder" component={PaperBuilderScreen} />
                     <Stack.Screen name="PracticeProgress" component={PracticeProgressScreen} />
+                    <Stack.Screen name="WeakTopics" component={WeakTopicsScreen} />
+                    <Stack.Screen name="Profile" component={ProfileScreen} />
                   </Stack.Navigator>
                 </NavigationContainer>
                 </PracticeProvider>

@@ -9,6 +9,8 @@ import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { useAppAlert } from "../context/AppAlertContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
+import { SwitchButton } from "../components/motion";
+import useStudyMotion from "../hooks/useStudyMotion";
 import { Segmented } from "../practice/ui";
 import { RootStackParamList } from "../navigation/types";
 import { addHistoryItem, clearHistory, loadHistory } from "../../services/historyStorage";
@@ -32,6 +34,7 @@ export default function SettingsScreen() {
   const { showAlert } = useAppAlert();
   const { user, signOut } = useAuth();
   const { lang, setLang } = useLanguage();
+  const motion = useStudyMotion();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -191,6 +194,16 @@ export default function SettingsScreen() {
               </View>
             )}
           </TouchableOpacity>
+        </View>
+
+        <View style={styles.row}>
+          <View style={[styles.setIcon, { backgroundColor: colors.butterBg }]}>
+            <Feather name="zap" size={15} color={colors.butterDeep} />
+          </View>
+          <View style={styles.rowTextGroup}>
+            <Text style={styles.rowLabel}>Study animations</Text>
+          </View>
+          <SwitchButton value={motion.on} onChange={motion.setOn} label="Study animations" />
         </View>
 
         <View style={styles.row}>

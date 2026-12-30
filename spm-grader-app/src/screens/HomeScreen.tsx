@@ -12,6 +12,7 @@ import PracticeStats from "../components/PracticeStats";
 import StreakCelebration from "../components/StreakCelebration";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
+import { SkeletonHandoff, SkeletonLine } from "../components/motion";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import EssayStats from "../essays/EssayStats";
 import { ESSAY_NAME, ESSAY_SUBJECTS } from "../essays/subjects";
@@ -20,7 +21,9 @@ import useNextSteps from "../hooks/useNextSteps";
 import useReducedMotion from "../hooks/useReducedMotion";
 import { RootStackParamList } from "../navigation/types";
 import { usePractice } from "../practice/PracticeContext";
+import { PlantPicture } from "../practice/Plant";
 import { useBank } from "../practice/remote";
+import useShelf from "../practice/useShelf";
 import { BookId, useSubjectPalette } from "../practice/SubjectArt";
 import { isSubjectId, subjectName, subjectOf, SUBJECTS } from "../practice/subjects";
 import { withFontFamily, fontFamily } from "../theme/typography";
@@ -57,6 +60,7 @@ export default function HomeScreen() {
   const [range, setRange] = useState<TimeRange>("30d");
   const [picked, setPicked] = useState<BookId | null>(null);
   const steps = useNextSteps(items);
+  const plant = useShelf().plants[0];
 
   const tabs = useMemo<{ id: BookId; label: string }[]>(
     () => [
@@ -137,6 +141,15 @@ export default function HomeScreen() {
           <TouchableOpacity
             style={styles.bell}
             activeOpacity={0.8}
+            onPress={() => navigation.navigate("Profile")}
+            accessibilityRole="button"
+            accessibilityLabel={t("Profile", "Profil")}
+          >
+            {plant ? <PlantPicture subject={plant.subject} id={plant.id} growth={plant.growth} size={34} close /> : <Feather name="user" size={18} color={colors.subtleText} />}
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.bell}
+            activeOpacity={0.8}
             onPress={() => navigation.navigate("Notifications")}
             accessibilityRole="button"
             accessibilityLabel={
@@ -184,8 +197,24 @@ export default function HomeScreen() {
             </View>
           </LinearGradient>
 
-          {loaded && ready && steps.length > 0 && (
-            <View style={[styles.next, wide && { flex: 1 }]}>
+          {(!loaded || !ready || steps.length > 0) && (
+            <SkeletonHandoff
+              ready={loaded && ready}
+              label={t("Loading", "Memuatkan")}
+              style={wide && { flex: 1 }}
+              skeleton={
+                <View style={styles.next}>
+                  <SkeletonLine width={64} height={16} style={{ marginBottom: 10 }} />
+                  {[0, 1, 2].map((i) => (
+                    <View key={i} style={[styles.step, i > 0 && styles.divider]}>
+                      <SkeletonLine width={38} height={38} order={i * 2 + 1} style={{ borderRadius: 12 }} />
+                      <SkeletonLine width={i % 2 ? "52%" : "66%"} order={i * 2 + 2} />
+                    </View>
+                  ))}
+                </View>
+              }
+            >
+            <View style={styles.next}>
               <Text style={styles.nextTitle}>{t("Next", "Seterusnya")}</Text>
               {steps.map((s, i) => (
                 <TouchableOpacity
@@ -203,6 +232,7 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               ))}
             </View>
+            </SkeletonHandoff>
           )}
         </View>
 

@@ -48,23 +48,3 @@ export function dailyAccuracy(log: Attempt[], range: TimeRange, detail: (right: 
     .sort((a, b) => a[0] - b[0])
     .map(([day, d]) => ({ date: new Date(day), percent: (100 * d.right) / d.n, detail: detail(d.right, d.n) }));
 }
-
-export interface ChapterScore {
-  topic: string;
-  n: number;
-  percent: number;
-}
-
-/** Chapters answered so far, weakest first. */
-export function chapterScores(log: Attempt[]): ChapterScore[] {
-  const by = new Map<string, { n: number; right: number }>();
-  for (const a of log) {
-    const d = by.get(a.topic) ?? { n: 0, right: 0 };
-    d.n += 1;
-    if (a.correct) d.right += 1;
-    by.set(a.topic, d);
-  }
-  return [...by.entries()]
-    .map(([topic, d]) => ({ topic, n: d.n, percent: Math.round((100 * d.right) / d.n) }))
-    .sort((a, b) => a.percent - b.percent || b.n - a.n);
-}

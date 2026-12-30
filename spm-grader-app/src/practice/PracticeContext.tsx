@@ -1,4 +1,4 @@
-/** Practice state: per-question progress, topic skill, the attempt log,
+/** Practice state: per-question progress, the attempt log,
  * and the paper being built. Stored on the device with AsyncStorage
  * (one key per user, so two accounts on one phone stay apart). Moves to
  * Supabase with the rest of the question bank later. */
@@ -6,10 +6,10 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
-import { getQuestion, Lang } from "./bank";
+import { getQuestion, Lang, QuestionMeta } from "./bank";
 import { useBank } from "./remote";
 import { SubjectId, subjectName, subjectOf } from "./subjects";
-import { Attempt, QProgress, schedule, START_RATING, updateSkill } from "./skill";
+import { applyResult, Attempt, PASS, QProgress } from "./skill";
 
 export type PaperLang = Lang | "both";
 
@@ -25,7 +25,6 @@ export interface PaperDraft {
 interface Stored {
   v: 1;
   progress: Record<string, QProgress>;
-  skill: Record<string, number>;
   log: Attempt[];
   /** One draft per subject, so a paper never mixes subjects. */
   papers: Partial<Record<SubjectId, PaperDraft>>;
@@ -40,8 +39,8 @@ const defaultPaper = (subject: SubjectId): PaperDraft => ({
   instructions: true,
 });
 
-const EMPTY: Stored = { v: 1, progress: {}, skill: {}, log: [], papers: {} };
-const MAX_LOG = 1000;
+const EMPTY: Stored = { v: 1, progress: {}, log: [], papers: {} };
+const MAX_LOG = 3000;
 
 interface PracticeValue extends Stored {
   ready: boolean;
@@ -50,6 +49,9 @@ interface PracticeValue extends Stored {
   /** The app language from Settings. */
   lang: Lang;
   recordAttempt: (id: string, choice: string, ms: number) => boolean;
+  /** Marks the student gave themselves on a structured question. */
+  recordMarks: (id: string, got: number, outOf: number, ms: number) => boolean;
+  /** Why the last answer to this question was wrong. */
   markDone: (ids: string[]) => void;
   toggleBookmark: (id: string) => void;
   /** The viewer's Complete button: marks or unmarks one question done. */
@@ -62,6 +64,8 @@ interface PracticeValue extends Stored {
   clearPaper: () => void;
   /** Clears the current subject's answers and printed marks. */
   resetProgress: () => void;
+  /** Clears every subject's answers, marks and bookmarks. Paper drafts stay. */
+  clearAllProgress: () => void;
 }
 
 const Ctx = createContext<PracticeValue | undefined>(undefined);
@@ -81,7 +85,11 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
       .then((raw) => {
         if (!alive) return;
         if (raw) {
-          const { lang: _old, paper: single, ...parsed } = JSON.parse(raw) as Stored & { lang?: string; paper?: PaperDraft };
+          const { lang: _old, skill: _skill, paper: single, ...parsed } = JSON.parse(raw) as Stored & {
+            lang?: string;
+            skill?: unknown;
+            paper?: PaperDraft;
+          };
           // Older versions kept a single draft for all subjects.
           const owner = subjectOf(single?.ids[0] ?? "") ?? "fizik";
           const papers =
@@ -106,28 +114,37 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
     }, 300);
   }, [state, ready, key]);
 
-  const recordAttempt = useCallback((id: string, choice: string, ms: number) => {
-    const q = getQuestion(id);
-    if (!q || !q.answer) return false;
-    const correct = choice === q.answer;
+  const save = useCallback((q: QuestionMeta, result: { score: number; choice?: string; marks?: { got: number; outOf: number } }, ms: number) => {
     const now = Date.now();
-    setState((s) => {
-      const prev = s.progress[id] ?? { attempts: 0, correct: 0 };
-      const next: QProgress = {
-        ...prev,
-        attempts: prev.attempts + 1,
-        correct: prev.correct + (correct ? 1 : 0),
-        lastChoice: choice,
-        lastCorrect: correct,
-        lastAt: now,
-        ...schedule(prev, correct, now),
-      };
-      const skill = { ...s.skill, [q.topic]: updateSkill(s.skill[q.topic] ?? START_RATING, q, correct) };
-      const log = [...s.log, { id, topic: q.topic, choice, correct, at: now, ms }].slice(-MAX_LOG);
-      return { ...s, progress: { ...s.progress, [id]: next }, skill, log };
-    });
+    const correct = result.score >= PASS;
+    setState((s) => ({
+      ...s,
+      progress: applyResult(s.progress, q, result, now),
+      log: [
+        ...s.log,
+        { id: q.id, topic: q.topic, tags: q.tags, choice: result.choice ?? "", correct, score: result.score, at: now, ms },
+      ].slice(-MAX_LOG),
+    }));
     return correct;
   }, []);
+
+  const recordAttempt = useCallback(
+    (id: string, choice: string, ms: number) => {
+      const q = getQuestion(id);
+      if (!q || !q.answer) return false;
+      return save(q, { score: choice === q.answer ? 1 : 0, choice }, ms);
+    },
+    [save]
+  );
+
+  const recordMarks = useCallback(
+    (id: string, got: number, outOf: number, ms: number) => {
+      const q = getQuestion(id);
+      if (!q || outOf <= 0) return false;
+      return save(q, { score: got / outOf, marks: { got, outOf } }, ms);
+    },
+    [save]
+  );
 
   const markDone = useCallback((ids: string[]) => {
     const now = Date.now();
@@ -204,32 +221,28 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
     () =>
       setState((s) => {
         const mine = (id: string) => subjectOf(id) === subject;
-        const topics = new Set(s.log.filter((a) => mine(a.id)).map((a) => a.topic));
-        for (const id of Object.keys(s.progress)) {
-          const q = mine(id) ? getQuestion(id) : undefined;
-          if (q) topics.add(q.topic);
-        }
         return {
           ...s,
           progress: Object.fromEntries(Object.entries(s.progress).filter(([id]) => !mine(id))),
-          skill: Object.fromEntries(Object.entries(s.skill).filter(([topic]) => !topics.has(topic))),
           log: s.log.filter((a) => !mine(a.id)),
         };
       }),
     [subject]
   );
 
+  const clearAllProgress = useCallback(() => setState((s) => ({ ...s, progress: {}, log: [] })), []);
+
   const value = useMemo<PracticeValue>(
     () => ({
       v: state.v,
       progress: state.progress,
-      skill: state.skill,
       log: state.log,
       papers: state.papers,
       paper,
       lang,
       ready,
       recordAttempt,
+      recordMarks,
       markDone,
       toggleBookmark,
       toggleDone,
@@ -240,8 +253,9 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
       movePaper,
       clearPaper,
       resetProgress,
+      clearAllProgress,
     }),
-    [state, paper, lang, ready, recordAttempt, markDone, toggleBookmark, toggleDone, setLang, updatePaper, togglePaper, addToPaper, movePaper, clearPaper, resetProgress]
+    [state, paper, lang, ready, recordAttempt, recordMarks, markDone, toggleBookmark, toggleDone, setLang, updatePaper, togglePaper, addToPaper, movePaper, clearPaper, resetProgress, clearAllProgress]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

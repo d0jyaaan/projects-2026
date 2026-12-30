@@ -1,28 +1,82 @@
 /** One subject: drills, browsing, the paper builder and its chapters. */
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { SkeletonHandoff, SkeletonLine, SkeletonRows } from "../../components/motion";
 import { useTheme, ThemeColors } from "../../context/ThemeContext";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
 import { usePractice } from "../../practice/PracticeContext";
 import { CHAPTERS, QUESTIONS, tagName } from "../../practice/bank";
-import { buildDrill, dueIds, topicStats, weakTopics } from "../../practice/skill";
-import { subjectSummary } from "../../practice/practiceStats";
+import { buildDrill, chapterMastery, chapterScores, conceptDrill, conceptScores, drillSize, dueIds, isWeak, journeys, reviewIds, topicStats } from "../../practice/skill";
+import { ChapterBadge } from "../../practice/TopicLevel";
+import { subjectLog, subjectSummary } from "../../practice/practiceStats";
 import { Header, Segmented } from "../../practice/ui";
 import { useBank } from "../../practice/remote";
 import { Cover, SubjectDrawing, useSubjectPalette } from "../../practice/SubjectArt";
-import { subjectName, subjectOf } from "../../practice/subjects";
+import { SubjectId, subjectName, subjectOf } from "../../practice/subjects";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-const DRILL_SIZE = 10;
-
+/** Shows the subject's cover while its questions load, then the page. */
 export default function SubjectScreen() {
+  const { params } = useRoute<RouteProp<RootStackParamList, "PracticeSubject">>();
+  const { ready, switching, switchError } = useBank();
+  const { colors } = useTheme();
+  const { lang } = usePractice();
+  if (switchError === params.subject) return <SubjectPage />;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <SkeletonHandoff
+        fill
+        ready={ready && !switching}
+        label={lang === "ms" ? "Memuatkan soalan" : "Loading questions"}
+        skeleton={<SubjectSkeleton subject={params.subject} />}
+      >
+        <SubjectPage />
+      </SkeletonHandoff>
+    </View>
+  );
+}
+
+function SubjectSkeleton({ subject }: { subject: SubjectId }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { lang } = usePractice();
+  const wide = useWindowDimensions().width >= 860;
+  const p = useSubjectPalette(subject);
+  return (
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <Header title={lang === "ms" ? "Latihan" : "Practice"} maxWidth={1080} />
+      <View style={styles.scroll}>
+        <Cover subject={subject}>
+          <View style={styles.coverArt} pointerEvents="none">
+            <SubjectDrawing subject={subject} width={wide ? 220 : 168} height={wide ? 138 : 105} />
+          </View>
+          <View style={styles.cover}>
+            <Text style={[styles.title, { color: p.ink }]}>{subjectName(subject, lang)}</Text>
+            <View style={styles.numbers}>
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={{ gap: 7, height: 42, justifyContent: "center" }}>
+                  <SkeletonLine width={46} height={16} order={i} color={p.ink} />
+                  <SkeletonLine width={58} height={9} order={i + 1} color={p.ink} />
+                </View>
+              ))}
+            </View>
+          </View>
+        </Cover>
+        <SkeletonLine height={56} order={2} color={p.accent} style={{ borderRadius: 18, marginVertical: 14 }} />
+        <SkeletonRows rows={5} badge={38} color={p.accent} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function SubjectPage() {
   const { params } = useRoute<RouteProp<RootStackParamList, "PracticeSubject">>();
   // The filter panel can switch subject too, so the bank decides which
   // subject this page shows; params only says which one was tapped.
@@ -32,15 +86,18 @@ export default function SubjectScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const wide = useWindowDimensions().width >= 860;
-  const { progress, skill, paper, lang } = usePractice();
+  const { progress, log: allLog, paper, lang } = usePractice();
   const t = (en: string, ms: string) => (lang === "ms" ? ms : en);
   const [form, setForm] = useState<4 | 5>(4);
   const failed = switchError === params.subject;
   const p = useSubjectPalette(failed ? params.subject : subject);
 
-  const stats = useMemo(() => topicStats(progress, skill), [progress, skill, bankVersion]);
+  const stats = useMemo(() => topicStats(progress), [progress, bankVersion]);
+  const log = useMemo(() => subjectLog(allLog, subject), [allLog, subject]);
   const due = useMemo(() => dueIds(progress, Date.now()).filter((id) => subjectOf(id) === subject), [progress, subject]);
-  const weak = useMemo(() => weakTopics(stats, CHAPTERS.length).filter((w) => w.accuracy < 0.8).slice(0, 3), [stats]);
+  const weak = useMemo(() => conceptScores(log).filter(isWeak).slice(0, 3), [log, bankVersion]);
+  const chapters = useMemo(() => new Map(chapterScores(log).map((c) => [c.id, c])), [log, bankVersion]);
+  const past = useMemo(() => journeys(log).length, [log, bankVersion]);
   const sum = useMemo(() => subjectSummary(progress, subject), [progress, subject]);
 
   if (failed || !ready || switching) {
@@ -63,9 +120,7 @@ export default function SubjectScreen() {
                 <Text style={[styles.primaryText, { color: p.onAccent }]}>{t("Try again", "Cuba lagi")}</Text>
               </TouchableOpacity>
             </>
-          ) : (
-            <ActivityIndicator color={p.accent} accessibilityLabel={t("Loading questions", "Memuatkan soalan")} />
-          )}
+          ) : null}
         </View>
       </SafeAreaView>
     );
@@ -73,12 +128,13 @@ export default function SubjectScreen() {
 
   const total = QUESTIONS.length;
   const startDrill = () => {
-    const ids = buildDrill(progress, skill, DRILL_SIZE);
+    const ids = buildDrill(progress, log);
     if (ids.length) navigation.navigate("Question", { ids, index: 0, mode: "drill", title: t("Drill", "Latih tubi") });
   };
-  const practiseTopic = (topic: string) => {
-    const ids = QUESTIONS.filter((q) => q.topic === topic && q.type === "mcq").map((q) => q.id);
-    if (ids.length) navigation.navigate("Question", { ids, index: 0, mode: "drill", title: tagName(topic, lang) });
+  const size = drillSize();
+  const practiseConcept = (id: string) => {
+    const ids = conceptDrill(id, progress, size);
+    if (ids.length) navigation.navigate("Question", { ids, index: 0, mode: "drill", title: tagName(id, lang) });
   };
 
   const chapterList = (f: number) => (
@@ -95,12 +151,12 @@ export default function SubjectScreen() {
             accessibilityRole="button"
             accessibilityLabel={`${tagName(c.id, lang)}, ${st?.answered ?? 0}/${n} ${t("answered", "dijawab")}`}
           >
-            <View style={[styles.badge, { backgroundColor: p.tint }]}>
-              <Text style={[styles.badgeText, { color: p.ink }]}>{CHAPTERS.indexOf(c) + 1}</Text>
-            </View>
+            <ChapterBadge id={c.id} subject={subject} value={chapterMastery(chapters.get(c.id))} from={0} size={46} delay={100 + i * 80} />
             <View style={{ flex: 1, gap: 7 }}>
               <View style={styles.chapterHead}>
-                <Text style={[styles.rowTitle, { flex: 1 }]}>{tagName(c.id, lang)}</Text>
+                <Text style={[styles.rowTitle, { flex: 1 }]}>
+                  {CHAPTERS.indexOf(c) + 1}. {tagName(c.id, lang)}
+                </Text>
                 <Text style={styles.count}>
                   {st?.answered ?? 0}/{n}
                 </Text>
@@ -137,7 +193,7 @@ export default function SubjectScreen() {
         <TouchableOpacity style={[styles.primary, { backgroundColor: p.accent }]} onPress={startDrill} accessibilityRole="button">
           <Feather name="zap" size={18} color={p.onAccent} />
           <Text style={[styles.primaryText, { color: p.onAccent }]}>
-            {t(`Start a ${DRILL_SIZE}-question drill`, `Mula latih tubi ${DRILL_SIZE} soalan`)}
+            {t(`Start a ${size}-question drill`, `Mula latih tubi ${size} soalan`)}
           </Text>
         </TouchableOpacity>
 
@@ -155,7 +211,7 @@ export default function SubjectScreen() {
         {due.length > 0 && (
           <TouchableOpacity
             style={[styles.banner, { backgroundColor: colors.pinkBg }]}
-            onPress={() => navigation.navigate("Question", { ids: due, index: 0, mode: "drill", title: t("Review", "Ulang kaji") })}
+            onPress={() => navigation.navigate("Question", { ids: reviewIds(due, progress), index: 0, mode: "drill", title: t("Review", "Ulang kaji") })}
             accessibilityRole="button"
           >
             <Feather name="rotate-ccw" size={18} color={colors.pinkDeep} />
@@ -169,19 +225,36 @@ export default function SubjectScreen() {
           </TouchableOpacity>
         )}
 
-        {weak.length > 0 && (
+        {past > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{t("Weakest chapters", "Bab paling lemah")}</Text>
+            <View style={styles.sectionHead}>
+              <Text style={styles.sectionTitle}>{t("Weakest topics", "Topik paling lemah")}</Text>
+              <TouchableOpacity onPress={() => navigation.navigate("WeakTopics")} hitSlop={8} accessibilityRole="button">
+                <Text style={[styles.link, { color: p.accent }]}>{t("See all", "Lihat semua")}</Text>
+              </TouchableOpacity>
+            </View>
             <View style={styles.list}>
+              {weak.length === 0 && (
+                <View style={styles.chapter}>
+                  <Text style={[styles.rowTitle, { flex: 1 }]}>{t("No weak topics now", "Tiada topik lemah sekarang")}</Text>
+                </View>
+              )}
               {weak.map((w, i) => (
                 <TouchableOpacity
-                  key={w.topic}
+                  key={w.id}
                   style={[styles.chapter, i > 0 && styles.divider]}
-                  onPress={() => practiseTopic(w.topic)}
+                  onPress={() => practiseConcept(w.id)}
                   accessibilityRole="button"
                 >
-                  <Text style={[styles.rowTitle, { flex: 1 }]}>{tagName(w.topic, lang)}</Text>
-                  <Text style={styles.count}>{t(`${Math.round(w.accuracy * 100)}% correct`, `${Math.round(w.accuracy * 100)}% betul`)}</Text>
+                  <View style={{ flex: 1, gap: 7 }}>
+                    <View style={styles.chapterHead}>
+                      <Text style={[styles.rowTitle, { flex: 1 }]}>{tagName(w.id, lang)}</Text>
+                      <Text style={styles.count}>{w.percent}%</Text>
+                    </View>
+                    <View style={[styles.bar, { backgroundColor: p.tint }]}>
+                      <View style={[styles.barFill, { width: `${w.percent}%`, backgroundColor: p.accent }]} />
+                    </View>
+                  </View>
                   <Text style={[styles.link, { color: p.accent }]}>{t("Practise", "Latih")}</Text>
                 </TouchableOpacity>
               ))}
@@ -301,8 +374,6 @@ const createStyles = (colors: ThemeColors) =>
       chapterHead: { flexDirection: "row", alignItems: "baseline", gap: 10 },
       rowTitle: { fontSize: 15, color: colors.text, fontWeight: "700" },
       count: { fontSize: 13, color: colors.subtleText, fontWeight: "700", fontVariant: ["tabular-nums"] },
-      badge: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-      badgeText: { fontSize: 15, fontFamily: fontFamily.quicksand.bold },
       bar: { height: 5, borderRadius: 3, overflow: "hidden" },
       barFill: { height: 5, borderRadius: 3 },
       basket: {
