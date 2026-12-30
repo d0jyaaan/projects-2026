@@ -6,32 +6,29 @@ import useReducedMotion from "./useReducedMotion";
 
 const KEY = "app.studyMotion.v1";
 let on = true;
-let loaded = false;
-/** Changed by hand, so a slow first read must not put the old value back. */
+/** Changed by hand, so a slow read must not put the old value back. */
 let chosen = false;
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((f) => f());
 
+// Read as the app starts, so it is known before anything can move.
+AsyncStorage.getItem(KEY)
+  .then((v) => {
+    if (v === "off" && !chosen) {
+      on = false;
+      tell();
+    }
+  })
+  .catch(() => {});
+
 function subscribe(f: () => void) {
   listeners.add(f);
-  if (!loaded) {
-    loaded = true;
-    AsyncStorage.getItem(KEY)
-      .then((v) => {
-        if (v === "off" && !chosen) {
-          on = false;
-          tell();
-        }
-      })
-      .catch(() => {});
-  }
   return () => {
     listeners.delete(f);
   };
 }
 
 function setOn(next: boolean) {
-  loaded = true;
   chosen = true;
   on = next;
   tell();
