@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View, Share } from "react-native";
+import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import Constants from "expo-constants";
@@ -12,8 +12,10 @@ import { useLanguage } from "../context/LanguageContext";
 import { SwitchButton } from "../components/motion";
 import useStudyMotion from "../hooks/useStudyMotion";
 import { Segmented } from "../practice/ui";
+import { usePractice } from "../practice/PracticeContext";
 import { RootStackParamList } from "../navigation/types";
 import { clearHistory, loadHistory } from "../../services/historyStorage";
+import { buildHistoryExport, hasPracticeHistory, shareHistoryExport } from "../../services/historyExport";
 import { getMe, MeResponse } from "../../services/billingApi";
 import { withFontFamily, fontFamily } from "../theme/typography";
 
@@ -25,6 +27,7 @@ export default function SettingsScreen() {
   const { user, signOut } = useAuth();
   const { lang, setLang } = useLanguage();
   const motion = useStudyMotion();
+  const { progress, log, clearAllProgress } = usePractice();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -50,28 +53,27 @@ export default function SettingsScreen() {
 
   const handleExportHistory = async () => {
     const history = await loadHistory();
-    if (history.length === 0) {
-      showAlert("Nothing to export", "You don't have any marked essays yet.");
+    if (history.length === 0 && !hasPracticeHistory(progress, log)) {
+      showAlert("Nothing to export", "You don't have any marked essays or practice answers yet.");
       return;
     }
     try {
-      await Share.share({
-        title: "SPM Essay Grader History",
-        message: JSON.stringify(history, null, 2),
-      });
+      await shareHistoryExport(buildHistoryExport(history, progress, log));
     } catch (error) {
       showAlert("Export failed", error instanceof Error ? error.message : "Something went wrong.", undefined, "error");
     }
   };
 
   const handleClearHistory = () => {
-    showAlert("Clear all history?", "This deletes every marked essay. This can't be undone.", [
+    showAlert("Clear all history?", "This deletes your marked essays, and your practice answers, completed marks and bookmarks in every subject. This can't be undone.", [
       { text: "Cancel", style: "cancel" },
       {
-        text: "Clear",
+        text: "Hold to clear",
         style: "destructive",
+        hold: true,
         onPress: async () => {
           await clearHistory();
+          clearAllProgress();
           showAlert("Cleared", "Your history has been cleared.", undefined, "success");
         },
       },
@@ -196,7 +198,7 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.rowTextGroup}>
             <Text style={styles.rowLabel}>Export History</Text>
-            <Text style={styles.rowSubtext}>Share your marked essays as a file.</Text>
+            <Text style={styles.rowSubtext}>Marked essays and practice in all subjects.</Text>
           </View>
         </TouchableOpacity>
 
@@ -206,7 +208,7 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.rowTextGroup}>
             <Text style={[styles.rowLabel, { color: colors.dangerDeep }]}>Clear History</Text>
-            <Text style={styles.rowSubtext}>Deletes every marked essay. Can't be undone.</Text>
+            <Text style={styles.rowSubtext}>Marked essays and practice in all subjects.</Text>
           </View>
         </TouchableOpacity>
 
