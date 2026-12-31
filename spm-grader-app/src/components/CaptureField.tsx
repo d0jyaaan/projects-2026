@@ -32,16 +32,16 @@ const CAPTURE_COPY = {
     processSoalan: "Ekstrak soalan",
     transcriptionLabelEssay: "Teks transkripsi. Semak ia sepadan dengan gambar anda:",
     transcriptionLabelSoalan: "Soalan diekstrak. Semak ia sepadan dengan gambar anda:",
-    failedTitle: "Pemprosesan gagal",
-    failedFallback: "Sesuatu tidak kena. Sila cuba lagi.",
+    failedTitle: "Gambar tidak dapat dibaca",
+    failedFallback: "Semak sambungan internet anda, atau ambil gambar yang lebih jelas.",
   },
   english: {
     processEssay: "Process photos",
     processSoalan: "Extract question",
     transcriptionLabelEssay: "Transcribed text. Check it matches your photos:",
     transcriptionLabelSoalan: "Extracted question. Check it matches your photo:",
-    failedTitle: "Processing failed",
-    failedFallback: "Something went wrong. Please try again.",
+    failedTitle: "Couldn't read your photos",
+    failedFallback: "Check your internet connection, or take a clearer photo.",
   },
 } as const;
 

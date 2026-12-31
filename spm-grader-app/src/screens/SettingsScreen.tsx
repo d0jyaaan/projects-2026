@@ -52,7 +52,7 @@ export default function SettingsScreen() {
       : `Free — ${me.grades_used_this_period}/${me.free_limit} used this month`;
 
   const handleSignOut = () => {
-    showAlert("Sign out?", "You can sign back in with Google anytime.", [
+    showAlert("Sign out?", "You can sign back in at any time.", [
       { text: "Cancel", style: "cancel" },
       { text: "Sign out", style: "destructive", onPress: signOut },
     ]);
