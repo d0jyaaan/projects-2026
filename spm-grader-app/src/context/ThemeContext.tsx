@@ -107,49 +107,49 @@ const lightColors: ThemeColors = {
   tabBarBorder: "rgba(34, 53, 38, 0.08)",
 };
 
-/** Dark mode: near-neutral charcoal surfaces (the earlier olive-tinted
- * greys made the greens look muddy), with one clear sage accent and
- * pastel families kept as dim tints with light text on top. */
+/** Dark mode, "Graphite": neutral dark greys with clear steps between
+ * surfaces, a deep green hero as the one block of colour, and softened
+ * sage and pastel accents. */
 const darkColors: ThemeColors = {
-  background: "#111312",
-  panel: "#191c1a",
-  surface: "#1f2321",
-  border: "rgba(255, 255, 255, 0.08)",
-  text: "#eceeec",
-  subtleText: "#a3aaa5",
-  faintText: "#6b726d",
+  background: "#161618",
+  panel: "#2c2c30",
+  surface: "#222225",
+  border: "rgba(255, 255, 255, 0.09)",
+  text: "#ededf0",
+  subtleText: "#ababb3",
+  faintText: "#8e8e97",
 
-  heroA: "#1f2a22",
-  heroB: "#161b18",
-  heroRing: "#7fb487",
-  heroText: "#eef3ee",
+  heroA: "#31523b",
+  heroB: "#263f2e",
+  heroRing: "#93c29a",
+  heroText: "#eef6ef",
 
-  mintBg: "#1c2920",
-  mintRing: "#7fb487",
-  mintDeep: "#b9dcbd",
+  mintBg: "#293b2e",
+  mintRing: "#93c29a",
+  mintDeep: "#cfe6d2",
 
-  skyBg: "#18232d",
-  skyRing: "#5fa9de",
-  skyDeep: "#aed4f2",
+  skyBg: "#26384a",
+  skyRing: "#86b4d8",
+  skyDeep: "#cfe3f4",
 
-  pinkBg: "#2c1e25",
-  pinkRing: "#ec96b4",
-  pinkDeep: "#f3c1d3",
+  pinkBg: "#42293a",
+  pinkRing: "#d99ab4",
+  pinkDeep: "#f4d5e1",
 
-  butterBg: "#2a2417",
-  butterRing: "#eab84f",
-  butterDeep: "#f3d99a",
+  butterBg: "#40361f",
+  butterRing: "#ddba72",
+  butterDeep: "#f4e2b8",
 
-  lavBg: "#231e30",
-  lavRing: "#b191e8",
-  lavDeep: "#dcc9f5",
+  lavBg: "#342d49",
+  lavRing: "#b3a0dc",
+  lavDeep: "#e4daf7",
 
-  dangerBg: "#2d1d1a",
-  dangerRing: "#e8896f",
-  dangerDeep: "#f4c2b2",
+  dangerBg: "#452b28",
+  dangerRing: "#e09c8a",
+  dangerDeep: "#f6d3ca",
 
-  tabBarOverlay: "rgba(31, 35, 33, 0.78)",
-  tabBarBorder: "rgba(255, 255, 255, 0.08)",
+  tabBarOverlay: "rgba(34, 34, 37, 0.78)",
+  tabBarBorder: "rgba(255, 255, 255, 0.09)",
 };
 
 interface ThemeContextValue {

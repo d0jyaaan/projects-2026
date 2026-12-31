@@ -33,12 +33,12 @@ const LIGHT: Record<BookId, SubjectPalette> = {
 };
 
 const DARK: Record<BookId, SubjectPalette> = {
-  fizik: { cover: "#1d3142", spine: "#5fa9de", ink: "#bfdff6", tint: "#18232d", accent: "#5fa9de", onAccent: "#0f1c26" },
-  kimia: { cover: "#322846", spine: "#b191e8", ink: "#dcc9f5", tint: "#231e30", accent: "#b191e8", onAccent: "#1c1429" },
-  biologi: { cover: "#22382a", spine: "#7fb487", ink: "#c5e3c8", tint: "#1c2920", accent: "#7fb487", onAccent: "#122016" },
-  "matematik-tambahan": { cover: "#40341a", spine: "#eab84f", ink: "#f3d99a", tint: "#2a2417", accent: "#eab84f", onAccent: "#241b08" },
-  english: { cover: "#43262e", spine: "#e08aa1", ink: "#f6cdd7", tint: "#2c1c21", accent: "#e08aa1", onAccent: "#2a0f17" },
-  bm: { cover: "#1a3735", spine: "#5fb5af", ink: "#bce6e2", tint: "#172725", accent: "#5fb5af", onAccent: "#0b201e" },
+  fizik: { cover: "#2f4a61", spine: "#7fb0d6", ink: "#d6e8f6", tint: "#26384a", accent: "#8bb8da", onAccent: "#10202d" },
+  kimia: { cover: "#453a63", spine: "#a994d6", ink: "#e6dcf8", tint: "#342d49", accent: "#b3a0dc", onAccent: "#1d152d" },
+  biologi: { cover: "#33523c", spine: "#8dbb94", ink: "#d8ecda", tint: "#283c2e", accent: "#96c29c", onAccent: "#122016" },
+  "matematik-tambahan": { cover: "#5c4a26", spine: "#d9b469", ink: "#f5e4ba", tint: "#40361f", accent: "#dcb970", onAccent: "#241b08" },
+  english: { cover: "#5d3542", spine: "#d493a6", ink: "#f8dbe3", tint: "#42282f", accent: "#da9cae", onAccent: "#2a0f17" },
+  bm: { cover: "#28504d", spine: "#77b8b2", ink: "#cdebe8", tint: "#213b39", accent: "#82bfb9", onAccent: "#0b201e" },
 };
 
 export function useSubjectPalette(id: BookId): SubjectPalette {
