@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { Animated, Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { FlameScene } from "./Scenes";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 
 /** Streak celebration: pops in over the page with a
  * spring scale + rotate on the flame, a handful of falling confetti
- * emoji, and a dismiss button. Animation is skipped entirely under
+ * shapes, and a dismiss button. Animation is skipped entirely under
  * Reduce Motion -- the card just appears/disappears. */
 export default function StreakCelebration({
   streak,
@@ -24,7 +25,7 @@ export default function StreakCelebration({
   const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0.3)).current;
   const rotate = useRef(new Animated.Value(reduceMotion ? 0 : -8)).current;
   const CONFETTI_COUNT = 8;
-  const CONFETTI_EMOJI = ["🎉", "⭐", "🎊", "✨"];
+  const confettiColors = [colors.skyRing, colors.butterRing, colors.lavRing, colors.pinkRing];
   const confetti = useRef(
     Array.from({ length: CONFETTI_COUNT }, () => ({
       translateY: new Animated.Value(0),
@@ -64,34 +65,28 @@ export default function StreakCelebration({
         <View style={styles.celebCard}>
           {!reduceMotion &&
             confetti.map((c, i) => (
-              <Animated.Text
+              <Animated.View
                 key={i}
                 style={[
                   styles.confetti,
                   {
                     left: 16 + ((i * 41) % 220),
+                    borderRadius: i % 2 ? 5 : 2,
+                    backgroundColor: confettiColors[i % confettiColors.length],
                     opacity: c.opacity,
                     transform: [{ translateY: c.translateY }],
                   },
                 ]}
-              >
-                {CONFETTI_EMOJI[i % CONFETTI_EMOJI.length]}
-              </Animated.Text>
+              />
             ))}
 
-          <Animated.Text
-            style={[
-              styles.celebFlame,
-              {
-                transform: [
-                  { scale },
-                  { rotate: rotate.interpolate({ inputRange: [-8, 0], outputRange: ["-8deg", "0deg"] }) },
-                ],
-              },
-            ]}
+          <Animated.View
+            style={{
+              transform: [{ scale }, { rotate: rotate.interpolate({ inputRange: [-8, 0], outputRange: ["-8deg", "0deg"] }) }],
+            }}
           >
-            🔥
-          </Animated.Text>
+            <FlameScene size={104} still={reduceMotion} />
+          </Animated.View>
           <Text style={styles.celebCount}>{streak}</Text>
           <Text style={styles.celebTitle}>{t(streak === 1 ? "day streak" : "days in a row", "hari berturut-turut")}</Text>
           <TouchableOpacity style={styles.celebBtn} onPress={onClose} activeOpacity={0.85} accessibilityRole="button">
@@ -132,12 +127,9 @@ const createOverlayStyles = (colors: ThemeColors) =>
     },
     confetti: {
       position: "absolute",
-      top: -6,
-      fontSize: 16,
-    },
-    celebFlame: {
-      fontSize: 48,
-      lineHeight: 54,
+      top: -10,
+      width: 9,
+      height: 9,
     },
     celebCount: {
       fontSize: 30,

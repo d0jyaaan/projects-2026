@@ -6,8 +6,6 @@ import {
   Text,
   TouchableOpacity,
   View,
-  ActivityIndicator,
-  Animated,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -15,6 +13,7 @@ import { Feather } from "@expo/vector-icons";
 import { RouteProp, useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import CaptureField from "../../components/CaptureField";
+import { ProgressButton } from "../../components/motion";
 import { sectionsFor } from "../../essays/subjects";
 import { useSubjectPalette } from "../../practice/SubjectArt";
 import { Header } from "../../practice/ui";
@@ -24,7 +23,6 @@ import { useNotifications } from "../../context/NotificationContext";
 import { ApiError, startGradingJob } from "../../../services/gradingApi";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
-import useReducedMotion from "../../hooks/useReducedMotion";
 
 // This form follows the essay's language rather than the app's. AI-generated feedback content isn't affected by this
 // at all; it's static screen text only.
@@ -86,37 +84,9 @@ export default function MarkEssayScreen() {
   const [section, setSection] = useState(params.section ?? "A");
   const [questionText, setQuestionText] = useState("");
   const [essayText, setEssayText] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [questionDirty, setQuestionDirty] = useState(false);
   const [essayDirty, setEssayDirty] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-
-  // Press-scale bounce + an expanding "splash" flash inside the button,
-  // so tapping Nilai Esei/Grade feels like it registered instead of just
-  // instantly spinning. Both are decorative, so they're skipped under
-  // Reduce Motion.
-  const reduceMotion = useReducedMotion();
-  const submitScale = useRef(new Animated.Value(1)).current;
-  const splashScale = useRef(new Animated.Value(0)).current;
-  const splashOpacity = useRef(new Animated.Value(0)).current;
-
-  const handleSubmitPressIn = () => {
-    if (reduceMotion) return;
-    Animated.spring(submitScale, { toValue: 0.96, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
-  };
-  const handleSubmitPressOut = () => {
-    if (reduceMotion) return;
-    Animated.spring(submitScale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }).start();
-  };
-  const playSubmitSplash = () => {
-    if (reduceMotion) return;
-    splashScale.setValue(0);
-    splashOpacity.setValue(0.4);
-    Animated.parallel([
-      Animated.timing(splashScale, { toValue: 1, duration: 550, useNativeDriver: true }),
-      Animated.timing(splashOpacity, { toValue: 0, duration: 550, useNativeDriver: true }),
-    ]).start();
-  };
 
   const copy = COPY[subject];
 
@@ -137,15 +107,13 @@ export default function MarkEssayScreen() {
   // State updates too late to stop a fast double tap from paying twice.
   const inFlight = useRef(false);
   const handleSubmit = async () => {
-    if (inFlight.current) return;
+    if (inFlight.current) return false;
     if (!isQuestionFilled || !isEssayFilled) {
       showAlert(copy.missingTitle, copy.missingBody);
-      return;
+      return false;
     }
 
     inFlight.current = true;
-    playSubmitSplash();
-    setIsSubmitting(true);
     const trimmedQuestion = questionText.trim();
     const trimmedEssay = essayText.trim();
     try {
@@ -184,9 +152,9 @@ export default function MarkEssayScreen() {
         // error.message is written for developers; it is in the console.
         showAlert(copy.failedTitle, copy.failedFallback, undefined, "error");
       }
+      return false;
     } finally {
       inFlight.current = false;
-      setIsSubmitting(false);
     }
   };
 
@@ -238,43 +206,14 @@ export default function MarkEssayScreen() {
           language={subject}
         />
 
-        <TouchableOpacity
+        <ProgressButton
+          style={styles.submitButton}
+          textStyle={styles.submitButtonText}
+          color={p.accent}
+          onColor={p.onAccent}
+          label={copy.submitLabel}
           onPress={handleSubmit}
-          onPressIn={handleSubmitPressIn}
-          onPressOut={handleSubmitPressOut}
-          activeOpacity={0.9}
-          disabled={isSubmitting}
-          accessibilityRole="button"
-          accessibilityLabel={copy.submitLabel}
-          accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }}
-        >
-          <Animated.View
-            style={[
-              styles.submitWrap,
-              { opacity: isSubmitting ? 0.7 : 1, transform: [{ scale: submitScale }] },
-            ]}
-          >
-            <View style={[styles.submitButton, { backgroundColor: p.accent }]}>
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.splashCircle,
-                  {
-                    opacity: splashOpacity,
-                    transform: [{ scale: splashScale.interpolate({ inputRange: [0, 1], outputRange: [0, 3] }) }],
-                  },
-                ]}
-              />
-              {isSubmitting ? (
-                <ActivityIndicator color={p.onAccent} />
-              ) : (
-                <Text style={[styles.submitButtonText, { color: p.onAccent }]}>
-                  {copy.submitLabel}
-                </Text>
-              )}
-            </View>
-          </Animated.View>
-        </TouchableOpacity>
+        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -293,9 +232,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     sectionText: { flex: 1, fontSize: 15, color: colors.subtleText, fontWeight: "700" },
     badge: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
     badgeText: { fontSize: 15, fontFamily: fontFamily.quicksand.bold },
-    submitWrap: {
-      borderRadius: 18,
-    },
     submitButton: {
       paddingVertical: 16,
       borderRadius: 18,
@@ -305,17 +241,5 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     submitButtonText: {
       fontSize: 16,
       fontFamily: fontFamily.quicksand.bold,
-    },
-    splashCircle: {
-      position: "absolute",
-      width: 140,
-      height: 140,
-      borderRadius: 70,
-      backgroundColor: colors.surface,
-      alignSelf: "center",
-      top: "50%",
-      left: "50%",
-      marginLeft: -70,
-      marginTop: -70,
     },
   }));

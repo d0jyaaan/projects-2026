@@ -9,6 +9,7 @@ import { RootStackParamList } from "../navigation/types";
 import { useNotifications } from "../context/NotificationContext";
 import { AppNotification } from "../../services/notificationStorage";
 import { loadHistory } from "../../services/historyStorage";
+import { HoldButton } from "../components/motion";
 import { withFontFamily, fontFamily } from "../theme/typography";
 
 /** Rough, glanceable relative time -- exact enough for a notification
@@ -95,14 +96,14 @@ export default function NotificationsScreen() {
         )}
         ListFooterComponent={
           notifications.length > 0 ? (
-            <TouchableOpacity
+            <HoldButton
               style={styles.clearLink}
-              onPress={clearAll}
-              accessibilityRole="button"
+              onHold={clearAll}
+              fill={colors.dangerBg}
               accessibilityLabel="Clear all notifications"
             >
-              <Text style={styles.clearLinkText}>Clear all</Text>
-            </TouchableOpacity>
+              <Text style={styles.clearLinkText}>Hold to clear all</Text>
+            </HoldButton>
           ) : null
         }
       />
@@ -178,6 +179,7 @@ const createStyles = (colors: ThemeColors) =>
     clearLink: {
       alignItems: "center",
       paddingVertical: 14,
+      borderRadius: 14,
     },
     clearLinkText: {
       fontSize: 12.5,

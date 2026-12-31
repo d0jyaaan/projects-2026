@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { AntDesign, Feather } from "@expo/vector-icons";
+import { ProgressButton } from "../components/motion";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
@@ -9,13 +10,11 @@ import { withFontFamily, fontFamily } from "../theme/typography";
 export default function SignInScreen() {
   const { colors, isDark } = useTheme();
   const { signInWithGoogle, continueAsGuest } = useAuth();
-  const [isSigningIn, setIsSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const handleGoogleSignIn = async () => {
     setError(null);
-    setIsSigningIn(true);
     try {
       await signInWithGoogle();
     } catch (e) {
@@ -24,9 +23,9 @@ export default function SignInScreen() {
       setError(
         __DEV__ && e instanceof Error ? e.message : "Couldn't sign in. Check your connection and try again."
       );
-    } finally {
-      setIsSigningIn(false);
     }
+    // Signing in leaves this page, so anything that gets here was cancelled or failed.
+    return false;
   };
 
   return (
@@ -41,23 +40,16 @@ export default function SignInScreen() {
           Sign in to save your marked essays and track your progress across devices.
         </Text>
 
-        <TouchableOpacity
+        <ProgressButton
           style={styles.googleButton}
-          onPress={handleGoogleSignIn}
-          activeOpacity={0.85}
-          disabled={isSigningIn}
-          accessibilityRole="button"
+          textStyle={styles.googleButtonText}
+          color={colors.surface}
+          onColor={colors.text}
+          icon={<AntDesign name="google" size={18} color={colors.text} />}
+          label="Continue with Google"
           accessibilityLabel="Sign in with Google"
-        >
-          {isSigningIn ? (
-            <ActivityIndicator color={colors.text} />
-          ) : (
-            <>
-              <AntDesign name="google" size={18} color={colors.text} />
-              <Text style={styles.googleButtonText}>Continue with Google</Text>
-            </>
-          )}
-        </TouchableOpacity>
+          onPress={handleGoogleSignIn}
+        />
 
         {error && <Text style={styles.errorText}>{error}</Text>}
 

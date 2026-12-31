@@ -106,7 +106,7 @@ export function AppAlertProvider({ children }: { children: React.ReactNode }) {
                       <HoldButton
                         key={i}
                         style={[styles.btn, { flex: 1.6, backgroundColor: colors.dangerBg }]}
-                        fill={colors.dangerRing}
+                        fill={`${colors.dangerRing}99`}
                         onHold={() => handlePress(button)}
                         accessibilityLabel={button.text}
                       >

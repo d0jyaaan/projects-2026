@@ -97,14 +97,15 @@ export default function SettingsScreen() {
 
         <Text style={styles.sectionLabel}>Account</Text>
 
-        <View style={styles.row}>
+        <TouchableOpacity style={styles.row} onPress={() => navigation.navigate("Profile")} activeOpacity={0.85} accessibilityRole="button">
           <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
             <Feather name="user" size={15} color={colors.skyDeep} />
           </View>
           <View style={styles.rowTextGroup}>
             <Text style={styles.rowLabel}>{user?.email ?? "Signed in"}</Text>
           </View>
-        </View>
+          <Feather name="chevron-right" size={16} color={colors.faintText} />
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.row}
@@ -141,23 +142,7 @@ export default function SettingsScreen() {
             <Text style={styles.rowSubtext}>Easier on the eyes at night.</Text>
           </View>
 
-          <TouchableOpacity
-            onPress={toggleDarkMode}
-            activeOpacity={0.85}
-            accessibilityRole="switch"
-            accessibilityLabel="Dark mode"
-            accessibilityState={{ checked: isDark }}
-          >
-            {isDark ? (
-              <View style={[styles.switchTrack, { backgroundColor: colors.heroRing }]}>
-                <View style={[styles.switchThumb, styles.switchThumbOn]} />
-              </View>
-            ) : (
-              <View style={[styles.switchTrack, { backgroundColor: colors.border }]}>
-                <View style={styles.switchThumb} />
-              </View>
-            )}
-          </TouchableOpacity>
+          <SwitchButton value={isDark} onChange={toggleDarkMode} label="Dark mode" />
         </View>
 
         <View style={styles.row}>
@@ -304,22 +289,5 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.subtleText,
       marginTop: 10,
       marginBottom: 8,
-    },
-    switchTrack: {
-      width: 46,
-      height: 27,
-      borderRadius: 20,
-      padding: 2.5,
-      justifyContent: "center",
-    },
-    switchThumb: {
-      width: 22,
-      height: 22,
-      borderRadius: 11,
-      backgroundColor: colors.surface,
-      alignSelf: "flex-start",
-    },
-    switchThumbOn: {
-      alignSelf: "flex-end",
     },
   }));

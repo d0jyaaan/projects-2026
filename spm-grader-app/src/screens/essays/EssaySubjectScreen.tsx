@@ -1,101 +1,80 @@
 /** One essay subject: its sections, skills and marked essays. */
 import React, { useMemo } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import BandPieChart from "../../components/BandPieChart";
-import HistoryCalendar from "../../components/HistoryCalendar";
 import { useLanguage } from "../../context/LanguageContext";
 import { useNotifications } from "../../context/NotificationContext";
+import { SkeletonHandoff, SkeletonLine, SkeletonRows } from "../../components/motion";
+import { MarkingScene } from "../../components/Scenes";
 import { useTheme, ThemeColors } from "../../context/ThemeContext";
+import { MarksChart, MistakeList, SkillList } from "../../essays/EssayInsights";
 import EssayRow from "../../essays/EssayRow";
-import { ESSAY_NAME, sectionsFor } from "../../essays/subjects";
+import { newestFirst, paperTotal, sectionMarks } from "../../essays/insights";
+import { ESSAY_NAME } from "../../essays/subjects";
 import { useEssays } from "../../essays/useEssays";
 import { RootStackParamList } from "../../navigation/types";
 import { Cover, SubjectDrawing, useSubjectPalette } from "../../practice/SubjectArt";
 import { Header } from "../../practice/ui";
 import { fontFamily, withFontFamily } from "../../theme/typography";
-import {
-  averagePercent,
-  countByBand,
-  CRITERIA_LABELS,
-  criteriaAverages,
-  filterBySubject,
-  groupByDay,
-  personalBest,
-  summarize,
-} from "../../utils/historyStats";
+import { averagePercent, filterBySubject, personalBest } from "../../utils/historyStats";
 
 const RECENT = 5;
 
 export default function EssaySubjectScreen() {
   const { subject } = useRoute<RouteProp<RootStackParamList, "EssaySubject">>().params;
   const { colors, isDark } = useTheme();
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const wide = useWindowDimensions().width >= 860;
   const p = useSubjectPalette(subject);
   const { pendingJobs } = useNotifications();
-  const { items: all } = useEssays();
+  const { items: all, loaded } = useEssays();
 
-  const items = useMemo(() => filterBySubject(all, subject), [all, subject]);
+  const items = useMemo(() => newestFirst(filterBySubject(all, subject)), [all, subject]);
   const average = useMemo(() => averagePercent(items), [items]);
   const best = useMemo(() => personalBest(items), [items]);
-  const skills = useMemo(() => criteriaAverages(items), [items]);
-  const bands = useMemo(() => countByBand(items), [items]);
-  const days = useMemo(() => groupByDay(items), [items]);
+  const marks = useMemo(() => sectionMarks(items, subject), [items, subject]);
+  const total = paperTotal(marks);
   const pending = pendingJobs.filter((j) => j.subject === subject).length;
 
   const sections = (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{t("Sections", "Bahagian")}</Text>
       <View style={styles.list}>
-        {sectionsFor(subject).map((s, i) => {
-          const mine = items.filter((item) => summarize(item).sectionCode === s.value);
-          return (
-            <TouchableOpacity
-              key={s.value}
-              style={[styles.row, i > 0 && styles.divider]}
-              onPress={() => navigation.navigate("MarkEssay", { subject, section: s.value })}
-              accessibilityRole="button"
-              accessibilityLabel={`${s.label}, ${s.desc}`}
-            >
-              <View style={[styles.badge, { backgroundColor: p.tint }]}>
-                <Text style={[styles.badgeText, { color: p.ink }]}>{s.value}</Text>
-              </View>
-              <Text style={[styles.rowTitle, { flex: 1 }]}>{s.desc}</Text>
-              {mine.length > 0 && <Text style={styles.count}>{averagePercent(mine)}%</Text>}
-              <Feather name="chevron-right" size={18} color={colors.subtleText} />
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </View>
-  );
-
-  const skillBars = skills.length > 0 && (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{t("Skills", "Kemahiran")}</Text>
-      <View style={[styles.list, styles.bars]}>
-        {skills.map((s) => (
-          <View key={s.criteria} style={{ gap: 7 }} accessible accessibilityLabel={`${CRITERIA_LABELS[subject][s.criteria]}, ${s.percent}%`}>
-            <View style={styles.barHead}>
-              <Text style={styles.rowTitle}>{CRITERIA_LABELS[subject][s.criteria]}</Text>
-              <Text style={styles.count}>{s.percent}%</Text>
+        {marks.map((s, i) => (
+          <TouchableOpacity
+            key={s.value}
+            style={[styles.row, i > 0 && styles.divider]}
+            onPress={() => navigation.navigate("MarkEssay", { subject, section: s.value })}
+            accessibilityRole="button"
+            accessibilityLabel={`${t("Section", "Bahagian")} ${s.value}, ${s.desc}${s.mark == null ? "" : `, ${s.mark}/${s.full}`}`}
+          >
+            <View style={[styles.badge, { backgroundColor: p.tint }]}>
+              <Text style={[styles.badgeText, { color: p.ink }]}>{s.value}</Text>
             </View>
-            <View style={[styles.bar, { backgroundColor: p.tint }]}>
-              <View style={[styles.barFill, { width: `${s.percent}%`, backgroundColor: p.accent }]} />
-            </View>
-          </View>
+            <Text style={[styles.rowTitle, { flex: 1 }]}>{s.desc}</Text>
+            {s.mark != null && (
+              <Text style={styles.mark}>
+                {s.mark}
+                <Text style={styles.count}>/{s.full}</Text>
+              </Text>
+            )}
+            <Feather name="chevron-right" size={18} color={colors.subtleText} />
+          </TouchableOpacity>
         ))}
       </View>
     </View>
   );
+
+  const chart = <MarksChart items={items} subject={subject} onOpen={(item) => navigation.navigate("Results", { item })} />;
+  const skills = <SkillList items={items} subject={subject} />;
+  const mistakes = <MistakeList items={items} subject={subject} />;
 
   const essays = items.length > 0 && (
     <View style={styles.section}>
@@ -115,28 +94,6 @@ export default function EssaySubjectScreen() {
     </View>
   );
 
-  const bandCard = items.length > 0 && (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{t("Bands", "Band")}</Text>
-      <View style={[styles.list, { padding: 16 }]}>
-        <BandPieChart counts={bands} subject={subject} />
-      </View>
-    </View>
-  );
-
-  const calendar = items.length > 0 && (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{t("Calendar", "Kalendar")}</Text>
-      <View style={[styles.list, { padding: 16 }]}>
-        <HistoryCalendar
-          subject={lang === "ms" ? "bm" : "english"}
-          itemsByDay={days}
-          onSelectItem={(item) => navigation.navigate("Results", { item })}
-        />
-      </View>
-    </View>
-  );
-
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <StatusBar style={isDark ? "light" : "dark"} />
@@ -149,9 +106,13 @@ export default function EssaySubjectScreen() {
           <View style={styles.cover}>
             <Text style={[styles.title, { color: p.ink }]}>{ESSAY_NAME[subject]}</Text>
             <View style={styles.numbers}>
-              <Num color={p.ink} label={t("Marked", "Dinilai")} value={String(items.length)} />
+              {total ? (
+                <Num color={p.ink} label={t("Full paper", "Kertas penuh")} value={`${total.mark}/${total.full}`} />
+              ) : (
+                <Num color={p.ink} label={t("Marked", "Dinilai")} value={loaded ? String(items.length) : "–"} />
+              )}
               <Num color={p.ink} label={t("Average", "Purata")} value={average == null ? "–" : `${average}%`} />
-              <Num color={p.ink} label={t("Best", "Terbaik")} value={best ? `${Math.round(best.percent)}%` : "–"} />
+              {items.length > 1 && best && <Num color={p.ink} label={t("Best", "Terbaik")} value={`${Math.round(best.percent)}%`} />}
             </View>
           </View>
         </Cover>
@@ -167,34 +128,45 @@ export default function EssaySubjectScreen() {
 
         {pending > 0 && (
           <View style={[styles.banner, { backgroundColor: colors.butterBg }]}>
-            <ActivityIndicator size="small" color={colors.butterDeep} />
+            <MarkingScene size={76} />
             <Text style={[styles.bannerText, { color: colors.butterDeep }]}>
               {t(`Marking ${pending} ${pending === 1 ? "essay" : "essays"}`, `Sedang menilai ${pending} esei`)}
             </Text>
           </View>
         )}
 
+        <SkeletonHandoff
+          ready={loaded}
+          label={t("Loading essays", "Memuatkan esei")}
+          skeleton={[0, 1].map((i) => (
+            <View key={i} style={styles.section}>
+              <SkeletonLine width={110} height={16} order={i * 4} color={p.accent} style={{ marginBottom: 16 }} />
+              <SkeletonRows rows={i ? 3 : 2} badge={i ? 58 : 38} color={p.accent} />
+            </View>
+          ))}
+        >
         {wide && items.length > 0 ? (
           <View style={styles.columns}>
             <View style={{ flex: 1 }}>
               {sections}
+              {chart}
               {essays}
             </View>
             <View style={{ flex: 1 }}>
-              {skillBars}
-              {bandCard}
-              {calendar}
+              {skills}
+              {mistakes}
             </View>
           </View>
         ) : (
           <>
             {sections}
-            {skillBars}
+            {chart}
+            {skills}
+            {mistakes}
             {essays}
-            {bandCard}
-            {calendar}
           </>
         )}
+        </SkeletonHandoff>
       </ScrollView>
     </SafeAreaView>
   );
@@ -232,11 +204,8 @@ const createStyles = (colors: ThemeColors) =>
       divider: { borderTopWidth: 1, borderTopColor: colors.border },
       rowTitle: { fontSize: 15, color: colors.text, fontWeight: "700" },
       count: { fontSize: 13, color: colors.subtleText, fontWeight: "700", fontVariant: ["tabular-nums"] },
+      mark: { fontSize: 16, color: colors.text, fontFamily: fontFamily.quicksand.bold },
       badge: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
       badgeText: { fontSize: 15, fontFamily: fontFamily.quicksand.bold },
-      bars: { gap: 16, paddingVertical: 16 },
-      barHead: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
-      bar: { height: 5, borderRadius: 3, overflow: "hidden" },
-      barFill: { height: 5, borderRadius: 3 },
     })
   );

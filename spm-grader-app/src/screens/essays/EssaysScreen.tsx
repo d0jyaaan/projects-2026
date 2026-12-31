@@ -6,6 +6,8 @@ import { StatusBar } from "expo-status-bar";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useLanguage } from "../../context/LanguageContext";
+import { SkeletonHandoff, SkeletonLine, SkeletonRows } from "../../components/motion";
+import { NoEssaysScene } from "../../components/Scenes";
 import { useTheme, ThemeColors } from "../../context/ThemeContext";
 import EssayGoal from "../../essays/EssayGoal";
 import EssayRow from "../../essays/EssayRow";
@@ -50,14 +52,14 @@ export default function EssaysScreen() {
               >
                 <Cover subject={s} style={[styles.book, wide && { height: 250 }]}>
                   <View style={styles.art}>
-                    <SubjectDrawing subject={s} width="100%" height={wide ? 118 : 92} />
+                    <SubjectDrawing subject={s} width="100%" pop height={wide ? 118 : 92} />
                   </View>
                   <View style={styles.label}>
                     <Text style={styles.name} numberOfLines={2}>
                       {ESSAY_NAME[s]}
                     </Text>
                     <View style={styles.numbers}>
-                      <Text style={styles.count}>{count}</Text>
+                      {loaded ? <Text style={styles.count}>{count}</Text> : <SkeletonLine width={52} height={10} style={{ marginVertical: 4 }} />}
                       {average != null && <Text style={styles.count}>{average}%</Text>}
                     </View>
                   </View>
@@ -67,9 +69,30 @@ export default function EssaysScreen() {
           })}
         </View>
 
-        {loaded && (
+        <SkeletonHandoff
+          ready={loaded}
+          label={t("Loading essays", "Memuatkan esei")}
+          skeleton={
+            <View style={{ marginTop: GAP }}>
+              <View style={[styles.list, { paddingVertical: 20, gap: 14 }]}>
+                <SkeletonLine width="42%" height={14} />
+                <SkeletonLine height={10} order={1} />
+              </View>
+              <View style={styles.section}>
+                <SkeletonLine width={130} height={16} order={2} style={{ marginBottom: 16 }} />
+                <SkeletonRows badge={58} />
+              </View>
+            </View>
+          }
+        >
           <View style={{ marginTop: GAP }}>
             <EssayGoal count={items.length} />
+          </View>
+
+        {items.length === 0 && (
+          <View style={styles.empty}>
+            <NoEssaysScene />
+            <Text style={styles.emptyText}>{t("No essays marked yet.", "Belum ada esei dinilai.")}</Text>
           </View>
         )}
 
@@ -90,6 +113,7 @@ export default function EssaysScreen() {
             </View>
           </View>
         )}
+        </SkeletonHandoff>
       </ScrollView>
     </SafeAreaView>
   );
@@ -108,6 +132,8 @@ const createStyles = (colors: ThemeColors) =>
       name: { fontSize: 16, lineHeight: 20, color: colors.text, fontFamily: fontFamily.quicksand.bold },
       numbers: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
       count: { fontSize: 13, color: colors.subtleText, fontWeight: "700" },
+      empty: { alignItems: "center", gap: 10, marginTop: 32 },
+      emptyText: { fontSize: 15, color: colors.subtleText },
       section: { marginTop: 28 },
       sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
       sectionTitle: { fontSize: 18, color: colors.text, fontFamily: fontFamily.quicksand.bold, marginBottom: 12 },

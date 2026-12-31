@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, StyleProp, ViewStyle } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { SkeletonHandoff, SkeletonLine } from "../components/motion";
+import { OfflineScene } from "../components/Scenes";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import { usePractice } from "./PracticeContext";
@@ -68,6 +69,7 @@ export default function QuestionPanel(props: QuestionPanelProps) {
     );
   return (
     <View style={[{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 }, props.style]}>
+      <OfflineScene still={!on} />
           <Text style={{ color: colors.subtleText, textAlign: "center" }}>{error}</Text>
           <TouchableOpacity
             onPress={retry}

@@ -100,7 +100,7 @@ function SubjectBook({
     >
       <Cover subject={subject} style={[styles.book, width > 220 && { height: 250 }, !available && { opacity: 0.5 }]}>
         <View style={styles.art}>
-          <SubjectDrawing subject={subject} width="100%" height={width > 220 ? 118 : 92} />
+          <SubjectDrawing subject={subject} width="100%" pop height={width > 220 ? 118 : 92} />
         </View>
         <View style={styles.label}>
           <Text style={styles.name} numberOfLines={2}>

@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { FinishedScene } from "../../components/Scenes";
 import { useTheme, ThemeColors } from "../../context/ThemeContext";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
@@ -113,6 +114,7 @@ export default function QuestionScreen() {
         <Header title={params.title ?? t("Practice", "Latihan")} />
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
           <View style={styles.summary}>
+            {answered.length > 0 && <FinishedScene size={150} still={!motion.on} />}
             <ScoreRing got={got} outOf={outOf}>
               {(n) => (
                 <Text style={styles.summaryBig}>
@@ -346,7 +348,7 @@ const createStyles = (colors: ThemeColors) =>
       navBtn: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
       nextBtn: { flex: 1, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
       nextText: { fontSize: 16, fontWeight: "800" },
-      summary: { paddingVertical: 22 },
+      summary: { paddingVertical: 22, alignItems: "center" },
       summaryBig: { fontSize: 36, color: colors.text, fontFamily: fontFamily.quicksand.bold },
       card: { backgroundColor: colors.surface, borderRadius: 18, padding: 16, gap: 16 },
       grownRow: { flexDirection: "row", alignItems: "center", gap: 12 },

@@ -1,5 +1,5 @@
 import React from "react";
-import { Text, TextInput, View, ActivityIndicator } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -19,6 +19,8 @@ import {
 import { ThemeProvider, useTheme } from "./src/context/ThemeContext";
 import { LanguageProvider } from "./src/context/LanguageContext";
 import { AppAlertProvider } from "./src/context/AppAlertContext";
+import { SkeletonHandoff, SkeletonLine, SkeletonRows } from "./src/components/motion";
+import { installElasticPull } from "./src/lib/elasticPull";
 import { NotificationProvider } from "./src/context/NotificationContext";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { fontFamily } from "./src/theme/typography";
@@ -57,6 +59,8 @@ TextAny.defaultProps.style = [{ fontFamily: fontFamily.nunito.regular }, TextAny
 TextInputAny.defaultProps = TextInputAny.defaultProps || {};
 TextInputAny.defaultProps.style = [{ fontFamily: fontFamily.nunito.regular }, TextInputAny.defaultProps.style];
 
+installElasticPull();
+
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -80,19 +84,24 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, isLoading, isGuest } = useAuth();
   const { colors } = useTheme();
 
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
-        <ActivityIndicator color={colors.heroRing} />
-      </View>
-    );
-  }
-
-  if (!user && !isGuest) {
-    return <SignInScreen />;
-  }
-
-  return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <SkeletonHandoff
+        fill
+        ready={!isLoading}
+        label="Loading"
+        skeleton={
+          <View style={{ padding: 20, paddingTop: 64, gap: 16 }}>
+            <SkeletonLine width={150} height={24} />
+            <SkeletonLine height={170} order={1} style={{ borderRadius: 26 }} />
+            <SkeletonRows badge={38} />
+          </View>
+        }
+      >
+        {user || isGuest ? children : <SignInScreen />}
+      </SkeletonHandoff>
+    </View>
+  );
 }
 
 export default function App() {
@@ -107,11 +116,7 @@ export default function App() {
   });
 
   if (!fontsLoaded) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator />
-      </View>
-    );
+    return <View style={{ flex: 1, backgroundColor: "#e7ece4" }} />;
   }
 
   return (

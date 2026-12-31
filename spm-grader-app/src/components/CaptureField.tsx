@@ -3,12 +3,11 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
 } from "react-native";
 import InputSection from "./InputSection";
 import { SubmissionContent, emptySubmissionContent, Subject } from "../types";
+import { ProgressButton } from "../components/motion";
 import { useTheme } from "../context/ThemeContext";
 import { useAppAlert } from "../context/AppAlertContext";
 import { ocrEssay, ocrSoalan } from "../../services/gradingApi";
@@ -63,7 +62,6 @@ export default function CaptureField({
   // transcription can never be graded against photos that no longer
   // match it.
   const [transcription, setTranscription] = useState<string | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
 
   const handleChange = (next: SubmissionContent) => {
     setValue(next);
@@ -75,7 +73,6 @@ export default function CaptureField({
   const handleProcess = async () => {
     if (value.photoUris.length === 0) return;
 
-    setIsProcessing(true);
     try {
       const text =
         kind === "essay"
@@ -87,8 +84,7 @@ export default function CaptureField({
       console.error(error);
       // error.message is written for developers; it is in the console.
       showAlert(copy.failedTitle, copy.failedFallback, undefined, "error");
-    } finally {
-      setIsProcessing(false);
+      return false;
     }
   };
 
@@ -114,29 +110,15 @@ export default function CaptureField({
       />
 
       {showProcessButton && (
-        <TouchableOpacity
+        <ProgressButton
+          style={styles.processButton}
+          textStyle={styles.processButtonText}
+          color={colors.heroRing}
+          onColor={colors.surface}
+          label={kind === "essay" ? copy.processEssay : copy.processSoalan}
+          expect={12000}
           onPress={handleProcess}
-          activeOpacity={0.9}
-          disabled={isProcessing}
-          accessibilityRole="button"
-          accessibilityLabel={kind === "essay" ? copy.processEssay : copy.processSoalan}
-          accessibilityState={{ disabled: isProcessing, busy: isProcessing }}
-        >
-          <View
-            style={[
-              styles.processButton,
-              { backgroundColor: colors.heroRing, opacity: isProcessing ? 0.7 : 1 },
-            ]}
-          >
-            {isProcessing ? (
-              <ActivityIndicator color={colors.surface} />
-            ) : (
-              <Text style={[styles.processButtonText, { color: colors.surface }]}>
-                {kind === "essay" ? copy.processEssay : copy.processSoalan}
-              </Text>
-            )}
-          </View>
-        </TouchableOpacity>
+        />
       )}
 
       {showTranscription && (

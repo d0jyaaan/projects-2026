@@ -7,6 +7,7 @@ import { Feather } from "@expo/vector-icons";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SkeletonHandoff, SkeletonLine, SkeletonRows } from "../../components/motion";
+import { LoadingScene, OfflineScene } from "../../components/Scenes";
 import { useTheme, ThemeColors } from "../../context/ThemeContext";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
@@ -69,7 +70,7 @@ function SubjectSkeleton({ subject }: { subject: SubjectId }) {
             </View>
           </View>
         </Cover>
-        <SkeletonLine height={56} order={2} color={p.accent} style={{ borderRadius: 18, marginVertical: 14 }} />
+        <LoadingScene size={150} style={{ alignSelf: "center", marginVertical: 12 }} />
         <SkeletonRows rows={5} badge={38} color={p.accent} />
       </View>
     </SafeAreaView>
@@ -109,6 +110,7 @@ function SubjectPage() {
         <View style={styles.center}>
           {failed ? (
             <>
+              <OfflineScene />
               <Text style={styles.rowTitle}>
                 {t(`Can't load ${name}. Check your connection.`, `${name} tidak dapat dimuatkan. Semak sambungan anda.`)}
               </Text>

@@ -16,6 +16,7 @@ import { StatusBar } from "expo-status-bar";
 import { Feather } from "@expo/vector-icons";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { NoQuestionsScene } from "../../components/Scenes";
 import { useTheme, ThemeColors } from "../../context/ThemeContext";
 import { RootStackParamList } from "../../navigation/types";
 import { withFontFamily, fontFamily } from "../../theme/typography";
@@ -315,6 +316,7 @@ export default function QuestionBrowserScreen() {
         style={{ flex: 1 }}
         ListEmptyComponent={
           <View style={styles.empty}>
+            <NoQuestionsScene />
             <Text style={styles.emptyTitle}>
               {lang === "ms" ? "Tiada padanan" : "Nothing matches"}
             </Text>
