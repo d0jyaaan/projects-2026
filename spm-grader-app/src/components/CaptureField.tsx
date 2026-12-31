@@ -85,12 +85,8 @@ export default function CaptureField({
       onTextResolved(text.trim());
     } catch (error) {
       console.error(error);
-      showAlert(
-        copy.failedTitle,
-        error instanceof Error ? error.message : copy.failedFallback,
-        undefined,
-        "error"
-      );
+      // error.message is written for developers; it is in the console.
+      showAlert(copy.failedTitle, copy.failedFallback, undefined, "error");
     } finally {
       setIsProcessing(false);
     }

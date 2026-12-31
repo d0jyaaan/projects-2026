@@ -19,7 +19,11 @@ export default function SignInScreen() {
     try {
       await signInWithGoogle();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't sign in. Try again.");
+      console.error(e);
+      // The real reason names setup steps (Firebase, .env), so only show it in development.
+      setError(
+        __DEV__ && e instanceof Error ? e.message : "Couldn't sign in. Check your connection and try again."
+      );
     } finally {
       setIsSigningIn(false);
     }

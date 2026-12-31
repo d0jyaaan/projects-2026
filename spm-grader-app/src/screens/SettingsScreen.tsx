@@ -13,18 +13,8 @@ import { SwitchButton } from "../components/motion";
 import useStudyMotion from "../hooks/useStudyMotion";
 import { Segmented } from "../practice/ui";
 import { RootStackParamList } from "../navigation/types";
-import { addHistoryItem, clearHistory, loadHistory } from "../../services/historyStorage";
+import { clearHistory, loadHistory } from "../../services/historyStorage";
 import { getMe, MeResponse } from "../../services/billingApi";
-import {
-  sampleQuestionText,
-  sampleEssayText,
-  sampleResult,
-  buildSampleHistoryItem,
-  sampleQuestionTextEnglish,
-  sampleEssayTextEnglish,
-  sampleResultEnglish,
-  buildSampleHistoryItemEnglish,
-} from "../sampleData";
 import { withFontFamily, fontFamily } from "../theme/typography";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
@@ -56,34 +46,6 @@ export default function SettingsScreen() {
       { text: "Cancel", style: "cancel" },
       { text: "Sign out", style: "destructive", onPress: signOut },
     ]);
-  };
-
-  const handlePreviewSample = () => {
-    navigation.navigate("Results", { item: buildSampleHistoryItem() });
-  };
-
-  const handleAddSampleToHistory = async () => {
-    await addHistoryItem({
-      subject: "bm",
-      questionText: sampleQuestionText,
-      essayText: sampleEssayText,
-      result: sampleResult,
-    });
-    showAlert("Added", "Sample result added to History — no API call made.", undefined, "success");
-  };
-
-  const handlePreviewSampleEnglish = () => {
-    navigation.navigate("Results", { item: buildSampleHistoryItemEnglish() });
-  };
-
-  const handleAddSampleToHistoryEnglish = async () => {
-    await addHistoryItem({
-      subject: "english",
-      questionText: sampleQuestionTextEnglish,
-      essayText: sampleEssayTextEnglish,
-      result: sampleResultEnglish,
-    });
-    showAlert("Added", "Sample result added to History — no API call made.", undefined, "success");
   };
 
   const handleExportHistory = async () => {
@@ -259,69 +221,6 @@ export default function SettingsScreen() {
           </View>
           <Text style={styles.versionText}>v{APP_VERSION}</Text>
         </TouchableOpacity>
-
-        <View style={styles.devSection}>
-          <Text style={styles.devLabel}>Developer</Text>
-          <Text style={styles.devSubtext}>
-            Preview UI changes using a fixed sample result — no API calls, no cost.
-          </Text>
-
-          <Text style={styles.devSubLabel}>Bahasa Melayu</Text>
-
-          <TouchableOpacity
-            style={styles.devButton}
-            onPress={handlePreviewSample}
-            activeOpacity={0.85}
-          >
-            <View style={[styles.setIcon, { backgroundColor: colors.mintBg }]}>
-              <Feather name="eye" size={15} color={colors.mintDeep} />
-            </View>
-            <Text style={styles.devButtonText}>
-              Preview sample result
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.devButton}
-            onPress={handleAddSampleToHistory}
-            activeOpacity={0.85}
-          >
-            <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
-              <Feather name="package" size={15} color={colors.skyDeep} />
-            </View>
-            <Text style={styles.devButtonText}>
-              Add sample to History
-            </Text>
-          </TouchableOpacity>
-
-          <Text style={[styles.devSubLabel, { marginTop: 6 }]}>English</Text>
-
-          <TouchableOpacity
-            style={styles.devButton}
-            onPress={handlePreviewSampleEnglish}
-            activeOpacity={0.85}
-          >
-            <View style={[styles.setIcon, { backgroundColor: colors.mintBg }]}>
-              <Feather name="eye" size={15} color={colors.mintDeep} />
-            </View>
-            <Text style={styles.devButtonText}>
-              Preview sample result
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.devButton}
-            onPress={handleAddSampleToHistoryEnglish}
-            activeOpacity={0.85}
-          >
-            <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
-              <Feather name="package" size={15} color={colors.skyDeep} />
-            </View>
-            <Text style={styles.devButtonText}>
-              Add sample to History
-            </Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -403,45 +302,6 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.subtleText,
       marginTop: 10,
       marginBottom: 8,
-    },
-    devSection: {
-      marginTop: 14,
-      gap: 10,
-    },
-    devLabel: {
-      fontSize: 12,
-      fontWeight: "700",
-      letterSpacing: 0.6,
-      textTransform: "uppercase",
-      color: colors.subtleText,
-      marginBottom: 4,
-    },
-    devSubtext: {
-      fontSize: 12.5,
-      color: colors.subtleText,
-      marginBottom: 2,
-    },
-    devSubLabel: {
-      fontSize: 11,
-      fontFamily: fontFamily.quicksand.bold,
-      color: colors.faintText,
-      marginTop: 2,
-    },
-    devButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      backgroundColor: colors.surface,
-      borderRadius: 18,
-      borderWidth: 1,
-      borderColor: colors.border,
-      paddingVertical: 12,
-      paddingHorizontal: 14,
-    },
-    devButtonText: {
-      fontSize: 13,
-      fontFamily: fontFamily.quicksand.bold,
-      color: colors.text,
     },
     switchTrack: {
       width: 46,
