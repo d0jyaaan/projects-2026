@@ -252,10 +252,10 @@ export function OfflineScene({ size = 160, still, style }: SceneProps) {
   );
 }
 
-/** A book whose page keeps turning. */
+/** A book whose page turns over and back. */
 export function LoadingScene({ size = 160, still, style }: SceneProps) {
   const { colors } = useTheme();
-  const t = useClock(1500, 0, still);
+  const t = useClock(2600, 0, still);
   const l = look(colors);
   return (
     <Stage size={size} style={style}>
@@ -263,7 +263,7 @@ export function LoadingScene({ size = 160, still, style }: SceneProps) {
         <Path d="M100 44Q72 28 38 36V118Q72 110 100 126Q128 110 162 118V36Q128 28 100 44Z" {...l.paper} />
         <Path d="M54 58Q70 55 86 62M54 76Q70 73 86 80M114 62Q130 55 146 58M114 80Q130 73 146 76" {...l.rule} />
       </Layer>
-      <Layer origin={[100, 80]} style={{ transform: [{ scaleX: keys(t, [[0, 1], [1, -1]]) }] }}>
+      <Layer origin={[100, 80]} style={{ transform: [{ scaleX: keys(t, [[0, 1], [0.5, -1], [1, 1]]) }] }}>
         <Path d="M100 44Q128 28 162 36V118Q128 110 100 126Z" fill={colors.mintBg} stroke={colors.heroRing} strokeWidth={3} strokeLinejoin="round" />
       </Layer>
       <Layer>

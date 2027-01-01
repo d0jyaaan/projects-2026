@@ -76,10 +76,13 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
   const key = `practice.v1.${user?.uid ?? "guest"}`;
   const [state, setState] = useState<Stored>(EMPTY);
   const [ready, setReady] = useState(false);
+  /** Cleared before the saved answers were read, so they must not come back. */
+  const cleared = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let alive = true;
+    cleared.current = false;
     setReady(false);
     AsyncStorage.getItem(key)
       .then((raw) => {
@@ -94,7 +97,7 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
           const owner = subjectOf(single?.ids[0] ?? "") ?? "fizik";
           const papers =
             parsed.papers ?? (single ? { [owner]: { ...defaultPaper(owner), ...single, ids: single.ids.filter((id) => subjectOf(id) === owner) } } : {});
-          setState({ ...EMPTY, ...parsed, papers });
+          setState({ ...EMPTY, ...parsed, papers, ...(cleared.current && { progress: {}, log: [] }) });
         } else {
           setState(EMPTY);
         }
@@ -230,7 +233,10 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
     [subject]
   );
 
-  const clearAllProgress = useCallback(() => setState((s) => ({ ...s, progress: {}, log: [] })), []);
+  const clearAllProgress = useCallback(() => {
+    cleared.current = true;
+    setState((s) => ({ ...s, progress: {}, log: [] }));
+  }, []);
 
   const value = useMemo<PracticeValue>(
     () => ({

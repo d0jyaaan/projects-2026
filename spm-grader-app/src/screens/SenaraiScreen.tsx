@@ -29,7 +29,17 @@ export default function SenaraiScreen() {
   const items = useMemo(() => (subject ? filterBySubject(all, subject) : all), [all, subject]);
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const remove = (id: string) => deleteHistoryItem(id).then(reload);
+  const remove = (id: string) =>
+    deleteHistoryItem(id)
+      .then(reload)
+      .catch(() =>
+        showAlert(
+          t("Couldn't delete this essay", "Esei ini tidak dapat dipadam"),
+          t("Something went wrong. Please try again.", "Ada masalah. Sila cuba lagi."),
+          undefined,
+          "error"
+        )
+      );
   // Holding the bin deletes straight away; a tap asks first.
   const confirmDelete = (id: string) =>
     showAlert(t("Delete this essay?", "Padam esei ini?"), t("This can't be undone.", "Tindakan ini tidak boleh dibatalkan."), [

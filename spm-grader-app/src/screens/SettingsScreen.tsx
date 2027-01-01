@@ -52,12 +52,12 @@ export default function SettingsScreen() {
   };
 
   const handleExportHistory = async () => {
-    const history = await loadHistory();
-    if (history.length === 0 && !hasPracticeHistory(progress, log)) {
-      showAlert("Nothing to export", "You don't have any marked essays or practice answers yet.");
-      return;
-    }
     try {
+      const history = await loadHistory();
+      if (history.length === 0 && !hasPracticeHistory(progress, log)) {
+        showAlert("Nothing to export", "You don't have any marked essays or practice answers yet.");
+        return;
+      }
       await shareHistoryExport(buildHistoryExport(history, progress, log));
     } catch (error) {
       showAlert("Export failed", error instanceof Error ? error.message : "Something went wrong.", undefined, "error");
@@ -72,9 +72,13 @@ export default function SettingsScreen() {
         style: "destructive",
         hold: true,
         onPress: async () => {
-          await clearHistory();
-          clearAllProgress();
-          showAlert("Cleared", "Your history has been cleared.", undefined, "success");
+          try {
+            await clearHistory();
+            clearAllProgress();
+            showAlert("Cleared", "Your history has been cleared.", undefined, "success");
+          } catch {
+            showAlert("Couldn't clear your history", "Something went wrong. Please try again.", undefined, "error");
+          }
         },
       },
     ]);
