@@ -27,7 +27,7 @@ export default function SettingsScreen() {
   const { user, signOut } = useAuth();
   const { lang, setLang } = useLanguage();
   const motion = useStudyMotion();
-  const { progress, log, clearAllProgress } = usePractice();
+  const { progress, log, clearAllProgress, ready } = usePractice();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -181,7 +181,7 @@ export default function SettingsScreen() {
 
         <Text style={styles.sectionLabel}>Data</Text>
 
-        <TouchableOpacity style={styles.row} onPress={handleExportHistory} activeOpacity={0.85}>
+        <TouchableOpacity style={styles.row} onPress={handleExportHistory} disabled={!ready} activeOpacity={0.85}>
           <View style={[styles.setIcon, { backgroundColor: colors.skyBg }]}>
             <Feather name="download" size={15} color={colors.skyDeep} />
           </View>
