@@ -200,14 +200,23 @@ function SubjectPage() {
         </TouchableOpacity>
 
         <View style={styles.actionRow}>
-          <TouchableOpacity style={styles.action} onPress={() => navigation.navigate("QuestionBrowser")} accessibilityRole="button">
-            <Feather name="search" size={18} color={p.accent} />
-            <Text style={styles.actionText}>{t("Browse questions", "Cari soalan")}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.action} onPress={() => navigation.navigate("PaperBuilder")} accessibilityRole="button">
-            <Feather name="file-text" size={18} color={p.accent} />
-            <Text style={styles.actionText}>{t("Build a paper", "Bina kertas")}</Text>
-          </TouchableOpacity>
+          {(
+            [
+              ["search", wide ? t("Browse questions", "Cari soalan") : t("Browse", "Cari soalan"), "QuestionBrowser"],
+              ["file-text", t("Build a paper", "Bina kertas"), "PaperBuilder"],
+              ["award", t("Full paper", "Kertas penuh"), "ExamPaper"],
+            ] as const
+          ).map(([icon, label, to]) => (
+            <TouchableOpacity
+              key={to}
+              style={[styles.action, !wide && styles.actionNarrow]}
+              onPress={() => navigation.navigate(to)}
+              accessibilityRole="button"
+            >
+              <Feather name={icon} size={18} color={p.accent} />
+              <Text style={styles.actionText}>{label}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
 
         {due.length > 0 && (
@@ -361,6 +370,7 @@ const createStyles = (colors: ThemeColors) =>
         paddingHorizontal: 10,
         minHeight: 52,
       },
+      actionNarrow: { flexDirection: "column", gap: 6, paddingHorizontal: 4, paddingVertical: 12, minHeight: 68 },
       actionText: { fontSize: 14, color: colors.text, fontWeight: "800" },
       banner: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 18, padding: 15, marginTop: 10 },
       bannerText: { flex: 1, fontSize: 14, fontWeight: "800" },

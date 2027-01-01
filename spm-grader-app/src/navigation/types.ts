@@ -15,6 +15,7 @@ export type RootStackParamList = {
   QuestionBrowser: { filter?: Partial<QuestionFilter>; title?: string } | undefined;
   Question: { ids: string[]; index: number; mode: "drill" | "browse"; title?: string };
   PaperBuilder: undefined;
+  ExamPaper: undefined;
   PracticeProgress: undefined;
   WeakTopics: undefined;
   Profile: undefined;

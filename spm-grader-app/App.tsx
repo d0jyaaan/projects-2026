@@ -40,6 +40,7 @@ import SubjectScreen from "./src/screens/practice/SubjectScreen";
 import QuestionBrowserScreen from "./src/screens/practice/QuestionBrowserScreen";
 import QuestionScreen from "./src/screens/practice/QuestionScreen";
 import PaperBuilderScreen from "./src/screens/practice/PaperBuilderScreen";
+import ExamPaperScreen from "./src/screens/practice/ExamPaperScreen";
 import PracticeProgressScreen from "./src/screens/practice/PracticeProgressScreen";
 import WeakTopicsScreen from "./src/screens/practice/WeakTopicsScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
@@ -142,6 +143,7 @@ export default function App() {
                     <Stack.Screen name="QuestionBrowser" component={QuestionBrowserScreen} />
                     <Stack.Screen name="Question" component={QuestionScreen} />
                     <Stack.Screen name="PaperBuilder" component={PaperBuilderScreen} />
+                    <Stack.Screen name="ExamPaper" component={ExamPaperScreen} />
                     <Stack.Screen name="PracticeProgress" component={PracticeProgressScreen} />
                     <Stack.Screen name="WeakTopics" component={WeakTopicsScreen} />
                     <Stack.Screen name="Profile" component={ProfileScreen} />

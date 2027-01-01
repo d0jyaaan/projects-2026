@@ -21,6 +21,7 @@ import {
 import { layoutFigures } from "./figureLayout";
 import { PaperDraft, PaperLang } from "./PracticeContext";
 import { loadFull } from "./remote";
+import { ExamFormat, sectionRule } from "./examPaper";
 
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -87,6 +88,11 @@ const BASE_CSS = `
   .nameline { display: flex; gap: 18pt; border-top: 1.2pt solid #111; border-bottom: 1.2pt solid #111; padding: 5pt 0; margin: 10pt 0 10pt; font-size: 10pt; }
   .nameline span:first-child { flex: 1; }
   .instr { font-size: 10pt; margin-bottom: 10pt; }
+  .exam .q { page-break-inside: auto; break-inside: auto; }
+  .exam .mcq, .exam .part, .sec { page-break-inside: avoid; break-inside: avoid; }
+  .exam .part { page-break-after: avoid; break-after: avoid; }
+  .rule { height: 21pt; border-bottom: 0.8pt dotted #777; }
+  .sec { margin: 6pt 0 10pt; text-align: center; page-break-after: avoid; break-after: avoid; }
   .en { font-style: italic; color: #333; }
   .q { display: flex; gap: 8pt; margin: 0 0 13pt; page-break-inside: avoid; break-inside: avoid; }
   .num { width: 18pt; flex: none; font-weight: bold; }
@@ -150,15 +156,43 @@ function optionHtml(v: string | { ms: string; en: string }, lang: PaperLang): st
 const paperSubject = (paper: PaperDraft) => subjectName(subjectOf(paper.ids[0] ?? "") ?? "fizik", "ms");
 const defaultTitle = (paper: PaperDraft) => `Latihan ${paperSubject(paper)}`;
 
-function header(paper: PaperDraft, qs: Question[], heading: string): string {
-  const marks = qs.reduce((s, q) => s + questionMarks(q), 0);
+/** "1 jam 15 minit / 1 hour 15 minutes" */
+function duration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const ms = [h ? `${h} jam` : "", m ? `${m} minit` : ""].filter(Boolean).join(" ");
+  const en = [h ? `${h} ${h === 1 ? "hour" : "hours"}` : "", m ? `${m} minutes` : ""].filter(Boolean).join(" ");
+  return `${ms} / ${en}`;
+}
+
+/** With `exam`, marks count only the questions a student answers. */
+function header(paper: PaperDraft, qs: Question[], heading: string, exam?: ExamFormat): string {
+  const marks = exam?.marks ?? qs.reduce((s, q) => s + questionMarks(q), 0);
   return `
     ${paper.subtitle ? `<div class="school">${esc(paper.subtitle)}</div>` : ""}
     <h1>${esc(heading)}</h1>
-    <div class="meta">${esc(paperSubject(paper))} · ${qs.length} soalan / questions · ${marks} markah / marks</div>`;
+    <div class="meta">${esc(paperSubject(paper))} · ${qs.length} soalan / questions · ${marks} markah / marks${exam ? ` · ${duration(exam.minutes)}` : ""}</div>`;
 }
 
-export async function questionPaperHtml(paper: PaperDraft): Promise<string> {
+/** Room to answer, by marks: ruled lines, or blank space for maths working. */
+function answerSpace(q: Question, marks: number): string {
+  const lines = Math.min(12, Math.max(2, marks + 1));
+  if (subjectOf(q.id) === "matematik-tambahan") return `<div style="height:${lines * 26}pt"></div>`;
+  return `<div style="margin-bottom:6pt">${`<div class="rule"></div>`.repeat(lines)}</div>`;
+}
+
+/** A section's heading, printed above its first question. */
+function sectionHtml(exam: ExamFormat | undefined, index: number, lang: PaperLang): string {
+  const sec = exam?.sections.find((x) => x.from === index + 1);
+  if (!sec) return "";
+  const rule = sectionRule(sec);
+  const name = sec.key ? { ms: `Bahagian ${sec.key}`, en: `Section ${sec.key}` } : null;
+  const title = name ? (lang === "both" ? `${name.ms} / <span class="en">${name.en}</span>` : name[lang]) : "";
+  return `<div class="sec">${title ? `<b>${title}</b> [${sec.marks} ${lang === "en" ? "marks" : "markah"}]` : ""}${bi(rule, lang)}</div>`;
+}
+
+/** `exam` prints the paper in sections, with the time and marks of a real one. */
+export async function questionPaperHtml(paper: PaperDraft, exam?: ExamFormat): Promise<string> {
   // Full records (text, options, figures) come from Supabase or the cache.
   const full = await loadFull(paper.ids, getQuestion);
   const qs = paper.ids.map((id) => full[id]).filter((q): q is Question => !!q);
@@ -187,12 +221,12 @@ export async function questionPaperHtml(paper: PaperDraft): Promise<string> {
       parts = q.parts
         .map(
           (p) =>
-            `<div class="part"><b>${esc(p.label)}</b><div>${bi(p.stem, lang)}</div><span class="m">[${p.marks}]</span></div><div class="lines"></div>`
+            `<div class="part"><b>${esc(p.label)}</b><div>${bi(p.stem, lang)}</div><span class="m">[${p.marks}]</span></div>${exam ? answerSpace(q, p.marks) : `<div class="lines"></div>`}`
         )
         .join("");
     }
-    blocks.push(`
-      <div class="q">
+    blocks.push(`${sectionHtml(exam, i, lang)}
+      <div class="q ${q.type}">
         <div class="num">${i + 1}</div>
         <div class="body">
           ${bi(q.stem, lang)}
@@ -204,7 +238,7 @@ export async function questionPaperHtml(paper: PaperDraft): Promise<string> {
       </div>`);
   }
 
-  const instr = paper.instructions
+  const instr = paper.instructions && !exam
     ? `<div class="instr">${bi(
         {
           ms: "Jawab semua soalan. Bagi setiap soalan objektif, pilih satu jawapan sahaja.",
@@ -214,15 +248,15 @@ export async function questionPaperHtml(paper: PaperDraft): Promise<string> {
       )}</div>`
     : "";
 
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head><body>
-    ${header(paper, qs, paper.title || defaultTitle(paper))}
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head><body${exam ? ` class="exam"` : ""}>
+    ${header(paper, qs, paper.title || defaultTitle(paper), exam)}
     <div class="nameline"><span>Nama / Name: ____________________________</span><span>Kelas / Class: ________</span><span>Markah: ____</span></div>
     ${instr}
     ${blocks.join("")}
   </body></html>`;
 }
 
-export async function answerSchemeHtml(paper: PaperDraft): Promise<string> {
+export async function answerSchemeHtml(paper: PaperDraft, exam?: ExamFormat): Promise<string> {
   // Full records (text, options, figures) come from Supabase or the cache.
   const full = await loadFull(paper.ids, getQuestion);
   const qs = paper.ids.map((id) => full[id]).filter((q): q is Question => !!q);
@@ -266,7 +300,7 @@ export async function answerSchemeHtml(paper: PaperDraft): Promise<string> {
     .join("");
 
   return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head><body>
-    ${header(paper, qs, `Skema Jawapan · ${paper.title || defaultTitle(paper)}`)}
+    ${header(paper, qs, `Skema Jawapan · ${paper.title || defaultTitle(paper)}`, exam)}
     <div class="grid">${quick}</div>
     <table><thead><tr><th style="width:24pt">No.</th><th>Jawapan</th><th>${
       lang === "ms" ? "Pilihan / catatan" : "Option / notes"
