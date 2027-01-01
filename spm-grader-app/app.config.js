@@ -61,6 +61,9 @@ export default {
       firebaseProjectId: process.env.FIREBASE_PROJECT_ID,
       firebaseAppId: process.env.FIREBASE_APP_ID,
       googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID,
+      // Question bank (public read). The publishable key is safe to ship.
+      supabaseUrl: process.env.SUPABASE_URL,
+      supabaseKey: process.env.SUPABASE_KEY,
       eas: {
         projectId: "58899fdb-6dc8-4128-99eb-d759030e8ad9",
       },

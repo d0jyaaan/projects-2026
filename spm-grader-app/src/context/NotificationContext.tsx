@@ -32,16 +32,17 @@ const NOTIFY_COPY = {
     errorTitle: "Penilaian gagal",
   },
   english: {
-    doneTitle: "Essay graded!",
+    doneTitle: "Essay marked!",
     doneBody: (title: string) => `${title} is ready to view. Tap to see your results.`,
-    errorTitle: "Grading failed",
+    errorTitle: "Marking failed",
   },
 } as const;
 
 interface NotificationContextValue {
   notifications: AppNotification[];
   unreadCount: number;
-  pendingJobCount: number;
+  /** Essays being marked now, newest first. */
+  pendingJobs: PendingJob[];
   markRead: (id: string) => void;
   markAllRead: () => void;
   clearAll: () => void;
@@ -165,7 +166,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     () => ({
       notifications,
       unreadCount: notifications.filter((n) => !n.read).length,
-      pendingJobCount: pendingJobs.length,
+      pendingJobs,
       markRead,
       markAllRead,
       clearAll,

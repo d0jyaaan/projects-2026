@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { Feather } from "@expo/vector-icons";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { useLanguage } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext";
 import { withFontFamily, fontFamily } from "../theme/typography";
 import useReducedMotion from "../hooks/useReducedMotion";
@@ -11,13 +12,15 @@ import useReducedMotion from "../hooks/useReducedMotion";
 const ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   Home: "home",
   "Nilai Esei": "edit-2",
+  Practice: "book-open",
   Settings: "settings",
 };
 
-const LABELS: Record<string, string> = {
-  Home: "Home",
-  "Nilai Esei": "Nilai Esei",
-  Settings: "Settings",
+const LABELS: Record<string, { en: string; ms: string }> = {
+  Home: { en: "Home", ms: "Utama" },
+  "Nilai Esei": { en: "Essays", ms: "Nilai Esei" },
+  Practice: { en: "Practice", ms: "Latihan" },
+  Settings: { en: "Settings", ms: "Tetapan" },
 };
 
 /** A single tab -- its own small press-in bounce, gated behind Reduce
@@ -48,6 +51,8 @@ function TabButton({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFocused]);
 
+  const { lang } = useLanguage();
+  const label = LABELS[route.name]?.[lang] ?? route.name;
   const iconName = ICONS[route.name] ?? "circle";
   const styles = createStyles(colors);
 
@@ -57,7 +62,7 @@ function TabButton({
       activeOpacity={0.8}
       style={styles.tab}
       accessibilityRole="tab"
-      accessibilityLabel={route.name}
+      accessibilityLabel={label}
       accessibilityState={{ selected: isFocused }}
     >
       <Animated.View
@@ -69,7 +74,7 @@ function TabButton({
       >
         <Feather name={iconName} size={18} color={isFocused ? colors.surface : colors.subtleText} />
         <Text style={[styles.tabLabel, { color: isFocused ? colors.surface : colors.subtleText }]} numberOfLines={1}>
-          {LABELS[route.name] ?? route.name}
+          {label}
         </Text>
       </Animated.View>
     </TouchableOpacity>

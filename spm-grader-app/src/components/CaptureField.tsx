@@ -3,12 +3,11 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
 } from "react-native";
 import InputSection from "./InputSection";
 import { SubmissionContent, emptySubmissionContent, Subject } from "../types";
+import { ProgressButton } from "../components/motion";
 import { useTheme } from "../context/ThemeContext";
 import { useAppAlert } from "../context/AppAlertContext";
 import { ocrEssay, ocrSoalan } from "../../services/gradingApi";
@@ -22,24 +21,26 @@ interface CaptureFieldProps {
    * Write mode, or the transcription once Scan mode has been processed. */
   onTextResolved: (text: string) => void;
   language: Subject;
+  /** Whether anything has been typed or photographed. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const CAPTURE_COPY = {
   bm: {
     processEssay: "Proses gambar",
     processSoalan: "Ekstrak soalan",
-    transcriptionLabelEssay: "Teks transkripsi — semak ia sepadan dengan gambar anda:",
-    transcriptionLabelSoalan: "Soalan diekstrak — semak ia sepadan dengan gambar anda:",
-    failedTitle: "Pemprosesan gagal",
-    failedFallback: "Sesuatu tidak kena. Sila cuba lagi.",
+    transcriptionLabelEssay: "Teks transkripsi. Semak ia sepadan dengan gambar anda:",
+    transcriptionLabelSoalan: "Soalan diekstrak. Semak ia sepadan dengan gambar anda:",
+    failedTitle: "Gambar tidak dapat dibaca",
+    failedFallback: "Semak sambungan internet anda, atau ambil gambar yang lebih jelas.",
   },
   english: {
     processEssay: "Process photos",
     processSoalan: "Extract question",
-    transcriptionLabelEssay: "Transcribed text — check it matches your photos:",
-    transcriptionLabelSoalan: "Extracted question — check it matches your photo:",
-    failedTitle: "Processing failed",
-    failedFallback: "Something went wrong. Please try again.",
+    transcriptionLabelEssay: "Transcribed text. Check it matches your photos:",
+    transcriptionLabelSoalan: "Extracted question. Check it matches your photo:",
+    failedTitle: "Couldn't read your photos",
+    failedFallback: "Check your internet connection, or take a clearer photo.",
   },
 } as const;
 
@@ -49,6 +50,7 @@ export default function CaptureField({
   kind,
   onTextResolved,
   language,
+  onDirtyChange,
 }: CaptureFieldProps) {
   const { colors } = useTheme();
   const { showAlert } = useAppAlert();
@@ -60,18 +62,17 @@ export default function CaptureField({
   // transcription can never be graded against photos that no longer
   // match it.
   const [transcription, setTranscription] = useState<string | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
 
   const handleChange = (next: SubmissionContent) => {
     setValue(next);
     setTranscription(null);
+    onDirtyChange?.(!!next.text.trim() || next.photoUris.length > 0);
     onTextResolved(next.mode === "text" ? next.text.trim() : "");
   };
 
   const handleProcess = async () => {
     if (value.photoUris.length === 0) return;
 
-    setIsProcessing(true);
     try {
       const text =
         kind === "essay"
@@ -81,14 +82,9 @@ export default function CaptureField({
       onTextResolved(text.trim());
     } catch (error) {
       console.error(error);
-      showAlert(
-        copy.failedTitle,
-        error instanceof Error ? error.message : copy.failedFallback,
-        undefined,
-        "error"
-      );
-    } finally {
-      setIsProcessing(false);
+      // error.message is written for developers; it is in the console.
+      showAlert(copy.failedTitle, copy.failedFallback, undefined, "error");
+      return false;
     }
   };
 
@@ -111,34 +107,18 @@ export default function CaptureField({
         value={value}
         onChange={handleChange}
         language={language}
-        icon={kind === "soalan" ? "feather" : "file-text"}
-        decoration={kind === "soalan" ? "leaf" : "bulb"}
       />
 
       {showProcessButton && (
-        <TouchableOpacity
+        <ProgressButton
+          style={styles.processButton}
+          textStyle={styles.processButtonText}
+          color={colors.heroRing}
+          onColor={colors.surface}
+          label={kind === "essay" ? copy.processEssay : copy.processSoalan}
+          expect={12000}
           onPress={handleProcess}
-          activeOpacity={0.9}
-          disabled={isProcessing}
-          accessibilityRole="button"
-          accessibilityLabel={kind === "essay" ? copy.processEssay : copy.processSoalan}
-          accessibilityState={{ disabled: isProcessing, busy: isProcessing }}
-        >
-          <View
-            style={[
-              styles.processButton,
-              { backgroundColor: colors.heroRing, opacity: isProcessing ? 0.7 : 1 },
-            ]}
-          >
-            {isProcessing ? (
-              <ActivityIndicator color={colors.surface} />
-            ) : (
-              <Text style={[styles.processButtonText, { color: colors.surface }]}>
-                {kind === "essay" ? copy.processEssay : copy.processSoalan}
-              </Text>
-            )}
-          </View>
-        </TouchableOpacity>
+        />
       )}
 
       {showTranscription && (

@@ -13,7 +13,7 @@ interface BandPieChartProps {
 
 const EMPTY_TEXT: Record<Subject, string> = {
   bm: "Belum ada esei dinilai.",
-  english: "No essays graded yet.",
+  english: "No essays marked yet.",
 };
 
 const UNIT_LABEL: Record<Subject, string> = { bm: "esei", english: "essays" };

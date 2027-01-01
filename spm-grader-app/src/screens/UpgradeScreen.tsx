@@ -119,7 +119,7 @@ export default function UpgradeScreen() {
           {isSubscribed ? (
             <>
               <Text style={styles.title}>You're on Pro</Text>
-              <Text style={styles.subtitle}>Unlimited essay grading, no monthly cap.</Text>
+              <Text style={styles.subtitle}>Unlimited essay marking, no monthly cap.</Text>
 
               <TouchableOpacity
                 style={[styles.subscribeButton, styles.manageButton, { borderColor: colors.border }]}
@@ -141,14 +141,14 @@ export default function UpgradeScreen() {
               <Text style={styles.title}>SPM Grader Pro</Text>
               <Text style={styles.subtitle}>
                 {me
-                  ? `${me.grades_used_this_period} of ${me.free_limit} free grades used this month.`
-                  : "Unlock unlimited essay grading."}
+                  ? `${me.grades_used_this_period} of ${me.free_limit} free essays used this month.`
+                  : "Unlock unlimited essay marking."}
               </Text>
 
               <View style={styles.card}>
                 <View style={styles.cardRow}>
                   <Feather name="check-circle" size={16} color={colors.mintDeep} />
-                  <Text style={styles.cardRowText}>Unlimited essay grading</Text>
+                  <Text style={styles.cardRowText}>Unlimited essay marking</Text>
                 </View>
                 <View style={styles.cardRow}>
                   <Feather name="check-circle" size={16} color={colors.mintDeep} />
@@ -156,7 +156,7 @@ export default function UpgradeScreen() {
                 </View>
                 <View style={styles.cardRow}>
                   <Feather name="check-circle" size={16} color={colors.mintDeep} />
-                  <Text style={styles.cardRowText}>Priority grading queue</Text>
+                  <Text style={styles.cardRowText}>Priority marking queue</Text>
                 </View>
               </View>
 

@@ -8,19 +8,19 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "API_BASE_URL": "https://spm-grading-api.onrender.com"
+        "API_BASE_URL": "https://spm-grading-api-efr6edbg2a-as.a.run.app"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
-        "API_BASE_URL": "https://spm-grading-api.onrender.com"
+        "API_BASE_URL": "https://spm-grading-api-efr6edbg2a-as.a.run.app"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "API_BASE_URL": "https://spm-grading-api.onrender.com"
+        "API_BASE_URL": "https://spm-grading-api-efr6edbg2a-as.a.run.app"
       }
     }
   },

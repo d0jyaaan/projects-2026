@@ -44,7 +44,7 @@ const COPY: Record<
   english: {
     prevMonth: "Previous month",
     nextMonth: "Next month",
-    essaysGraded: (n) => `${n} ${n === 1 ? "essay" : "essays"} graded`,
+    essaysGraded: (n) => `${n} ${n === 1 ? "essay" : "essays"} marked`,
     essay: "Essays",
     average: "Average",
     bestBand: "Best band",

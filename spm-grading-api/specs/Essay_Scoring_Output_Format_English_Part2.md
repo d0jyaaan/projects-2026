@@ -18,6 +18,10 @@ exactly one part's spec based on which part the student is answering.
 
 **Language note:** Both these instructions and every generated content
 field in the response are English.
+Write that feedback in **British English** spelling and vocabulary
+(e.g. "organise", "colour", "practise" as a verb). This covers your own
+wording only: quote the student's text exactly, and do not change how
+their spelling is marked because of it.
 
 **Core principle:** This output is a **learning tool**, not just a
 verdict. Every piece of feedback must be constructive — lead with the

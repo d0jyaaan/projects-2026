@@ -107,46 +107,49 @@ const lightColors: ThemeColors = {
   tabBarBorder: "rgba(34, 53, 38, 0.08)",
 };
 
+/** Dark mode, "Graphite": neutral dark greys with clear steps between
+ * surfaces, a deep green hero as the one block of colour, and softened
+ * sage and pastel accents. */
 const darkColors: ThemeColors = {
-  background: "#12170f",
-  panel: "#1a2117",
-  surface: "#212a1d",
-  border: "rgba(231, 236, 228, 0.09)",
-  text: "#e7ece4",
-  subtleText: "#9bab93",
-  faintText: "#5e6c58",
+  background: "#161618",
+  panel: "#2c2c30",
+  surface: "#222225",
+  border: "rgba(255, 255, 255, 0.09)",
+  text: "#ededf0",
+  subtleText: "#ababb3",
+  faintText: "#8e8e97",
 
-  heroA: "#223526",
-  heroB: "#17221a",
-  heroRing: "#9cc0a0",
-  heroText: "#eaf3e6",
+  heroA: "#31523b",
+  heroB: "#263f2e",
+  heroRing: "#93c29a",
+  heroText: "#eef6ef",
 
-  mintBg: "#22322a",
-  mintRing: "#9cc0a0",
-  mintDeep: "#cfdecb",
+  mintBg: "#293b2e",
+  mintRing: "#93c29a",
+  mintDeep: "#cfe6d2",
 
-  skyBg: "#1f2c36",
-  skyRing: "#5fa9de",
-  skyDeep: "#aed4f2",
+  skyBg: "#26384a",
+  skyRing: "#86b4d8",
+  skyDeep: "#cfe3f4",
 
-  pinkBg: "#33222c",
-  pinkRing: "#ec96b4",
-  pinkDeep: "#f3c1d3",
+  pinkBg: "#42293a",
+  pinkRing: "#d99ab4",
+  pinkDeep: "#f4d5e1",
 
-  butterBg: "#332c1a",
-  butterRing: "#eab84f",
-  butterDeep: "#f3d99a",
+  butterBg: "#40361f",
+  butterRing: "#ddba72",
+  butterDeep: "#f4e2b8",
 
-  lavBg: "#2a2438",
-  lavRing: "#b191e8",
-  lavDeep: "#dcc9f5",
+  lavBg: "#342d49",
+  lavRing: "#b3a0dc",
+  lavDeep: "#e4daf7",
 
-  dangerBg: "#34231f",
-  dangerRing: "#e8896f",
-  dangerDeep: "#f4c2b2",
+  dangerBg: "#452b28",
+  dangerRing: "#e09c8a",
+  dangerDeep: "#f6d3ca",
 
-  tabBarOverlay: "rgba(33, 42, 29, 0.72)",
-  tabBarBorder: "rgba(231, 236, 228, 0.1)",
+  tabBarOverlay: "rgba(34, 34, 37, 0.78)",
+  tabBarBorder: "rgba(255, 255, 255, 0.09)",
 };
 
 interface ThemeContextValue {

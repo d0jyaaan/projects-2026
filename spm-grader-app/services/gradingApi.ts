@@ -435,7 +435,7 @@ export async function getGradingJobStatus(jobId: string): Promise<GradeJobStatus
     return { status: "done", result: data.result };
   }
   if (data.status === "error") {
-    return { status: "error", error: data.error ?? "Grading failed." };
+    return { status: "error", error: data.error ?? "Marking failed." };
   }
   return { status: "pending" };
 }

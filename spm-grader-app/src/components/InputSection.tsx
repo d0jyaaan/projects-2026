@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { Feather, Ionicons } from "@expo/vector-icons";
 import { InputMode, SubmissionContent, Subject } from "../types";
 import { useTheme, ThemeColors } from "../context/ThemeContext";
 import { useAppAlert } from "../context/AppAlertContext";
@@ -22,13 +21,6 @@ interface InputSectionProps {
   value: SubmissionContent;
   onChange: (value: SubmissionContent) => void;
   language: Subject;
-  /** Small icon chip next to the title, e.g. "feather" for Soalan,
-   * "file-text" for Esei -- purely decorative, distinguishes the two
-   * cards at a glance. */
-  icon: keyof typeof Feather.glyphMap;
-  /** Larger, low-opacity illustration in the card's top-right corner --
-   * same decorative language as the Home hero's leaf accent. */
-  decoration: keyof typeof Ionicons.glyphMap;
 }
 
 const countWords = (text: string): number => {
@@ -41,28 +33,28 @@ const INPUT_COPY = {
   bm: {
     write: "Tulis",
     scan: "Imbas",
-    wordCount: (n: number) => `${n.toLocaleString()} perkataan`,
+    wordCount: (n: number) => `${n.toLocaleString("ms-MY")} perkataan`,
     takePhoto: "Ambil gambar",
     chooseGallery: "Pilih dari galeri",
     chooseFile: "Pilih fail",
     hintText: "Anda boleh tambah lebih daripada satu muka surat jika esei panjang.",
-    cameraPermTitle: "Akses kamera diperlukan",
-    cameraPermBody: "Hidupkan akses kamera dalam tetapan peranti anda untuk mengambil gambar.",
-    galleryPermTitle: "Akses galeri foto diperlukan",
-    galleryPermBody: "Hidupkan akses galeri foto dalam tetapan peranti anda untuk memilih gambar.",
+    cameraPermTitle: "Akses kamera dimatikan",
+    cameraPermBody: "Hidupkan dalam tetapan peranti anda.",
+    galleryPermTitle: "Akses galeri foto dimatikan",
+    galleryPermBody: "Hidupkan dalam tetapan peranti anda.",
   },
   english: {
     write: "Write",
     scan: "Scan",
-    wordCount: (n: number) => `${n.toLocaleString()} ${n === 1 ? "word" : "words"}`,
+    wordCount: (n: number) => `${n.toLocaleString("en-GB")} ${n === 1 ? "word" : "words"}`,
     takePhoto: "Take photo",
     chooseGallery: "Choose from gallery",
     chooseFile: "Choose file",
     hintText: "You can add more than one page if the essay runs long.",
-    cameraPermTitle: "Camera access needed",
-    cameraPermBody: "Turn on camera access in your device settings to take a photo.",
-    galleryPermTitle: "Photo library access needed",
-    galleryPermBody: "Turn on photo library access in your device settings to choose a photo.",
+    cameraPermTitle: "Camera access is off",
+    cameraPermBody: "Turn it on in your device settings.",
+    galleryPermTitle: "Photo library access is off",
+    galleryPermBody: "Turn it on in your device settings.",
   },
 } as const;
 
@@ -72,8 +64,6 @@ export default function InputSection({
   value,
   onChange,
   language,
-  icon,
-  decoration,
 }: InputSectionProps) {
   const { colors } = useTheme();
   const { showAlert } = useAppAlert();
@@ -153,37 +143,32 @@ export default function InputSection({
 
   return (
     <View style={styles.container}>
-      <View style={styles.tapeCorner} />
-      <Ionicons name={decoration} size={54} color={colors.mintRing} style={styles.decoration} />
       <View style={styles.titleRow}>
-        <View style={styles.titleIcon}>
-          <Feather name={icon} size={13} color={colors.mintDeep} />
-        </View>
         <Text style={styles.title}>{title}</Text>
       </View>
 
       {/* Mode toggle */}
       <View style={styles.toggleRow}>
         <TouchableOpacity
-          style={[styles.toggleButton, value.mode === "text" && { backgroundColor: colors.heroRing }]}
+          style={[styles.toggleButton, value.mode === "text" && { backgroundColor: colors.surface }]}
           onPress={() => setMode("text")}
           activeOpacity={0.85}
           accessibilityRole="tab"
           accessibilityState={{ selected: value.mode === "text" }}
         >
-          <Text style={[styles.toggleText, { color: value.mode === "text" ? colors.surface : colors.subtleText }]}>
+          <Text style={[styles.toggleText, { color: value.mode === "text" ? colors.text : colors.subtleText }]}>
             {copy.write}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.toggleButton, value.mode === "camera" && { backgroundColor: colors.heroRing }]}
+          style={[styles.toggleButton, value.mode === "camera" && { backgroundColor: colors.surface }]}
           onPress={() => setMode("camera")}
           activeOpacity={0.85}
           accessibilityRole="tab"
           accessibilityState={{ selected: value.mode === "camera" }}
         >
-          <Text style={[styles.toggleText, { color: value.mode === "camera" ? colors.surface : colors.subtleText }]}>
+          <Text style={[styles.toggleText, { color: value.mode === "camera" ? colors.text : colors.subtleText }]}>
             {copy.scan}
           </Text>
         </TouchableOpacity>
@@ -277,29 +262,9 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create(withFontFamily({
     container: {
       marginBottom: 20,
-      backgroundColor: colors.panel,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 20,
+      backgroundColor: colors.surface,
+      borderRadius: 22,
       padding: 16,
-      position: "relative",
-    },
-    decoration: {
-      position: "absolute",
-      top: -8,
-      right: -8,
-      opacity: 0.16,
-    },
-    tapeCorner: {
-      position: "absolute",
-      top: -8,
-      right: 22,
-      width: 38,
-      height: 16,
-      backgroundColor: `${colors.butterRing}66`,
-      borderRadius: 2,
-      transform: [{ rotate: "6deg" }],
-      zIndex: 1,
     },
     titleRow: {
       flexDirection: "row",
@@ -307,25 +272,17 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
       marginBottom: 12,
     },
-    titleIcon: {
-      width: 26,
-      height: 26,
-      borderRadius: 9,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.mintBg,
-    },
     title: {
-      fontSize: 13,
-      fontWeight: "600",
-      letterSpacing: 0.3,
+      fontSize: 18,
       color: colors.text,
-      fontFamily: fontFamily.quicksand.semibold,
+      fontFamily: fontFamily.quicksand.bold,
     },
     toggleRow: {
       flexDirection: "row",
       marginBottom: 14,
-      gap: 3,
+      padding: 3,
+      borderRadius: 14,
+      backgroundColor: colors.panel,
     },
     toggleButton: {
       flex: 1,
@@ -334,22 +291,20 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 12,
     },
     toggleText: {
-      fontSize: 11.5,
+      fontSize: 13.5,
       fontWeight: "600",
-      letterSpacing: 0.4,
-      textTransform: "uppercase",
       fontFamily: fontFamily.quicksand.semibold,
     },
     textArea: {
-      minHeight: 92,
-      backgroundColor: colors.surface,
+      minHeight: 110,
+      backgroundColor: colors.background,
       borderWidth: 1,
       borderColor: colors.border,
       borderRadius: 14,
       padding: 12,
-      fontSize: 13.5,
+      fontSize: 15,
+      lineHeight: 22,
       color: colors.text,
-      textAlign: "justify",
     },
     wordCount: {
       textAlign: "right",
@@ -364,10 +319,8 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 12,
     },
     scanButtonText: {
-      fontSize: 12.5,
+      fontSize: 14.5,
       fontWeight: "600",
-      letterSpacing: 0.5,
-      textTransform: "uppercase",
       fontFamily: fontFamily.quicksand.semibold,
     },
     secondaryButtonRow: {

@@ -13,12 +13,13 @@ interface ScoreLineChartProps {
   /** Stroke/fill/dot color for this criterion's line -- passed by the
    * caller so the chart recolors per active criteria tab. */
   lineColor: string;
+  emptyText?: string;
 }
 
 const HEIGHT = 130;
 const PADDING_X = 10;
 const PADDING_Y = 14;
-const Y_LABEL_WIDTH = 30;
+const Y_LABEL_WIDTH = 36;
 // Only the upper three quarter-lines are drawn/labeled (not 0%/25%) -- a
 // quiet reference grid, not a full graph-paper ruling.
 const GRID_PERCENTS = [50, 75, 100];
@@ -26,7 +27,7 @@ const GRID_PERCENTS = [50, 75, 100];
 const LOCALE: Record<Subject, string> = { bm: "ms-MY", english: "en-GB" };
 const EMPTY_TEXT: Record<Subject, string> = {
   bm: "Belum ada esei dinilai.",
-  english: "No essays graded yet.",
+  english: "No essays marked yet.",
 };
 
 /** Turns a series of (x, y) pairs into a smooth cubic-bezier path instead
@@ -51,7 +52,7 @@ function smoothPath(pts: [number, number][]): string {
  * line with an area gradient fill underneath (react-native-svg's in-SVG
  * LinearGradient/Defs/Stop, not expo-linear-gradient) -- no graph-paper
  * grid, no y-axis numbers. */
-export default function ScoreLineChart({ points, subject = "bm", lineColor }: ScoreLineChartProps) {
+export default function ScoreLineChart({ points, subject = "bm", lineColor, emptyText }: ScoreLineChartProps) {
   const { colors } = useTheme();
   const { showAlert } = useAppAlert();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -67,7 +68,7 @@ export default function ScoreLineChart({ points, subject = "bm", lineColor }: Sc
   if (points.length === 0) {
     return (
       <View style={styles.emptyBox}>
-        <Text style={styles.emptyText}>{EMPTY_TEXT[subject]}</Text>
+        <Text style={styles.emptyText}>{emptyText ?? EMPTY_TEXT[subject]}</Text>
       </View>
     );
   }
@@ -92,7 +93,7 @@ export default function ScoreLineChart({ points, subject = "bm", lineColor }: Sc
   const handlePointPress = (p: ChartPoint) => {
     showAlert(
       p.date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }),
-      `${Math.round(p.percent)}% — ${summarize(p.item).band}`
+      p.item ? `${Math.round(p.percent)}% — ${summarize(p.item).band}` : `${Math.round(p.percent)}%${p.detail ? `, ${p.detail}` : ""}`
     );
   };
 
